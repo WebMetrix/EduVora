@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
   Search,
   BookOpen,
@@ -17,7 +17,6 @@ import {
   CheckCircle2,
   Copy,
   Check,
-  FileText,
   Plus,
 } from 'lucide-react';
 
@@ -168,14 +167,59 @@ export default function HelpSupport() {
 
   // Misc UI state
   const [copiedEmail, setCopiedEmail] = useState(false);
-  const [chatOpen, setChatOpen] = useState(false);
-  const [chatInput, setChatInput] = useState('');
-  const [chatMessages, setChatMessages] = useState([
-    { sender: 'bot', text: 'Hi! Need quick help with EduVora? Ask a question or pick a topic below.' },
-  ]);
+  const [tawkReady, setTawkReady] = useState(false);
 
   const faqSectionRef = useRef(null);
   const ticketFormRef = useRef(null);
+
+  // Load Tawk.to widget script
+  useEffect(() => {
+    const propertyId = import.meta.env.VITE_TAWK_PROPERTY_ID;
+    const widgetId = import.meta.env.VITE_TAWK_WIDGET_ID;
+
+    if (!propertyId || !widgetId) {
+      console.warn('Tawk.to env vars (VITE_TAWK_PROPERTY_ID / VITE_TAWK_WIDGET_ID) are missing.');
+      return;
+    }
+
+    window.Tawk_API = window.Tawk_API || {};
+    window.Tawk_LoadStart = new Date();
+
+    window.Tawk_API.onLoad = () => {
+      setTawkReady(true);
+      // Uncomment if you want to hide the floating bubble until "Start Live Chat" is clicked:
+      // window.Tawk_API.hideWidget();
+    };
+
+    if (document.getElementById('tawk-to-script')) {
+      if (typeof window.Tawk_API?.maximize === 'function') {
+        setTawkReady(true);
+      }
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.id = 'tawk-to-script';
+    script.async = true;
+    script.src = `https://embed.tawk.to/${propertyId}/${widgetId}`;
+    script.charset = 'UTF-8';
+    script.setAttribute('crossorigin', '*');
+    document.body.appendChild(script);
+  }, []);
+
+  const handleOpenLiveChat = () => {
+    if (window.Tawk_API && typeof window.Tawk_API.maximize === 'function') {
+      window.Tawk_API.showWidget?.();
+      window.Tawk_API.maximize();
+    } else {
+      window.Tawk_API = window.Tawk_API || {};
+      window.Tawk_API.onLoad = () => {
+        setTawkReady(true);
+        window.Tawk_API.showWidget?.();
+        window.Tawk_API.maximize();
+      };
+    }
+  };
 
   // Filtered FAQs
   const filteredFaqs = useMemo(() => {
@@ -216,7 +260,7 @@ export default function HelpSupport() {
       ],
     };
 
-    // TODO: Replace with your API call / Redux thunk (e.g., dispatch(createSupportTicket(payload)))
+    // TODO: Replace with your Freshdesk / Express API call
     setTickets((prev) => [newTicket, ...prev]);
     setFormData({
       subject: '',
@@ -257,24 +301,10 @@ export default function HelpSupport() {
     setTimeout(() => setCopiedEmail(false), 2000);
   };
 
-  const handleSendChat = (text) => {
-    const content = (text ?? chatInput).trim();
-    if (!content) return;
-    setChatMessages((prev) => [
-      ...prev,
-      { sender: 'user', text: content },
-      {
-        sender: 'bot',
-        text: 'Thanks for reaching out! An agent will review this shortly, or you can raise a ticket for priority tracking.',
-      },
-    ]);
-    setChatInput('');
-  };
-
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
+    <div className="w-full max-w-[1440px] mx-auto px-2 sm:px-4 py-4 space-y-5">
       {/* Hero & Search Banner */}
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#5D1CF5] to-[#4312B8] p-6 sm:p-10 text-white shadow-sm">
+      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#5D1CF5] to-[#4312B8] p-6 sm:p-8 text-white shadow-sm">
         <div className="max-w-2xl">
           <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white/15 text-white mb-3">
             Help & Support Center
@@ -286,21 +316,21 @@ export default function HelpSupport() {
             Search our knowledge base, track your support tickets, or connect directly with our team.
           </p>
 
-          <div className="mt-6 relative">
+          <div className="mt-5 relative">
             <Search className="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search for payouts, KYC, referrals, courses..."
-              className="w-full pl-11 pr-4 py-3.5 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-purple-300 shadow-sm"
+              className="w-full pl-11 pr-4 py-3 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-purple-300 shadow-sm"
             />
           </div>
         </div>
       </section>
 
       {/* Quick Topic Cards */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {QUICK_TOPICS.map((topic) => {
           const Icon = topic.icon;
           const isSelected = activeCategory === topic.category;
@@ -325,129 +355,224 @@ export default function HelpSupport() {
         })}
       </section>
 
-      {/* Main 2-Column Content: FAQs + Contact Channels */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        {/* FAQs */}
-        <section
-          ref={faqSectionRef}
-          className="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs"
-        >
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
-            <div>
-              <h2 className="text-lg font-semibold text-slate-900">Frequently Asked Questions</h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Quick answers to common platform questions
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => ticketFormRef.current?.scrollIntoView({ behavior: 'smooth' })}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5D1CF5] hover:underline self-start sm:self-auto"
-            >
-              <Plus className="w-4 h-4" />
-              Raise a Ticket
-            </button>
-          </div>
-
-          {/* Category Filter Pills */}
-          <div className="flex flex-wrap gap-2 mb-5">
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setActiveCategory(cat)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
-                  activeCategory === cat
-                    ? 'bg-[#5D1CF5] text-white'
-                    : 'bg-[#F3EEFF] text-[#5D1CF5] hover:bg-purple-100'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-
-          {/* Accordion List */}
-          <div className="divide-y divide-slate-100">
-            {filteredFaqs.length === 0 ? (
-              <div className="py-10 text-center text-sm text-slate-500">
-                No matching FAQs found. Try another keyword or submit a support ticket below.
+      {/* Unified 2-Column Layout: Fluid Left + Fixed 360px Right */}
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-5 items-start">
+        {/* LEFT COLUMN: FAQs + My Support Tickets */}
+        <div className="min-w-0 space-y-5">
+          {/* FAQs */}
+          <section
+            ref={faqSectionRef}
+            className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+              <div>
+                <h2 className="text-lg font-semibold text-slate-900">Frequently Asked Questions</h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Quick answers to common platform questions
+                </p>
               </div>
-            ) : (
-              filteredFaqs.map((faq) => {
-                const isOpen = openFaqId === faq.id;
-                const feedback = faqFeedback[faq.id];
-                return (
-                  <div key={faq.id} className="py-3.5">
-                    <button
-                      type="button"
-                      onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
-                      className="w-full flex items-center justify-between gap-4 text-left"
-                    >
-                      <span className="font-medium text-sm text-slate-900">{faq.question}</span>
-                      <ChevronDown
-                        className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${
-                          isOpen ? 'rotate-180 text-[#5D1CF5]' : ''
-                        }`}
-                      />
-                    </button>
+              <button
+                type="button"
+                onClick={() => ticketFormRef.current?.scrollIntoView({ behavior: 'smooth' })}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5D1CF5] hover:underline self-start sm:self-auto"
+              >
+                <Plus className="w-4 h-4" />
+                Raise a Ticket
+              </button>
+            </div>
 
-                    {isOpen && (
-                      <div className="mt-3 text-sm text-slate-600 leading-relaxed space-y-3">
-                        <p>{faq.answer}</p>
-                        <div className="flex items-center gap-3 pt-1">
-                          <span className="text-xs text-slate-400">Was this helpful?</span>
-                          <button
-                            type="button"
-                            onClick={() => setFaqFeedback((p) => ({ ...p, [faq.id]: 'up' }))}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border transition-colors ${
-                              feedback === 'up'
-                                ? 'bg-[#F3EEFF] border-[#5D1CF5] text-[#5D1CF5]'
-                                : 'border-slate-200 text-slate-500 hover:bg-slate-50'
-                            }`}
-                          >
-                            <ThumbsUp className="w-3.5 h-3.5" /> Yes
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setFaqFeedback((p) => ({ ...p, [faq.id]: 'down' }))}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border transition-colors ${
-                              feedback === 'down'
-                                ? 'bg-red-50 border-red-300 text-red-600'
-                                : 'border-slate-200 text-slate-500 hover:bg-slate-50'
-                            }`}
-                          >
-                            <ThumbsDown className="w-3.5 h-3.5" /> No
-                          </button>
+            {/* Category Filter Pills */}
+            <div className="flex flex-wrap gap-2 mb-5">
+              {CATEGORIES.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setActiveCategory(cat)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                    activeCategory === cat
+                      ? 'bg-[#5D1CF5] text-white'
+                      : 'bg-[#F3EEFF] text-[#5D1CF5] hover:bg-purple-100'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+
+            {/* Accordion List */}
+            <div className="divide-y divide-slate-100">
+              {filteredFaqs.length === 0 ? (
+                <div className="py-10 text-center text-sm text-slate-500">
+                  No matching FAQs found. Try another keyword or submit a support ticket.
+                </div>
+              ) : (
+                filteredFaqs.map((faq) => {
+                  const isOpen = openFaqId === faq.id;
+                  const feedback = faqFeedback[faq.id];
+                  return (
+                    <div key={faq.id} className="py-3.5">
+                      <button
+                        type="button"
+                        onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
+                        className="w-full flex items-center justify-between gap-4 text-left"
+                      >
+                        <span className="font-medium text-sm text-slate-900">{faq.question}</span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${
+                            isOpen ? 'rotate-180 text-[#5D1CF5]' : ''
+                          }`}
+                        />
+                      </button>
+
+                      {isOpen && (
+                        <div className="mt-3 text-sm text-slate-600 leading-relaxed space-y-3">
+                          <p>{faq.answer}</p>
+                          <div className="flex items-center gap-3 pt-1">
+                            <span className="text-xs text-slate-400">Was this helpful?</span>
+                            <button
+                              type="button"
+                              onClick={() => setFaqFeedback((p) => ({ ...p, [faq.id]: 'up' }))}
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border transition-colors ${
+                                feedback === 'up'
+                                  ? 'bg-[#F3EEFF] border-[#5D1CF5] text-[#5D1CF5]'
+                                  : 'border-slate-200 text-slate-500 hover:bg-slate-50'
+                              }`}
+                            >
+                              <ThumbsUp className="w-3.5 h-3.5" /> Yes
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setFaqFeedback((p) => ({ ...p, [faq.id]: 'down' }))}
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border transition-colors ${
+                                feedback === 'down'
+                                  ? 'bg-red-50 border-red-300 text-red-600'
+                                  : 'border-slate-200 text-slate-500 hover:bg-slate-50'
+                              }`}
+                            >
+                              <ThumbsDown className="w-3.5 h-3.5" /> No
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </section>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </section>
 
-        {/* Direct Support Channels */}
-        <aside className="space-y-4">
+          {/* My Support Tickets */}
+          <section className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h2 className="text-lg font-semibold text-slate-900">My Support Tickets</h2>
+                <p className="text-xs text-slate-500">Click any ticket to view conversation or reply</p>
+              </div>
+              <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-[#F3EEFF] text-[#5D1CF5]">
+                {tickets.length} Total
+              </span>
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden sm:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-100 text-xs font-medium text-slate-500">
+                    <th className="py-3 pr-4">Ticket ID</th>
+                    <th className="py-3 pr-4">Subject</th>
+                    <th className="py-3 pr-4">Status</th>
+                    <th className="py-3 text-right">Updated</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-sm">
+                  {tickets.map((ticket) => (
+                    <tr
+                      key={ticket.id}
+                      onClick={() => setSelectedTicket(ticket)}
+                      className="hover:bg-[#F3EEFF]/40 cursor-pointer transition-colors"
+                    >
+                      <td className="py-3.5 pr-4 font-semibold text-[#5D1CF5] whitespace-nowrap">
+                        {ticket.id}
+                      </td>
+                      <td className="py-3.5 pr-4">
+                        <p className="font-medium text-slate-900 line-clamp-1">{ticket.subject}</p>
+                        <p className="text-xs text-slate-500">{ticket.category}</p>
+                      </td>
+                      <td className="py-3.5 pr-4 whitespace-nowrap">
+                        <span
+                          className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium border ${
+                            STATUS_STYLES[ticket.status] || STATUS_STYLES.Open
+                          }`}
+                        >
+                          {ticket.status}
+                        </span>
+                      </td>
+                      <td className="py-3.5 text-right text-xs text-slate-500 whitespace-nowrap">
+                        {ticket.updatedAt}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Card List */}
+            <div className="sm:hidden space-y-3">
+              {tickets.map((ticket) => (
+                <div
+                  key={ticket.id}
+                  onClick={() => setSelectedTicket(ticket)}
+                  className="p-4 rounded-xl border border-slate-200/80 hover:border-[#5D1CF5] cursor-pointer space-y-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[#5D1CF5]">{ticket.id}</span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${
+                        STATUS_STYLES[ticket.status] || STATUS_STYLES.Open
+                      }`}
+                    >
+                      {ticket.status}
+                    </span>
+                  </div>
+                  <p className="text-sm font-medium text-slate-900">{ticket.subject}</p>
+                  <div className="flex items-center justify-between text-xs text-slate-500">
+                    <span>{ticket.category}</span>
+                    <span>{ticket.updatedAt}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+
+        {/* RIGHT COLUMN: Direct Support + Raise a Support Ticket */}
+        <aside className="space-y-5">
+          {/* Direct Support Channels */}
           <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
             <h2 className="text-base font-semibold text-slate-900">Direct Support</h2>
 
-            {/* Live Chat */}
+            {/* Live Chat (Tawk.to) */}
             <div className="p-4 rounded-xl bg-[#F3EEFF]/70 border border-purple-100">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-[#5D1CF5] text-white flex items-center justify-center">
+                <div className="w-9 h-9 rounded-lg bg-[#5D1CF5] text-white flex items-center justify-center shrink-0">
                   <MessageSquare className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-semibold text-slate-900">Live Chat</h3>
+                  <div className="flex items-center gap-1.5">
+                    <h3 className="text-sm font-semibold text-slate-900">Live Chat</h3>
+                    {tawkReady && (
+                      <span
+                        className="w-2 h-2 rounded-full bg-emerald-500"
+                        title="Live chat online"
+                      />
+                    )}
+                  </div>
                   <p className="text-xs text-slate-500">Typical reply under 5 mins</p>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => setChatOpen(true)}
+                onClick={handleOpenLiveChat}
                 className="mt-3 w-full py-2 rounded-lg bg-[#5D1CF5] hover:bg-[#4B14CC] text-white text-xs font-medium transition-colors"
               >
                 Start Live Chat
@@ -455,224 +580,148 @@ export default function HelpSupport() {
             </div>
 
             {/* Email Support */}
-            <div className="p-4 rounded-xl border border-slate-200/80 flex items-center justify-between gap-3">
+            <div className="p-3.5 rounded-xl border border-slate-200/80 flex items-center justify-between gap-2">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
                   <Mail className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs text-slate-500">Email Support</p>
-                  <p className="text-sm font-medium text-slate-900 truncate">support@eduvora.in</p>
+                  <p className="text-[13px] font-medium text-slate-900 truncate">
+                    support@eduvora.in
+                  </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={handleCopyEmail}
-                className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-[#5D1CF5] transition-colors"
+                className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-[#5D1CF5] transition-colors shrink-0"
                 title="Copy email"
               >
-                {copiedEmail ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+                {copiedEmail ? (
+                  <Check className="w-4 h-4 text-emerald-600" />
+                ) : (
+                  <Copy className="w-4 h-4" />
+                )}
               </button>
             </div>
 
             {/* Support Hours */}
-            <div className="p-4 rounded-xl border border-slate-200/80 flex items-center gap-3">
+            <div className="p-3.5 rounded-xl border border-slate-200/80 flex items-center gap-3">
               <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
                 <Clock className="w-4 h-4" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs text-slate-500">Support Hours (IST)</p>
-                <p className="text-sm font-medium text-slate-900">Mon – Sat, 9:30 AM – 7:00 PM</p>
+                <p className="text-[13px] font-medium text-slate-900 whitespace-nowrap">
+                  Mon – Sat, 9:30 AM – 7:00 PM
+                </p>
               </div>
             </div>
           </div>
-        </aside>
-      </div>
 
-      {/* My Tickets + Raise a Ticket */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
-        {/* My Support Tickets */}
-        <section className="lg:col-span-3 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="text-lg font-semibold text-slate-900">My Support Tickets</h2>
-              <p className="text-xs text-slate-500">Click any ticket to view conversation or reply</p>
-            </div>
-            <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-[#F3EEFF] text-[#5D1CF5]">
-              {tickets.length} Total
-            </span>
-          </div>
+          {/* Raise a New Ticket Form */}
+          <section
+            ref={ticketFormRef}
+            className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs"
+          >
+            <h2 className="text-lg font-semibold text-slate-900">Raise a Support Ticket</h2>
+            <p className="text-xs text-slate-500 mt-0.5 mb-5">
+              Couldn&apos;t find your answer? Send us the details.
+            </p>
 
-          {/* Desktop Table */}
-          <div className="hidden sm:block overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-slate-100 text-xs font-medium text-slate-500">
-                  <th className="py-3 pr-4">Ticket ID</th>
-                  <th className="py-3 pr-4">Subject</th>
-                  <th className="py-3 pr-4">Status</th>
-                  <th className="py-3 text-right">Updated</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
-                {tickets.map((ticket) => (
-                  <tr
-                    key={ticket.id}
-                    onClick={() => setSelectedTicket(ticket)}
-                    className="hover:bg-[#F3EEFF]/40 cursor-pointer transition-colors"
-                  >
-                    <td className="py-3.5 pr-4 font-semibold text-[#5D1CF5] whitespace-nowrap">
-                      {ticket.id}
-                    </td>
-                    <td className="py-3.5 pr-4">
-                      <p className="font-medium text-slate-900 line-clamp-1">{ticket.subject}</p>
-                      <p className="text-xs text-slate-500">{ticket.category}</p>
-                    </td>
-                    <td className="py-3.5 pr-4 whitespace-nowrap">
-                      <span
-                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium border ${
-                          STATUS_STYLES[ticket.status] || STATUS_STYLES.Open
-                        }`}
-                      >
-                        {ticket.status}
-                      </span>
-                    </td>
-                    <td className="py-3.5 text-right text-xs text-slate-500 whitespace-nowrap">
-                      {ticket.updatedAt}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Mobile Card List */}
-          <div className="sm:hidden space-y-3">
-            {tickets.map((ticket) => (
-              <div
-                key={ticket.id}
-                onClick={() => setSelectedTicket(ticket)}
-                className="p-4 rounded-xl border border-slate-200/80 hover:border-[#5D1CF5] cursor-pointer space-y-2"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-[#5D1CF5]">{ticket.id}</span>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${
-                      STATUS_STYLES[ticket.status] || STATUS_STYLES.Open
-                    }`}
-                  >
-                    {ticket.status}
-                  </span>
-                </div>
-                <p className="text-sm font-medium text-slate-900">{ticket.subject}</p>
-                <div className="flex items-center justify-between text-xs text-slate-500">
-                  <span>{ticket.category}</span>
-                  <span>{ticket.updatedAt}</span>
-                </div>
+            {formSuccess && (
+              <div className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{formSuccess}</span>
               </div>
-            ))}
-          </div>
-        </section>
+            )}
 
-        {/* Raise a New Ticket Form */}
-        <section
-          ref={ticketFormRef}
-          className="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs"
-        >
-          <h2 className="text-lg font-semibold text-slate-900">Raise a Support Ticket</h2>
-          <p className="text-xs text-slate-500 mt-0.5 mb-5">
-            Couldn&apos;t find your answer? Send us the details.
-          </p>
-
-          {formSuccess && (
-            <div className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>{formSuccess}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleCreateTicket} className="space-y-4">
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1.5">Subject</label>
-              <input
-                type="text"
-                required
-                value={formData.subject}
-                onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                placeholder="Brief summary of your issue"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5D1CF5]/30 focus:border-[#5D1CF5]"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
+            <form onSubmit={handleCreateTicket} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1.5">Category</label>
-                <select
-                  value={formData.category}
-                  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#5D1CF5]/30 focus:border-[#5D1CF5]"
-                >
-                  {CATEGORIES.filter((c) => c !== 'All').map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1.5">Priority</label>
-                <select
-                  value={formData.priority}
-                  onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#5D1CF5]/30 focus:border-[#5D1CF5]"
-                >
-                  <option value="Low">Low</option>
-                  <option value="Medium">Medium</option>
-                  <option value="High">High</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1.5">Description</label>
-              <textarea
-                rows={4}
-                required
-                value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                placeholder="Include order ID, transaction reference, or steps to reproduce..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5D1CF5]/30 focus:border-[#5D1CF5] resize-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                Attachment (Optional)
-              </label>
-              <label className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-dashed border-slate-300 hover:border-[#5D1CF5] hover:bg-[#F3EEFF]/30 cursor-pointer transition-colors text-xs text-slate-600">
-                <Upload className="w-4 h-4 text-[#5D1CF5]" />
-                <span>
-                  {formData.attachment ? formData.attachment.name : 'Upload screenshot or PDF (max 5MB)'}
-                </span>
+                <label className="block text-xs font-medium text-slate-700 mb-1.5">Subject</label>
                 <input
-                  type="file"
-                  accept="image/*,.pdf"
-                  className="hidden"
-                  onChange={(e) =>
-                    setFormData({ ...formData, attachment: e.target.files?.[0] || null })
-                  }
+                  type="text"
+                  required
+                  value={formData.subject}
+                  onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                  placeholder="Brief summary of your issue"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5D1CF5]/30 focus:border-[#5D1CF5]"
                 />
-              </label>
-            </div>
+              </div>
 
-            <button
-              type="submit"
-              className="w-full py-2.5 rounded-xl bg-[#5D1CF5] hover:bg-[#4B14CC] text-white text-sm font-medium transition-colors shadow-xs"
-            >
-              Submit Ticket
-            </button>
-          </form>
-        </section>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1.5">Category</label>
+                  <select
+                    value={formData.category}
+                    onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#5D1CF5]/30 focus:border-[#5D1CF5]"
+                  >
+                    {CATEGORIES.filter((c) => c !== 'All').map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1.5">Priority</label>
+                  <select
+                    value={formData.priority}
+                    onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#5D1CF5]/30 focus:border-[#5D1CF5]"
+                  >
+                    <option value="Low">Low</option>
+                    <option value="Medium">Medium</option>
+                    <option value="High">High</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1.5">Description</label>
+                <textarea
+                  rows={4}
+                  required
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  placeholder="Include order ID, transaction reference, or steps to reproduce..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5D1CF5]/30 focus:border-[#5D1CF5] resize-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                  Attachment (Optional)
+                </label>
+                <label className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-dashed border-slate-300 hover:border-[#5D1CF5] hover:bg-[#F3EEFF]/30 cursor-pointer transition-colors text-xs text-slate-600">
+                  <Upload className="w-4 h-4 text-[#5D1CF5] shrink-0" />
+                  <span className="truncate">
+                    {formData.attachment
+                      ? formData.attachment.name
+                      : 'Upload screenshot or PDF (max 5MB)'}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*,.pdf"
+                    className="hidden"
+                    onChange={(e) =>
+                      setFormData({ ...formData, attachment: e.target.files?.[0] || null })
+                    }
+                  />
+                </label>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-2.5 rounded-xl bg-[#5D1CF5] hover:bg-[#4B14CC] text-white text-sm font-medium transition-colors shadow-xs"
+              >
+                Submit Ticket
+              </button>
+            </form>
+          </section>
+        </aside>
       </div>
 
       {/* Ticket Detail Modal */}
@@ -743,64 +792,6 @@ export default function HelpSupport() {
               </button>
             </form>
           </div>
-        </div>
-      )}
-
-      {/* Floating Live Chat Widget */}
-      {chatOpen && (
-        <div className="fixed bottom-5 right-5 z-50 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
-          <div className="bg-[#5D1CF5] text-white px-4 py-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <FileText className="w-4 h-4" />
-              <span className="text-sm font-semibold">EduVora Live Support</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setChatOpen(false)}
-              className="p-1 rounded-lg hover:bg-white/15"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-          <div className="p-4 h-64 overflow-y-auto space-y-2.5 bg-slate-50">
-            {chatMessages.map((m, i) => (
-              <div
-                key={i}
-                className={`flex ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}
-              >
-                <div
-                  className={`max-w-[85%] px-3.5 py-2 rounded-2xl text-xs leading-relaxed ${
-                    m.sender === 'user'
-                      ? 'bg-[#5D1CF5] text-white'
-                      : 'bg-white border border-slate-200 text-slate-700'
-                  }`}
-                >
-                  {m.text}
-                </div>
-              </div>
-            ))}
-          </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleSendChat();
-            }}
-            className="p-3 border-t border-slate-100 flex gap-2 bg-white"
-          >
-            <input
-              type="text"
-              value={chatInput}
-              onChange={(e) => setChatInput(e.target.value)}
-              placeholder="Type your message..."
-              className="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-[#5D1CF5]"
-            />
-            <button
-              type="submit"
-              className="px-3 py-2 rounded-xl bg-[#5D1CF5] text-white hover:bg-[#4B14CC]"
-            >
-              <Send className="w-3.5 h-3.5" />
-            </button>
-          </form>
         </div>
       )}
     </div>
