@@ -102,7 +102,7 @@ export default function OrderFiltersCard({
         </div>
 
         {/* Date Range Picker matching frontend calendar UI */}
-        <div className="sm:col-span-2 lg:col-span-4 2xl:w-[215px] 2xl:shrink-0">
+        <div className="sm:col-span-2 lg:col-span-4 2xl:w-[240px] 2xl:shrink-0">
           <label className="block text-[11.5px] font-bold text-slate-600 mb-1 whitespace-nowrap">
             Date Range
           </label>

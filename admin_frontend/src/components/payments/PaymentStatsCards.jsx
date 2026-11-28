@@ -92,16 +92,16 @@ export default function PaymentStatsCards() {
         return (
           <div
             key={card.id}
-            className={`relative overflow-hidden rounded-2xl sm:rounded-3xl bg-linear-to-br ${card.cardBg} backdrop-blur-xl border ${card.borderColor} p-3.5 sm:p-4 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.15)] hover:border-indigo-300 hover:-translate-y-1 transition-all duration-300 group flex items-start gap-3 h-full`}
+            className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-linear-to-br from-white/90 to-indigo-50/40 backdrop-blur-xl border border-indigo-100/60 p-3.5 sm:p-4 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.15)] hover:border-indigo-300 hover:-translate-y-1 transition-all duration-300 group flex items-start gap-3 h-full"
           >
             <div
-              className={`absolute top-0 right-0 w-36 h-36 ${card.flareColor} rounded-full blur-[60px] -translate-y-1/2 translate-x-1/3 pointer-events-none group-hover:scale-125 transition-transform duration-700`}
+              className={`absolute top-0 right-0 w-44 h-44 ${card.flareColor} rounded-full blur-[65px] -translate-y-1/2 translate-x-1/3 pointer-events-none group-hover:scale-125 transition-transform duration-700`}
             />
 
             <div
-              className={`relative z-10 w-9 h-9 sm:w-10 sm:h-10 rounded-xl ${card.iconBg} ${card.iconColor} flex items-center justify-center shrink-0 shadow-xs group-hover:scale-110 group-hover:shadow-md transition-all duration-300 mt-0.5`}
+              className={`relative z-10 w-10 h-10 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl ${card.iconBg} ${card.iconColor} flex items-center justify-center shrink-0 shadow-xs group-hover:scale-110 group-hover:shadow-md transition-all duration-300 mt-0.5`}
             >
-              <Icon className="w-4.5 h-4.5 transition-transform duration-300 group-hover:rotate-3" />
+              <Icon className="w-5 h-5 transition-transform duration-300 group-hover:rotate-3" />
             </div>
 
             <div className="relative z-10 flex-1 min-w-0">

@@ -336,35 +336,32 @@ export default function PaymentOverview({ defaultTab = 'overview' }) {
         </div>
       )}
 
-      {/* Header + Breadcrumbs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 shadow-2xs">
-            <HeaderIcon className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-[20px] sm:text-[26px] lg:text-[28px] font-black text-indigo-700 tracking-tight leading-tight">
-              {currentTabConfig.label}
-            </h1>
-            <p className="text-[12px] sm:text-[13.5px] text-slate-500 font-medium mt-0.5">
-              {currentTabConfig.subtitle}
-            </p>
-          </div>
+      {/* Header + Breadcrumbs matching Dashboard & Network pages */}
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3">
+        <div>
+          <h1 className="text-[20px] sm:text-[26px] lg:text-[28px] font-black text-slate-900 tracking-tight leading-tight">
+            {currentTabConfig.label}
+          </h1>
+          <p className="text-[12px] sm:text-[13.5px] text-slate-500 font-medium mt-0.5">
+            {currentTabConfig.subtitle}
+          </p>
         </div>
 
-        <nav className="flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap">
+        <nav className="flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap shrink-0">
           <Link to="/dashboard" className="hover:text-indigo-600 transition-colors cursor-pointer">
             Dashboard
           </Link>
           <span className="text-slate-300">/</span>
-          <span className="hover:text-indigo-600 transition-colors">Payments</span>
+          <Link to="/payments" className="hover:text-indigo-600 transition-colors cursor-pointer">
+            Payments
+          </Link>
           <span className="text-slate-300">/</span>
           <span className="text-indigo-600 font-bold">{currentTabConfig.label}</span>
         </nav>
       </div>
 
-      {/* 6 Navigation Tabs - scrollable on mobile/tablet, 6-col grid on xl */}
-      <div className="overflow-x-auto no-scrollbar pb-0.5">
+      {/* 6 Navigation Tab Cards (py-1.5 -my-1 prevents hover:-translate-y-0.5 from clipping inside overflow-x-auto) */}
+      <div className="overflow-x-auto no-scrollbar py-1.5 -my-1 px-0.5 -mx-0.5">
         <div className="grid grid-flow-col auto-cols-max xl:grid-flow-row xl:grid-cols-6 gap-2.5 min-w-max xl:min-w-0">
           {TABS.map((tab) => {
             const Icon = tab.icon;
@@ -381,7 +378,7 @@ export default function PaymentOverview({ defaultTab = 'overview' }) {
                 className={`flex items-center justify-center gap-2 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl border text-[11.5px] sm:text-[12px] font-bold transition-all duration-200 cursor-pointer whitespace-nowrap xl:whitespace-normal ${
                   isActive
                     ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm shadow-indigo-600/20'
-                    : 'bg-white/90 border-slate-200/80 text-slate-700 hover:border-indigo-300 hover:text-indigo-600 hover:-translate-y-0.5 shadow-2xs'
+                    : 'bg-white/90 border-slate-200/80 text-slate-700 hover:border-indigo-300 hover:text-indigo-600 hover:-translate-y-0.5 hover:shadow-xs shadow-2xs'
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />

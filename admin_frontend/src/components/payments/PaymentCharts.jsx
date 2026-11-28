@@ -67,7 +67,7 @@ export default function PaymentCharts() {
             <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 shadow-2xs">
               <TrendingUp className="w-4 h-4 stroke-[2.2]" />
             </div>
-            <h3 className="text-[15px] sm:text-[16px] font-black text-indigo-700 tracking-tight">
+            <h3 className="text-[14.5px] sm:text-[16px] font-black text-slate-900 tracking-tight">
               Payment Trend
             </h3>
           </div>
@@ -158,7 +158,7 @@ export default function PaymentCharts() {
           <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 shadow-2xs">
             <Wallet className="w-4 h-4 stroke-[2.2]" />
           </div>
-          <h3 className="text-[15px] sm:text-[16px] font-black text-indigo-700 tracking-tight">
+          <h3 className="text-[14.5px] sm:text-[16px] font-black text-slate-900 tracking-tight">
             Payments by Method
           </h3>
         </div>

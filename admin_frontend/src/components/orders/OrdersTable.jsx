@@ -150,7 +150,7 @@ export default function OrdersTable({
             <ShoppingCart className="w-4 h-4 stroke-[2.2]" />
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            <h3 className="text-[15px] sm:text-[17px] font-black text-indigo-700 tracking-tight">
+            <h3 className="text-[14.5px] sm:text-[16px] font-black text-slate-900 tracking-tight">
               {sectionTitle} ({totalLabelCount})
             </h3>
             {selectedIds.length > 0 && (
