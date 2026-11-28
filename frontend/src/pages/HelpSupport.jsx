@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import {
   Search,
   BookOpen,
@@ -18,152 +18,182 @@ import {
   Copy,
   Check,
   Plus,
+  Loader2,
+  RefreshCw,
+  AlertCircle,
 } from 'lucide-react';
 
-const CATEGORIES = ['All', 'Courses', 'Wallet & Payouts', 'Network & Referrals', 'Account & KYC'];
+// Env-driven configuration
+const API_BASE_URL = (import.meta.env.VITE_API_URL).replace(/\/$/, '');
+const SUPPORT_API_PREFIX = import.meta.env.VITE_SUPPORT_API_PREFIX;
+const SUPPORT_API_URL = `${API_BASE_URL}${SUPPORT_API_PREFIX}`;
+const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL;
+const SUPPORT_HOURS = import.meta.env.VITE_SUPPORT_HOURS;
+const FALLBACK_EMAIL = import.meta.env.VITE_SUPPORT_FALLBACK_EMAIL;
+const FALLBACK_NAME = import.meta.env.VITE_SUPPORT_FALLBACK_NAME;
+const MIN_WITHDRAWAL_AMOUNT = import.meta.env.VITE_MIN_WITHDRAWAL_AMOUNT;
 
-const INITIAL_FAQS = [
-  {
-    id: 1,
-    category: 'Wallet & Payouts',
-    question: 'How long do payout withdrawals take to reflect in my bank account?',
-    answer:
-      'Payout requests are processed within 24–48 business hours once your KYC is verified. IMPS transfers usually reflect within a few hours of approval, while NEFT transfers may take up to 1 working day.',
-  },
-  {
-    id: 2,
-    category: 'Network & Referrals',
-    question: 'When is my referral commission credited to my wallet?',
-    answer:
-      'Level 1 and Level 2 referral commissions are credited automatically as soon as your referred member completes their course package payment.',
-  },
-  {
-    id: 3,
-    category: 'Account & KYC',
-    question: 'Why was my KYC document rejected?',
-    answer:
-      'Common reasons include blurry images, cropped corners, or mismatched names between your PAN/Aadhaar and bank account. Re-upload a clear, well-lit photo with all four corners visible.',
-  },
-  {
-    id: 4,
-    category: 'Courses',
-    question: 'Can I upgrade my package from Bronze or Silver to Gold or Diamond?',
-    answer:
-      'Yes. Go to Courses or click "Upgrade Now" in the sidebar to upgrade your plan. You only pay the difference, and your unlocked courses and commission tier update immediately.',
-  },
-  {
-    id: 5,
-    category: 'Courses',
-    question: 'How do I download course eBooks and listen to chapter audiobooks?',
-    answer:
-      'Open any enrolled course from the Courses tab. Each chapter includes an inline reader, downloadable watermarked PDF, and built-in audio player.',
-  },
-  {
-    id: 6,
-    category: 'Wallet & Payouts',
-    question: 'What is the minimum withdrawal amount?',
-    answer:
-      'The minimum payout threshold is ₹500. Standard TDS deductions apply as per government regulations and are visible in your Payouts & Reports tab.',
-  },
-];
-
-const INITIAL_TICKETS = [
-  {
-    id: 'TKT-1042',
-    subject: 'KYC verification pending for 48 hours',
-    category: 'Account & KYC',
-    status: 'In Progress',
-    priority: 'High',
-    updatedAt: 'Today, 10:30 AM',
-    messages: [
-      {
-        sender: 'user',
-        text: 'I uploaded my Aadhaar and PAN two days ago, but the status still shows Pending.',
-        time: '2 days ago',
-      },
-      {
-        sender: 'support',
-        text: 'Hi! Our verification team is reviewing your documents. You will receive an update by today evening.',
-        time: 'Today, 10:30 AM',
-      },
-    ],
-  },
-  {
-    id: 'TKT-1038',
-    subject: 'Level 2 referral bonus not showing in wallet',
-    category: 'Network & Referrals',
-    status: 'Resolved',
-    priority: 'Medium',
-    updatedAt: 'Nov 22, 2026',
-    messages: [
-      {
-        sender: 'user',
-        text: 'My referral purchased the Gold package yesterday, please check the commission entry.',
-        time: 'Nov 21, 2026',
-      },
-      {
-        sender: 'support',
-        text: 'Checked and synced! The commission has been credited to your wallet ledger.',
-        time: 'Nov 22, 2026',
-      },
-    ],
-  },
-];
-
-const QUICK_TOPICS = [
-  {
-    title: 'Courses & Learning',
-    desc: 'Access eBooks, audiobooks, and upgrades',
-    category: 'Courses',
-    icon: BookOpen,
-  },
-  {
-    title: 'Wallet & Payouts',
-    desc: 'Withdrawals, TDS, and transaction status',
-    category: 'Wallet & Payouts',
-    icon: Wallet,
-  },
-  {
-    title: 'Network & Referrals',
-    desc: 'Referral links, levels, and commissions',
-    category: 'Network & Referrals',
-    icon: Users,
-  },
-  {
-    title: 'Account & KYC',
-    desc: 'Document verification and security',
-    category: 'Account & KYC',
-    icon: ShieldCheck,
-  },
-];
+const TOPIC_ICONS = {BookOpen, Wallet, Users, ShieldCheck, };
 
 const STATUS_STYLES = {
   Open: 'bg-blue-50 text-blue-700 border-blue-200',
   'In Progress': 'bg-amber-50 text-amber-700 border-amber-200',
+  'On Hold': 'bg-amber-50 text-amber-700 border-amber-200',
+  Escalated: 'bg-red-50 text-red-700 border-red-200',
   Resolved: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  Closed: 'bg-emerald-50 text-emerald-700 border-emerald-200',
 };
 
+/**
+ * Reads logged-in user email & name from sessionStorage.
+ * Falls back to env test credentials when not logged in.
+ */
+function getSessionUser() {
+  try {
+    const directEmail =
+      sessionStorage.getItem('email') ||
+      sessionStorage.getItem('userEmail') ||
+      sessionStorage.getItem('Email');
+
+    const directName =
+      sessionStorage.getItem('name') ||
+      sessionStorage.getItem('fullName') ||
+      sessionStorage.getItem('userName') ||
+      sessionStorage.getItem('FullName');
+
+    if (directEmail) {
+      const cleanEmail = directEmail.replace(/^"|"$/g, '').trim();
+      const cleanName = directName
+        ? directName.replace(/^"|"$/g, '').trim()
+        : cleanEmail.split('@')[0];
+      if (cleanEmail) return { email: cleanEmail, name: cleanName };
+    }
+
+    const objectKeys = ['user', 'userData', 'userInfo', 'authUser', 'profile', 'loggedInUser'];
+    for (const key of objectKeys) {
+      const raw = sessionStorage.getItem(key);
+      if (!raw) continue;
+      try {
+        const parsed = JSON.parse(raw);
+        const email =
+          parsed?.email ||
+          parsed?.Email ||
+          parsed?.userEmail ||
+          parsed?.user?.email ||
+          parsed?.data?.email;
+        const name =
+          parsed?.fullName ||
+          parsed?.FullName ||
+          parsed?.name ||
+          parsed?.Name ||
+          parsed?.user?.fullName ||
+          parsed?.user?.name;
+        if (email) {
+          return {
+            email: String(email).trim(),
+            name: name ? String(name).trim() : String(email).split('@')[0],
+          };
+        }
+      } catch {
+        // Ignore non-JSON session values
+      }
+    }
+  } catch (err) {
+    console.warn('Could not read user from sessionStorage:', err);
+  }
+
+  return { email: FALLBACK_EMAIL, name: FALLBACK_NAME };
+}
+
+function formatDateTime(isoString) {
+  if (!isoString) return 'Just now';
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return isoString;
+  return date.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function stripHtml(html) {
+  if (!html) return '';
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  return (doc.body.textContent || '').trim();
+}
+
+function cleanZohoMessage(rawText) {
+  if (!rawText) return '';
+  return rawText
+    // Remove quoted Zoho reply thread ("---- on Sat, ... wrote ----")
+    .split(/\s*-{2,}\s*on\s+.+?\s+wrote\s*-{2,}/i)[0]
+    // Remove Zoho Happiness Rating block
+    .split(/\s*How would you rate our customer service\?/i)[0]
+    // Remove standard email quote headers ("On ... wrote:")
+    .split(/\nOn\s+.+?wrote:\s*/i)[0]
+    .trim();
+}
+
+function isBounceMessage(item, text) {
+  const from = (item.fromEmailAddress || item.author?.email || '').toLowerCase();
+  if (from.includes('mailer-daemon') || from.includes('postmaster')) return true;
+  return /this message was created automatically by mail delivery software|undelivered mail returned to sender|delivery status notification/i.test(
+    text
+  );
+}
+
+function mapZohoTicket(t) {
+  return {
+    id: t.id,
+    displayId: t.ticketNumber ? `#${t.ticketNumber}` : t.id,
+    subject: t.subject || 'Untitled Ticket',
+    category: t.category || 'General',
+    status: t.status || 'Open',
+    priority: t.priority || 'Medium',
+    description: stripHtml(t.description || ''),
+    updatedAt: formatDateTime(t.modifiedTime || t.createdTime),
+    messages: [],
+  };
+}
+
 export default function HelpSupport() {
+  const [currentUser] = useState(() => getSessionUser());
+
   // FAQ state
+  const [categories, setCategories] = useState([]);
+  const [quickTopics, setQuickTopics] = useState([]);
+  const [faqs, setFaqs] = useState([]);
+  const [isLoadingFaqs, setIsLoadingFaqs] = useState(true);
+  const [faqsError, setFaqsError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
-  const [openFaqId, setOpenFaqId] = useState(1);
+  const [openFaqId, setOpenFaqId] = useState(null);
   const [faqFeedback, setFaqFeedback] = useState({});
 
   // Tickets state
-  const [tickets, setTickets] = useState(INITIAL_TICKETS);
+  const [tickets, setTickets] = useState([]);
+  const [isLoadingTickets, setIsLoadingTickets] = useState(true);
+  const [ticketsError, setTicketsError] = useState('');
+
+  // Selected Ticket & Conversations modal state
   const [selectedTicket, setSelectedTicket] = useState(null);
+  const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [replyText, setReplyText] = useState('');
+  const [isSendingReply, setIsSendingReply] = useState(false);
 
   // Create Ticket form state
   const [formData, setFormData] = useState({
     subject: '',
-    category: 'Wallet & Payouts',
-    priority: 'Medium',
+    category: '',
+    priority: '',
     description: '',
     attachment: null,
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [formSuccess, setFormSuccess] = useState('');
+  const [formError, setFormError] = useState('');
 
   // Misc UI state
   const [copiedEmail, setCopiedEmail] = useState(false);
@@ -172,13 +202,83 @@ export default function HelpSupport() {
   const faqSectionRef = useRef(null);
   const ticketFormRef = useRef(null);
 
+  // Fetch FAQs, categories & quickTopics from Express -> config/faqs.json
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchFaqs = async () => {
+      setIsLoadingFaqs(true);
+      setFaqsError('');
+      try {
+        const res = await fetch(`${SUPPORT_API_URL}/faqs`, { credentials: 'include' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to load FAQs');
+        if (!isMounted) return;
+
+        const loadedCategories = Array.isArray(data.categories) ? data.categories : [];
+        setCategories(loadedCategories);
+        setQuickTopics(Array.isArray(data.quickTopics) ? data.quickTopics : []);
+
+        const firstCategory = loadedCategories.find((c) => c !== 'All') || '';
+        setFormData((prev) => ({ ...prev, category: prev.category || firstCategory }));
+
+        const hydratedFaqs = (data.faqs || []).map((item) => ({
+          ...item,
+          answer: (item.answer || '').replace(
+            /\{\{MIN_WITHDRAWAL_AMOUNT\}\}/g,
+            MIN_WITHDRAWAL_AMOUNT
+          ),
+        }));
+
+        setFaqs(hydratedFaqs);
+        if (hydratedFaqs.length > 0) setOpenFaqId(hydratedFaqs[0].id);
+      } catch (err) {
+        console.error('Fetch FAQs error:', err);
+        if (isMounted) setFaqsError(err.message || 'Unable to load FAQs right now.');
+      } finally {
+        if (isMounted) setIsLoadingFaqs(false);
+      }
+    };
+
+    fetchFaqs();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Fetch tickets from Express -> Zoho Desk
+  const fetchTickets = useCallback(async () => {
+    setIsLoadingTickets(true);
+    setTicketsError('');
+    try {
+      const res = await fetch(
+        `${SUPPORT_API_URL}/tickets?email=${encodeURIComponent(currentUser.email)}`,
+        { credentials: 'include' }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to load tickets');
+
+      const mapped = (data.tickets || []).map(mapZohoTicket);
+      setTickets(mapped);
+    } catch (err) {
+      console.error('Fetch tickets error:', err);
+      setTicketsError(err.message || 'Unable to load support tickets right now.');
+    } finally {
+      setIsLoadingTickets(false);
+    }
+  }, [currentUser.email]);
+
+  useEffect(() => {
+    fetchTickets();
+  }, [fetchTickets]);
+
   // Load Tawk.to widget script
   useEffect(() => {
     const propertyId = import.meta.env.VITE_TAWK_PROPERTY_ID;
     const widgetId = import.meta.env.VITE_TAWK_WIDGET_ID;
 
     if (!propertyId || !widgetId) {
-      console.warn('Tawk.to env vars (VITE_TAWK_PROPERTY_ID / VITE_TAWK_WIDGET_ID) are missing.');
+      logger.warn('Tawk.to env vars (VITE_TAWK_PROPERTY_ID / VITE_TAWK_WIDGET_ID) are missing.');
       return;
     }
 
@@ -187,8 +287,10 @@ export default function HelpSupport() {
 
     window.Tawk_API.onLoad = () => {
       setTawkReady(true);
-      // Uncomment if you want to hide the floating bubble until "Start Live Chat" is clicked:
-      // window.Tawk_API.hideWidget();
+      window.Tawk_API.setAttributes?.(
+        { name: currentUser.name, email: currentUser.email },
+        () => {}
+      );
     };
 
     if (document.getElementById('tawk-to-script')) {
@@ -205,7 +307,7 @@ export default function HelpSupport() {
     script.charset = 'UTF-8';
     script.setAttribute('crossorigin', '*');
     document.body.appendChild(script);
-  }, []);
+  }, [currentUser.email, currentUser.name]);
 
   const handleOpenLiveChat = () => {
     if (window.Tawk_API && typeof window.Tawk_API.maximize === 'function') {
@@ -221,9 +323,8 @@ export default function HelpSupport() {
     }
   };
 
-  // Filtered FAQs
   const filteredFaqs = useMemo(() => {
-    return INITIAL_FAQS.filter((faq) => {
+    return faqs.filter((faq) => {
       const matchesCategory = activeCategory === 'All' || faq.category === activeCategory;
       const q = searchQuery.trim().toLowerCase();
       const matchesSearch =
@@ -233,70 +334,157 @@ export default function HelpSupport() {
         faq.category.toLowerCase().includes(q);
       return matchesCategory && matchesSearch;
     });
-  }, [searchQuery, activeCategory]);
+  }, [faqs, searchQuery, activeCategory]);
 
   const handleTopicClick = (category) => {
     setActiveCategory(category);
     faqSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const handleCreateTicket = (e) => {
+  // Create a new ticket in Zoho Desk via Express
+  const handleCreateTicket = async (e) => {
     e.preventDefault();
-    if (!formData.subject.trim() || !formData.description.trim()) return;
+    if (!formData.subject.trim() || !formData.description.trim() || isSubmitting) return;
 
-    const newTicket = {
-      id: `TKT-${Math.floor(1050 + Math.random() * 900)}`,
-      subject: formData.subject.trim(),
-      category: formData.category,
-      status: 'Open',
-      priority: formData.priority,
-      updatedAt: 'Just now',
-      messages: [
-        {
-          sender: 'user',
-          text: formData.description.trim(),
-          time: 'Just now',
-        },
-      ],
-    };
+    setIsSubmitting(true);
+    setFormError('');
+    setFormSuccess('');
 
-    // TODO: Replace with your Freshdesk / Express API call
-    setTickets((prev) => [newTicket, ...prev]);
-    setFormData({
-      subject: '',
-      category: 'Wallet & Payouts',
-      priority: 'Medium',
-      description: '',
-      attachment: null,
-    });
-    setFormSuccess(`Ticket ${newTicket.id} submitted successfully.`);
-    setTimeout(() => setFormSuccess(''), 4000);
+    try {
+      const res = await fetch(`${SUPPORT_API_URL}/tickets`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          subject: formData.subject.trim(),
+          category: formData.category,
+          priority: formData.priority,
+          description: formData.description.trim(),
+          email: currentUser.email,
+          name: currentUser.name,
+        }),
+      });
+
+      const created = await res.json();
+      if (!res.ok) throw new Error(created.error || 'Failed to submit ticket');
+
+      const mappedTicket = mapZohoTicket(created);
+      setTickets((prev) => [mappedTicket, ...prev]);
+
+      setFormData({
+        subject: '',
+        // category: 'Wallet & Payouts',
+        category: categories.find((c) => c !== 'All') || '',
+        priority: 'Medium',
+        description: '',
+        attachment: null,
+      });
+      setFormSuccess(`Ticket ${mappedTicket.displayId} submitted successfully.`);
+      setTimeout(() => setFormSuccess(''), 5000);
+    } catch (err) {
+      console.error('Create ticket error:', err);
+      setFormError(err.message || 'Could not submit ticket. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleSendReply = (e) => {
+  // Open ticket modal & fetch conversation threads/comments
+  const handleSelectTicket = async (ticket) => {
+    setSelectedTicket(ticket);
+    setIsLoadingMessages(true);
+
+    try {
+      const res = await fetch(`${SUPPORT_API_URL}/tickets/${ticket.id}/conversations`, {
+        credentials: 'include',
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to load conversations');
+
+      const zohoMessages = (data.messages || [])
+        .filter((item) => {
+          const raw = stripHtml(item.content || item.summary || '');
+          return !isBounceMessage(item, raw);
+        })
+        .map((item) => {
+          const rawText = stripHtml(item.content || item.summary || '');
+          const text = cleanZohoMessage(rawText);
+          const isSupport =
+            item.direction === 'out' ||
+            (item.type === 'comment' && item.commenter?.type === 'AGENT');
+
+          return {
+            sender: isSupport ? 'support' : 'user',
+            text,
+            time: formatDateTime(item.createdTime || item.commentedTime),
+          };
+        })
+        .filter((m) => m.text)
+        .reverse();
+
+      const fallbackMessages =
+        zohoMessages.length > 0
+          ? zohoMessages
+          : ticket.description
+          ? [{ sender: 'user', text: ticket.description, time: ticket.updatedAt }]
+          : [];
+
+      setSelectedTicket((prev) => (prev?.id === ticket.id ? { ...prev, messages: fallbackMessages } : prev));
+    } catch (err) {
+      console.error('Load conversations error:', err);
+      if (ticket.description) {
+        setSelectedTicket((prev) =>
+          prev?.id === ticket.id
+            ? { ...prev, messages: [{ sender: 'user', text: ticket.description, time: ticket.updatedAt }] }
+            : prev
+        );
+      }
+    } finally {
+      setIsLoadingMessages(false);
+    }
+  };
+
+  // Post a reply/comment to Zoho Desk via Express
+  const handleSendReply = async (e) => {
     e.preventDefault();
-    if (!replyText.trim() || !selectedTicket) return;
+    if (!replyText.trim() || !selectedTicket || isSendingReply) return;
 
-    const newMsg = { sender: 'user', text: replyText.trim(), time: 'Just now' };
+    const content = replyText.trim();
+    setIsSendingReply(true);
 
-    // TODO: Replace with your reply API endpoint
-    setTickets((prev) =>
-      prev.map((t) =>
-        t.id === selectedTicket.id
-          ? { ...t, updatedAt: 'Just now', messages: [...t.messages, newMsg] }
-          : t
-      )
-    );
-    setSelectedTicket((prev) => ({
-      ...prev,
-      updatedAt: 'Just now',
-      messages: [...prev.messages, newMsg],
-    }));
-    setReplyText('');
+    try {
+      const res = await fetch(`${SUPPORT_API_URL}/tickets/${selectedTicket.id}/reply`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ content }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to send reply');
+
+      const newMsg = { sender: 'user', text: content, time: 'Just now' };
+
+      setTickets((prev) =>
+        prev.map((t) =>
+          t.id === selectedTicket.id ? { ...t, updatedAt: 'Just now' } : t
+        )
+      );
+      setSelectedTicket((prev) => ({
+        ...prev,
+        updatedAt: 'Just now',
+        messages: [...(prev.messages || []), newMsg],
+      }));
+      setReplyText('');
+    } catch (err) {
+      console.error('Send reply error:', err);
+    } finally {
+      setIsSendingReply(false);
+    }
   };
 
   const handleCopyEmail = () => {
-    navigator.clipboard?.writeText('support@eduvora.in');
+    navigator.clipboard?.writeText(SUPPORT_EMAIL);
     setCopiedEmail(true);
     setTimeout(() => setCopiedEmail(false), 2000);
   };
@@ -330,9 +518,10 @@ export default function HelpSupport() {
       </section>
 
       {/* Quick Topic Cards */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {QUICK_TOPICS.map((topic) => {
-          const Icon = topic.icon;
+
+        <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          {quickTopics.map((topic) => {
+          const Icon = TOPIC_ICONS[topic.icon] || BookOpen;
           const isSelected = activeCategory === topic.category;
           return (
             <button
@@ -383,7 +572,7 @@ export default function HelpSupport() {
 
             {/* Category Filter Pills */}
             <div className="flex flex-wrap gap-2 mb-5">
-              {CATEGORIES.map((cat) => (
+              {categories.map((cat) => (
                 <button
                   key={cat}
                   type="button"
@@ -399,9 +588,21 @@ export default function HelpSupport() {
               ))}
             </div>
 
+              {faqsError && (
+              <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{faqsError}</span>
+              </div>
+            )}
+
             {/* Accordion List */}
             <div className="divide-y divide-slate-100">
-              {filteredFaqs.length === 0 ? (
+              {isLoadingFaqs ? (
+                <div className="py-10 flex items-center justify-center gap-2 text-sm text-slate-500">
+                  <Loader2 className="w-4 h-4 animate-spin text-[#5D1CF5]" />
+                  <span>Loading FAQs...</span>
+                </div>
+              ) : filteredFaqs.length === 0 ? (
                 <div className="py-10 text-center text-sm text-slate-500">
                   No matching FAQs found. Try another keyword or submit a support ticket.
                 </div>
@@ -463,85 +664,118 @@ export default function HelpSupport() {
 
           {/* My Support Tickets */}
           <section className="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs">
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center justify-between gap-3 mb-4">
               <div>
                 <h2 className="text-lg font-semibold text-slate-900">My Support Tickets</h2>
-                <p className="text-xs text-slate-500">Click any ticket to view conversation or reply</p>
+                <p className="text-xs text-slate-500">
+                  Showing tickets for <span className="font-medium text-slate-700">{currentUser.email}</span>
+                </p>
               </div>
-              <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-[#F3EEFF] text-[#5D1CF5]">
-                {tickets.length} Total
-              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={fetchTickets}
+                  disabled={isLoadingTickets}
+                  className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-[#5D1CF5] transition-colors disabled:opacity-50"
+                  title="Refresh tickets"
+                >
+                  <RefreshCw className={`w-4 h-4 ${isLoadingTickets ? 'animate-spin' : ''}`} />
+                </button>
+                <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-[#F3EEFF] text-[#5D1CF5]">
+                  {tickets.length} Total
+                </span>
+              </div>
             </div>
 
-            {/* Desktop Table */}
-            <div className="hidden sm:block overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-slate-100 text-xs font-medium text-slate-500">
-                    <th className="py-3 pr-4">Ticket ID</th>
-                    <th className="py-3 pr-4">Subject</th>
-                    <th className="py-3 pr-4">Status</th>
-                    <th className="py-3 text-right">Updated</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-sm">
+            {ticketsError && (
+              <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{ticketsError}</span>
+              </div>
+            )}
+
+            {isLoadingTickets ? (
+              <div className="py-10 flex items-center justify-center gap-2 text-sm text-slate-500">
+                <Loader2 className="w-4 h-4 animate-spin text-[#5D1CF5]" />
+                <span>Loading your tickets...</span>
+              </div>
+            ) : tickets.length === 0 ? (
+              <div className="py-10 text-center text-sm text-slate-500">
+                No support tickets found yet. Raise a ticket on the right if you need assistance.
+              </div>
+            ) : (
+              <>
+                {/* Desktop Table */}
+                <div className="hidden sm:block overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-slate-100 text-xs font-medium text-slate-500">
+                        <th className="py-3 pr-4">Ticket ID</th>
+                        <th className="py-3 pr-4">Subject</th>
+                        <th className="py-3 pr-4">Status</th>
+                        <th className="py-3 text-right">Updated</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-sm">
+                      {tickets.map((ticket) => (
+                        <tr
+                          key={ticket.id}
+                          onClick={() => handleSelectTicket(ticket)}
+                          className="hover:bg-[#F3EEFF]/40 cursor-pointer transition-colors"
+                        >
+                          <td className="py-3.5 pr-4 font-semibold text-[#5D1CF5] whitespace-nowrap">
+                            {ticket.displayId}
+                          </td>
+                          <td className="py-3.5 pr-4">
+                            <p className="font-medium text-slate-900 line-clamp-1">{ticket.subject}</p>
+                            <p className="text-xs text-slate-500">{ticket.category}</p>
+                          </td>
+                          <td className="py-3.5 pr-4 whitespace-nowrap">
+                            <span
+                              className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium border ${
+                                STATUS_STYLES[ticket.status] || STATUS_STYLES.Open
+                              }`}
+                            >
+                              {ticket.status}
+                            </span>
+                          </td>
+                          <td className="py-3.5 text-right text-xs text-slate-500 whitespace-nowrap">
+                            {ticket.updatedAt}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Mobile Card List */}
+                <div className="sm:hidden space-y-3">
                   {tickets.map((ticket) => (
-                    <tr
+                    <div
                       key={ticket.id}
-                      onClick={() => setSelectedTicket(ticket)}
-                      className="hover:bg-[#F3EEFF]/40 cursor-pointer transition-colors"
+                      onClick={() => handleSelectTicket(ticket)}
+                      className="p-4 rounded-xl border border-slate-200/80 hover:border-[#5D1CF5] cursor-pointer space-y-2"
                     >
-                      <td className="py-3.5 pr-4 font-semibold text-[#5D1CF5] whitespace-nowrap">
-                        {ticket.id}
-                      </td>
-                      <td className="py-3.5 pr-4">
-                        <p className="font-medium text-slate-900 line-clamp-1">{ticket.subject}</p>
-                        <p className="text-xs text-slate-500">{ticket.category}</p>
-                      </td>
-                      <td className="py-3.5 pr-4 whitespace-nowrap">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-[#5D1CF5]">{ticket.displayId}</span>
                         <span
-                          className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium border ${
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${
                             STATUS_STYLES[ticket.status] || STATUS_STYLES.Open
                           }`}
                         >
                           {ticket.status}
                         </span>
-                      </td>
-                      <td className="py-3.5 text-right text-xs text-slate-500 whitespace-nowrap">
-                        {ticket.updatedAt}
-                      </td>
-                    </tr>
+                      </div>
+                      <p className="text-sm font-medium text-slate-900">{ticket.subject}</p>
+                      <div className="flex items-center justify-between text-xs text-slate-500">
+                        <span>{ticket.category}</span>
+                        <span>{ticket.updatedAt}</span>
+                      </div>
+                    </div>
                   ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Mobile Card List */}
-            <div className="sm:hidden space-y-3">
-              {tickets.map((ticket) => (
-                <div
-                  key={ticket.id}
-                  onClick={() => setSelectedTicket(ticket)}
-                  className="p-4 rounded-xl border border-slate-200/80 hover:border-[#5D1CF5] cursor-pointer space-y-2"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-[#5D1CF5]">{ticket.id}</span>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${
-                        STATUS_STYLES[ticket.status] || STATUS_STYLES.Open
-                      }`}
-                    >
-                      {ticket.status}
-                    </span>
-                  </div>
-                  <p className="text-sm font-medium text-slate-900">{ticket.subject}</p>
-                  <div className="flex items-center justify-between text-xs text-slate-500">
-                    <span>{ticket.category}</span>
-                    <span>{ticket.updatedAt}</span>
-                  </div>
                 </div>
-              ))}
-            </div>
+              </>
+            )}
           </section>
         </div>
 
@@ -588,7 +822,7 @@ export default function HelpSupport() {
                 <div className="min-w-0">
                   <p className="text-xs text-slate-500">Email Support</p>
                   <p className="text-[13px] font-medium text-slate-900 truncate">
-                    support@eduvora.in
+                    {SUPPORT_EMAIL}
                   </p>
                 </div>
               </div>
@@ -614,7 +848,7 @@ export default function HelpSupport() {
               <div className="min-w-0">
                 <p className="text-xs text-slate-500">Support Hours (IST)</p>
                 <p className="text-[13px] font-medium text-slate-900 whitespace-nowrap">
-                  Mon – Sat, 9:30 AM – 7:00 PM
+                  {SUPPORT_HOURS}
                 </p>
               </div>
             </div>
@@ -634,6 +868,13 @@ export default function HelpSupport() {
               <div className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>{formSuccess}</span>
+              </div>
+            )}
+
+            {formError && (
+              <div className="mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{formError}</span>
               </div>
             )}
 
@@ -658,7 +899,8 @@ export default function HelpSupport() {
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                     className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#5D1CF5]/30 focus:border-[#5D1CF5]"
                   >
-                    {CATEGORIES.filter((c) => c !== 'All').map((c) => (
+                    {/* {CATEGORIES.filter((c) => c !== 'All').map((c) => ( */}
+                    {categories.filter((c) => c !== 'All').map((c) => (
                       <option key={c} value={c}>
                         {c}
                       </option>
@@ -715,9 +957,11 @@ export default function HelpSupport() {
 
               <button
                 type="submit"
-                className="w-full py-2.5 rounded-xl bg-[#5D1CF5] hover:bg-[#4B14CC] text-white text-sm font-medium transition-colors shadow-xs"
+                disabled={isSubmitting}
+                className="w-full py-2.5 rounded-xl bg-[#5D1CF5] hover:bg-[#4B14CC] disabled:opacity-60 text-white text-sm font-medium transition-colors shadow-xs flex items-center justify-center gap-2"
               >
-                Submit Ticket
+                {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                {isSubmitting ? 'Submitting...' : 'Submit Ticket'}
               </button>
             </form>
           </section>
@@ -731,7 +975,9 @@ export default function HelpSupport() {
             <div className="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-[#5D1CF5]">{selectedTicket.id}</span>
+                  <span className="text-xs font-semibold text-[#5D1CF5]">
+                    {selectedTicket.displayId}
+                  </span>
                   <span
                     className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${
                       STATUS_STYLES[selectedTicket.status] || STATUS_STYLES.Open
@@ -754,23 +1000,64 @@ export default function HelpSupport() {
             </div>
 
             <div className="p-5 overflow-y-auto space-y-3 flex-1 bg-slate-50/50">
-              {selectedTicket.messages.map((msg, idx) => (
-                <div
-                  key={idx}
-                  className={`flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'}`}
-                >
-                  <div
-                    className={`max-w-[85%] px-4 py-2.5 rounded-2xl text-sm ${
-                      msg.sender === 'user'
-                        ? 'bg-[#5D1CF5] text-white rounded-br-sm'
-                        : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm'
-                    }`}
-                  >
-                    {msg.text}
-                  </div>
-                  <span className="text-[11px] text-slate-400 mt-1 px-1">{msg.time}</span>
+              {isLoadingMessages ? (
+                <div className="py-8 flex items-center justify-center gap-2 text-xs text-slate-500">
+                  <Loader2 className="w-4 h-4 animate-spin text-[#5D1CF5]" />
+                  <span>Loading conversation...</span>
                 </div>
-              ))}
+              ) : selectedTicket.messages.length === 0 ? (
+                <p className="text-center text-xs text-slate-400 py-8">
+                  No messages yet. Add a reply below.
+                </p>
+              ) : (
+              selectedTicket.messages.map((msg, idx) => {
+                  const isUser = msg.sender === 'user';
+                  const avatarBase = (import.meta.env.VITE_FALLBACK_PROF_PICTURE).trim();
+
+                  const userAvatar = `${avatarBase}${encodeURIComponent(currentUser.name)}&background=5D1CF5&color=fff&bold=true`;
+
+                  const supportAvatar = '/Eduvora.png';
+
+                  return (
+                    <div
+                      key={idx}
+                      className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}
+                    >
+                      <div
+                        className={`flex items-end gap-2.5 max-w-[85%] ${
+                          isUser ? 'flex-row-reverse' : 'flex-row'
+                        }`}
+                      >
+                        <img
+                          src={isUser ? userAvatar : supportAvatar}
+                          alt={isUser ? currentUser.name : 'EduVora Support'}
+                          className={`w-8 h-8 rounded-full shrink-0 border border-slate-200 bg-white shadow-2xs ${
+                            isUser ? 'object-cover' : 'object-contain p-0.5'
+                          }`}
+                        />
+
+                        <div
+                          className={`px-4 py-2.5 rounded-2xl text-sm whitespace-pre-wrap break-words ${
+                            isUser
+                              ? 'bg-[#5D1CF5] text-white rounded-br-sm'
+                              : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm'
+                          }`}
+                        >
+                          {msg.text}
+                        </div>
+                      </div>
+
+                      <span
+                        className={`text-[11px] text-slate-400 mt-1 ${
+                          isUser ? 'pr-11' : 'pl-11'
+                        }`}
+                      >
+                        {msg.time}
+                      </span>
+                    </div>
+                  );
+                })
+              )}
             </div>
 
             <form
@@ -781,14 +1068,20 @@ export default function HelpSupport() {
                 type="text"
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
+                disabled={isSendingReply}
                 placeholder="Write a reply..."
                 className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#5D1CF5]"
               />
               <button
                 type="submit"
-                className="p-2.5 rounded-xl bg-[#5D1CF5] hover:bg-[#4B14CC] text-white transition-colors"
+                disabled={isSendingReply || !replyText.trim()}
+                className="p-2.5 rounded-xl bg-[#5D1CF5] hover:bg-[#4B14CC] disabled:opacity-50 text-white transition-colors"
               >
-                <Send className="w-4 h-4" />
+                {isSendingReply ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Send className="w-4 h-4" />
+                )}
               </button>
             </form>
           </div>

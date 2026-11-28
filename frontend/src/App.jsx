@@ -35,9 +35,9 @@ function App() {
       <Route path="/accessdenied" element={<AccessDenied />} />
 
       {/* New Help & Support route */}
-      <Route element={<GlobalLayout />}>
+      {/* <Route element={<GlobalLayout />}> */}
         <Route path="/HelpSupport" element={<HelpSupport />} />
-      </Route>
+      {/* </Route> */}
 
       {/* Protected Routes */}
       <Route element={<ProtectedRoute />}>

@@ -22,6 +22,7 @@ import dashboardRoutes from './routes/dashboardRoutes.js';
 import orderRoutes from './routes/orderRoutes.js';
 import rankRoutes from './routes/rankRoutes.js';
 import courseRoutes from './routes/courseRoutes.js';
+import supportRoutes from './routes/support.js';
 
 
 
@@ -72,7 +73,7 @@ app.use('/dashboard', dashboardRoutes);
 app.use('/orders', orderRoutes);
 app.use('/ranks', rankRoutes);
 app.use('/courses', courseRoutes);
-
+app.use('/support', supportRoutes);
 
 const userDataPath = process.env.USER_DATA_PATH;
 app.use('/UserData', express.static(userDataPath));

@@ -1,0 +1,73 @@
+{
+  "categories": [
+    "All",
+    "Courses",
+    "Wallet & Payouts",
+    "Network & Referrals",
+    "Account & KYC"
+  ],
+  "faqs": [
+    {
+      "id": 1,
+      "category": "Wallet & Payouts",
+      "question": "How long do payout withdrawals take to reflect in my bank account?",
+      "answer": "Payout requests are processed within 24–48 business hours once your KYC is verified. IMPS transfers usually reflect within a few hours of approval, while NEFT transfers may take up to 1 working day."
+    },
+    {
+      "id": 2,
+      "category": "Network & Referrals",
+      "question": "When is my referral commission credited to my wallet?",
+      "answer": "Level 1 and Level 2 referral commissions are credited automatically as soon as your referred member completes their course package payment."
+    },
+    {
+      "id": 3,
+      "category": "Account & KYC",
+      "question": "Why was my KYC document rejected?",
+      "answer": "Common reasons include blurry images, cropped corners, or mismatched names between your PAN/Aadhaar and bank account. Re-upload a clear, well-lit photo with all four corners visible."
+    },
+    {
+      "id": 4,
+      "category": "Courses",
+      "question": "Can I upgrade my package from Bronze or Silver to Gold or Diamond?",
+      "answer": "Yes. Go to Courses or click \"Upgrade Now\" in the sidebar to upgrade your plan. You only pay the difference, and your unlocked courses and commission tier update immediately."
+    },
+    {
+      "id": 5,
+      "category": "Courses",
+      "question": "How do I download course eBooks and listen to chapter audiobooks?",
+      "answer": "Open any enrolled course from the Courses tab. Each chapter includes an inline reader, downloadable watermarked PDF, and built-in audio player."
+    },
+    {
+      "id": 6,
+      "category": "Wallet & Payouts",
+      "question": "What is the minimum withdrawal amount?",
+      "answer": "The minimum payout threshold is ₹{{MIN_WITHDRAWAL_AMOUNT}}. Standard TDS deductions apply as per government regulations and are visible in your Payouts & Reports tab."
+    }
+  ],
+  "quickTopics": [
+    {
+      "title": "Courses & Learning",
+      "desc": "Access eBooks, audiobooks, and upgrades",
+      "category": "Courses",
+      "icon": "BookOpen"
+    },
+    {
+      "title": "Wallet & Payouts",
+      "desc": "Withdrawals, TDS, and transaction status",
+      "category": "Wallet & Payouts",
+      "icon": "Wallet"
+    },
+    {
+      "title": "Network & Referrals",
+      "desc": "Referral links, levels, and commissions",
+      "category": "Network & Referrals",
+      "icon": "Users"
+    },
+    {
+      "title": "Account & KYC",
+      "desc": "Document verification and security",
+      "category": "Account & KYC",
+      "icon": "ShieldCheck"
+    }
+  ]
+}
