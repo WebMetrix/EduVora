@@ -46,7 +46,7 @@ export function PaymentsOverviewBottom({
           <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 shadow-2xs">
             <Layers className="w-4 h-4 stroke-[2.2]" />
           </div>
-          <h3 className="text-[15px] font-black text-indigo-700 tracking-tight">
+          <h3 className="text-[14.5px] sm:text-[15.5px] font-black text-slate-900 tracking-tight">
             Payments by Package
           </h3>
         </div>
@@ -135,7 +135,7 @@ export function PaymentsOverviewBottom({
             <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 shadow-2xs">
               <Clock className="w-4 h-4 stroke-[2.2]" />
             </div>
-            <h3 className="text-[15px] font-black text-indigo-700 tracking-tight">
+            <h3 className="text-[14.5px] sm:text-[15.5px] font-black text-slate-900 tracking-tight">
               Recent Payments
             </h3>
           </div>

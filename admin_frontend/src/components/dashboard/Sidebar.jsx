@@ -75,7 +75,14 @@ const navItems = [
     label: 'Commission Management',
     icon: Coins,
     hasSub: true,
-    subItems: ['Commission Rules', 'Ledger Records', 'Payout Approvals']
+    subItems: [
+      { id: 'commission-overview', label: 'Commission Overview', path: '/commissions/overview' },
+      { id: 'commission-rules', label: 'Rules & Configuration', path: '/commissions/rules' },
+      { id: 'commission-transactions', label: 'Transactions', path: '/commissions/transactions' },
+      { id: 'commission-verification', label: 'Verification', path: '/commissions/verification' },
+      { id: 'commission-adjustments', label: 'Adjustments', path: '/commissions/adjustments' },
+      { id: 'commission-history', label: 'History & Audit', path: '/commissions/history' },
+    ]
   },
   {
     id: 'wallet',
@@ -176,6 +183,24 @@ export default function Sidebar({ isOpen, setIsOpen }) {
         setActiveSubItem('payment-webhooks');
       } else {
         setActiveSubItem('payment-overview');
+      }
+    } else if (location.pathname.startsWith('/commissions')) {
+      setActiveItem('commission');
+      setOpenAccordions(prev => ({ ...prev, commission: true }));
+      if (location.pathname.includes('/overview')) {
+        setActiveSubItem('commission-overview');
+      } else if (location.pathname.includes('/rules')) {
+        setActiveSubItem('commission-rules');
+      } else if (location.pathname.includes('/transactions')) {
+        setActiveSubItem('commission-transactions');
+      } else if (location.pathname.includes('/verification')) {
+        setActiveSubItem('commission-verification');
+      } else if (location.pathname.includes('/adjustments')) {
+        setActiveSubItem('commission-adjustments');
+      } else if (location.pathname.includes('/history')) {
+        setActiveSubItem('commission-history');
+      } else {
+        setActiveSubItem('commission-overview');
       }
     } else if (location.pathname.includes('/kyc')) {
       setActiveItem('users');

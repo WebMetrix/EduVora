@@ -13,6 +13,7 @@ import ReferralExceptions from './pages/network/ReferralExceptions';
 import ReferralAuditHistory from './pages/network/ReferralAuditHistory';
 import OrderManagement from './pages/orders/OrderManagement';
 import PaymentOverview from './pages/payments/PaymentOverview';
+import CommissionManagement from './pages/commissions/CommissionManagement';
 
 export default function App() {
   return (
@@ -67,6 +68,15 @@ export default function App() {
         <Route path="/payments/refunds" element={<PaymentOverview defaultTab="refunds" />} />
         <Route path="/payments/reconciliation" element={<PaymentOverview defaultTab="reconciliation" />} />
         <Route path="/payments/webhooks" element={<PaymentOverview defaultTab="webhooks" />} />
+
+        {/* Commission Management */}
+        <Route path="/commissions" element={<CommissionManagement defaultTab="overview" />} />
+        <Route path="/commissions/overview" element={<CommissionManagement defaultTab="overview" />} />
+        <Route path="/commissions/rules" element={<CommissionManagement defaultTab="rules" />} />
+        <Route path="/commissions/transactions" element={<CommissionManagement defaultTab="transactions" />} />
+        <Route path="/commissions/verification" element={<CommissionManagement defaultTab="verification" />} />
+        <Route path="/commissions/adjustments" element={<CommissionManagement defaultTab="adjustments" />} />
+        <Route path="/commissions/history" element={<CommissionManagement defaultTab="history" />} />
 
         {/* Wildcard redirect back to dashboard */}
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
