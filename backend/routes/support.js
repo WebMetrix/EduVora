@@ -221,4 +221,44 @@ router.get('/faqs', async (req, res) => {
   }
 });
 
+const FAQS_FILE_PATH = path.join(__dirname, '../config/faqs.json');
+
+// Soft-delete an FAQ by setting isActive = 0 (leaves everything else untouched)
+router.delete('/faqs/:id', async (req, res) => {
+  try {
+    const faqId = Number(req.params.id);
+    if (!Number.isInteger(faqId)) {
+      return res.status(400).json({ error: 'Invalid FAQ id.' });
+    }
+
+    const raw = await fs.readFile(FAQS_FILE_PATH, 'utf-8');
+    const data = JSON.parse(raw);
+
+    if (!Array.isArray(data.faqs)) {
+      return res.status(500).json({ error: 'Invalid faqs.json structure.' });
+    }
+
+    const targetIndex = data.faqs.findIndex((f) => Number(f.id) === faqId);
+    if (targetIndex === -1) {
+      return res.status(404).json({ error: 'FAQ not found.' });
+    }
+
+    data.faqs[targetIndex] = {
+      ...data.faqs[targetIndex],
+      isActive: 0,
+    };
+
+    await fs.writeFile(FAQS_FILE_PATH, JSON.stringify(data, null, 2), 'utf-8');
+
+    res.json({
+      success: true,
+      id: faqId,
+      isActive: 0,
+    });
+  } catch (err) {
+    console.error('Soft-delete FAQ error:', err.message);
+    res.status(500).json({ error: 'Failed to delete FAQ.' });
+  }
+});
+
 export default router;
