@@ -14,6 +14,7 @@ import ReferralAuditHistory from './pages/network/ReferralAuditHistory';
 import OrderManagement from './pages/orders/OrderManagement';
 import PaymentOverview from './pages/payments/PaymentOverview';
 import CommissionManagement from './pages/commissions/CommissionManagement';
+import PackageManagement from './pages/packages/PackageManagement';
 
 export default function App() {
   return (
@@ -51,6 +52,14 @@ export default function App() {
         <Route path="/referrals/tree" element={<GenealogyTree />} />
         <Route path="/referrals/details" element={<ReferralDetails />} />
         <Route path="/referrals/analytics" element={<ReferralAnalytics />} />
+
+        {/* Package & Product Management */}
+        <Route path="/packages" element={<PackageManagement defaultTab="packages" />} />
+        <Route path="/packages/ebooks" element={<PackageManagement defaultTab="ebooks" />} />
+        <Route path="/packages/audiobooks" element={<PackageManagement defaultTab="audiobooks" />} />
+        <Route path="/packages/mapping" element={<PackageManagement defaultTab="mapping" />} />
+        <Route path="/packages/pricing" element={<PackageManagement defaultTab="pricing" />} />
+        <Route path="/packages/access" element={<PackageManagement defaultTab="access" />} />
 
         {/* Orders & Invoices */}
         <Route path="/orders" element={<OrderManagement defaultTab="orders" />} />

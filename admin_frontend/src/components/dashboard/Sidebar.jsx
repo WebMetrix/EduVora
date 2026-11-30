@@ -41,7 +41,14 @@ const navItems = [
     label: 'Package & Product Management',
     icon: Boxes,
     hasSub: true,
-    subItems: ['Course Packages', 'Courses Catalog', 'EBooks & Materials']
+    subItems: [
+      { id: 'package-management', label: 'Package Management', path: '/packages' },
+      { id: 'ebook-management', label: 'EBook Management', path: '/packages/ebooks' },
+      { id: 'audiobook-management', label: 'Audio Book Management', path: '/packages/audiobooks' },
+      { id: 'package-product-mapping', label: 'Package Product Mapping', path: '/packages/mapping' },
+      { id: 'pricing-offers', label: 'Pricing & Offers', path: '/packages/pricing' },
+      { id: 'content-access-management', label: 'Content Access Management', path: '/packages/access' },
+    ]
   },
   {
     id: 'orders',
@@ -201,6 +208,22 @@ export default function Sidebar({ isOpen, setIsOpen }) {
         setActiveSubItem('commission-history');
       } else {
         setActiveSubItem('commission-overview');
+      }
+    } else if (location.pathname.startsWith('/packages')) {
+      setActiveItem('package');
+      setOpenAccordions((prev) => ({ ...prev, package: true }));
+      if (location.pathname.includes('/ebooks')) {
+        setActiveSubItem('ebook-management');
+      } else if (location.pathname.includes('/audiobooks')) {
+        setActiveSubItem('audiobook-management');
+      } else if (location.pathname.includes('/mapping')) {
+        setActiveSubItem('package-product-mapping');
+      } else if (location.pathname.includes('/pricing')) {
+        setActiveSubItem('pricing-offers');
+      } else if (location.pathname.includes('/access')) {
+        setActiveSubItem('content-access-management');
+      } else {
+        setActiveSubItem('package-management');
       }
     } else if (location.pathname.includes('/kyc')) {
       setActiveItem('users');
