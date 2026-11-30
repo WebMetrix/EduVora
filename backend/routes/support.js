@@ -261,4 +261,37 @@ router.delete('/faqs/:id', async (req, res) => {
   }
 });
 
+// Save updated categories, quickTopics, and faqs to config/faqs.json
+router.put('/faqs', async (req, res) => {
+  try {
+    const { categories, quickTopics, faqs } = req.body;
+
+    if (!Array.isArray(categories) || !Array.isArray(quickTopics) || !Array.isArray(faqs)) {
+      return res.status(400).json({
+        error: 'Invalid payload. Expected categories, quickTopics, and faqs arrays.',
+      });
+    }
+
+    const updatedData = {
+      categories,
+      faqs,
+      quickTopics,
+    };
+
+    await fs.promises.writeFile(
+      FAQS_FILE_PATH,
+      JSON.stringify(updatedData, null, 2),
+      'utf-8'
+    );
+
+    res.json({
+      success: true,
+      ...updatedData,
+    });
+  } catch (err) {
+    console.error('Update FAQs error:', err.message);
+    res.status(500).json({ error: 'Failed to save FAQs.' });
+  }
+});
+
 export default router;
