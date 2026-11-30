@@ -1,10 +1,10 @@
 {
-  "categories": [
-    "All",
-    "Courses",
-    "Wallet & Payouts",
-    "Network & Referrals",
-    "Account & KYC"
+"categories": [
+    { "name": "All", "isActive": 1 },
+    { "name": "Courses", "isActive": 1 },
+    { "name": "Wallet & Payouts", "isActive": 1 },
+    { "name": "Network & Referrals", "isActive": 1 },
+    { "name": "Account & KYC", "isActive": 1 }
   ],
   "faqs": [
     {
@@ -50,30 +50,34 @@
       "isActive": 1
     }
   ],
-  "quickTopics": [
+"quickTopics": [
     {
       "title": "Courses & Learning",
       "desc": "Access eBooks, audiobooks, and upgrades",
       "category": "Courses",
-      "icon": "BookOpen"
+      "icon": "BookOpen",
+      "isActive": 1
     },
     {
       "title": "Wallet & Payouts",
       "desc": "Withdrawals, TDS, and transaction status",
       "category": "Wallet & Payouts",
-      "icon": "Wallet"
+      "icon": "Wallet",
+      "isActive": 1
     },
     {
       "title": "Network & Referrals",
       "desc": "Referral links, levels, and commissions",
       "category": "Network & Referrals",
-      "icon": "Users"
+      "icon": "Users",
+      "isActive": 1
     },
     {
       "title": "Account & KYC",
       "desc": "Document verification and security",
       "category": "Account & KYC",
-      "icon": "ShieldCheck"
+      "icon": "ShieldCheck",
+      "isActive": 1
     }
   ]
 }

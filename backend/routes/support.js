@@ -256,7 +256,7 @@ router.delete('/faqs/:id', async (req, res) => {
       isActive: 0,
     });
   } catch (err) {
-    console.error('Soft-delete FAQ error:', err.message);
+    logger.error('Soft-delete FAQ error:', err.message);
     res.status(500).json({ error: 'Failed to delete FAQ.' });
   }
 });
@@ -278,7 +278,7 @@ router.put('/faqs', async (req, res) => {
       quickTopics,
     };
 
-    await fs.promises.writeFile(
+    await fs.writeFile(
       FAQS_FILE_PATH,
       JSON.stringify(updatedData, null, 2),
       'utf-8'
@@ -289,8 +289,296 @@ router.put('/faqs', async (req, res) => {
       ...updatedData,
     });
   } catch (err) {
-    console.error('Update FAQs error:', err.message);
+    logger.error('Update FAQs error:', err.message);
     res.status(500).json({ error: 'Failed to save FAQs.' });
+  }
+});
+
+// Helper to read/write faqs.json
+async function readFaqsConfig() {
+  const raw = await fs.readFile(FAQS_FILE_PATH, 'utf-8');
+  return JSON.parse(raw);
+}
+
+async function writeFaqsConfig(data) {
+  await fs.writeFile(
+    FAQS_FILE_PATH,
+    JSON.stringify(data, null, 2),
+    'utf-8'
+  );
+}
+
+// 1. SAVE (Add) a new category — POST /support/categories
+// router.post('/categories', async (req, res) => {
+//   try {
+//     const name = String(req.body?.name || '').trim();
+//     if (!name) {
+//       return res.status(400).json({ error: 'Category name is required.' });
+//     }
+//     if (name.toLowerCase() === 'all') {
+//       return res.status(400).json({ error: '"All" is a reserved category.' });
+//     }
+
+//     const data = await readFaqsConfig();
+//     if (!Array.isArray(data.categories)) data.categories = ['All'];
+
+//     const exists = data.categories.some(
+//       (c) => c.toLowerCase() === name.toLowerCase()
+//     );
+//     if (exists) {
+//       return res.status(409).json({ error: 'Category already exists.' });
+//     }
+
+//     data.categories.push(name);
+//     await writeFaqsConfig(data);
+
+//     res.status(201).json({
+//       success: true,
+//       category: name,
+//       categories: data.categories,
+//     });
+//   } catch (err) {
+//     logger.error('Add category error:', err.message);
+//     res.status(500).json({ error: 'Failed to add category.' });
+//   }
+// });
+
+// Normalizes string or object entries so legacy data never breaks
+function normalizeCategories(categories = []) {
+  return categories.map((c) =>
+    typeof c === 'string'
+      ? { name: c, isActive: 1 }
+      : { name: c.name, isActive: c.isActive === 0 || c.isActive === false ? 0 : 1 }
+  );
+}
+
+// 1. SAVE (Add or Reactivate) a category — POST /support/categories
+router.post('/categories', async (req, res) => {
+  try {
+    const name = String(req.body?.name || '').trim();
+    if (!name) {
+      return res.status(400).json({ error: 'Category name is required.' });
+    }
+    if (name.toLowerCase() === 'all') {
+      return res.status(400).json({ error: '"All" is a reserved category.' });
+    }
+
+    const data = await readFaqsConfig();
+    data.categories = normalizeCategories(data.categories);
+
+    const existingIdx = data.categories.findIndex(
+      (c) => c.name.toLowerCase() === name.toLowerCase()
+    );
+
+    if (existingIdx !== -1) {
+      if (data.categories[existingIdx].isActive === 1) {
+        return res.status(409).json({ error: 'Category already exists.' });
+      }
+      // Reactivate soft-deleted category
+      data.categories[existingIdx] = { name, isActive: 1 };
+    } else {
+      data.categories.push({ name, isActive: 1 });
+    }
+
+    await writeFaqsConfig(data);
+
+    res.status(201).json({
+      success: true,
+      category: { name, isActive: 1 },
+      categories: data.categories,
+    });
+  } catch (err) {
+    logger.error('Add category error:', err.message);
+    res.status(500).json({ error: 'Failed to add category.' });
+  }
+});
+
+// 2. EDIT (Rename) a category — PUT /support/categories
+router.put('/categories', async (req, res) => {
+  try {
+    const oldName = String(req.body?.oldName || '').trim();
+    const newName = String(req.body?.newName || '').trim();
+
+    if (!oldName || !newName) {
+      return res
+        .status(400)
+        .json({ error: 'Both oldName and newName are required.' });
+    }
+    if (oldName.toLowerCase() === 'all' || newName.toLowerCase() === 'all') {
+      return res.status(400).json({ error: '"All" cannot be renamed.' });
+    }
+
+    const data = await readFaqsConfig();
+    data.categories = normalizeCategories(data.categories);
+
+    const idx = data.categories.findIndex((c) => c.name === oldName);
+    if (idx === -1) {
+      return res.status(404).json({ error: 'Category not found.' });
+    }
+
+    const duplicate = data.categories.some(
+      (c, i) => i !== idx && c.isActive === 1 && c.name.toLowerCase() === newName.toLowerCase()
+    );
+    if (duplicate) {
+      return res.status(409).json({ error: 'A category with that name already exists.' });
+    }
+
+    data.categories[idx] = { ...data.categories[idx], name: newName };
+
+    // Cascade rename to linked FAQs and Quick Topics
+    if (Array.isArray(data.faqs)) {
+      data.faqs = data.faqs.map((f) =>
+        f.category === oldName ? { ...f, category: newName } : f
+      );
+    }
+    if (Array.isArray(data.quickTopics)) {
+      data.quickTopics = data.quickTopics.map((t) =>
+        t.category === oldName ? { ...t, category: newName } : t
+      );
+    }
+
+    await writeFaqsConfig(data);
+
+    res.json({
+      success: true,
+      categories: data.categories,
+      faqs: data.faqs,
+      quickTopics: data.quickTopics,
+    });
+  } catch (err) {
+    logger.error('Edit category error:', err.message);
+    res.status(500).json({ error: 'Failed to update category.' });
+  }
+});
+
+// 3. SOFT-DELETE a category (isActive = 0) — DELETE /support/categories/:name
+router.delete('/categories/:name', async (req, res) => {
+  try {
+    const name = decodeURIComponent(req.params.name || '').trim();
+    if (!name) {
+      return res.status(400).json({ error: 'Category name is required.' });
+    }
+    if (name.toLowerCase() === 'all') {
+      return res.status(400).json({ error: '"All" cannot be deleted.' });
+    }
+
+    const data = await readFaqsConfig();
+    data.categories = normalizeCategories(data.categories);
+
+    const idx = data.categories.findIndex((c) => c.name === name);
+    if (idx === -1) {
+      return res.status(404).json({ error: 'Category not found.' });
+    }
+
+    data.categories[idx] = { ...data.categories[idx], isActive: 0 };
+    await writeFaqsConfig(data);
+
+    res.json({
+      success: true,
+      deleted: name,
+      isActive: 0,
+      categories: data.categories,
+    });
+  } catch (err) {
+    logger.error('Delete category error:', err.message);
+    res.status(500).json({ error: 'Failed to delete category.' });
+  }
+});
+
+// 2. EDIT (Rename) a category — PUT /support/categories
+// Cascades the new name to matching faqs and quickTopics so nothing breaks
+router.put('/categories', async (req, res) => {
+  try {
+    const oldName = String(req.body?.oldName || '').trim();
+    const newName = String(req.body?.newName || '').trim();
+
+    if (!oldName || !newName) {
+      return res
+        .status(400)
+        .json({ error: 'Both oldName and newName are required.' });
+    }
+    if (oldName.toLowerCase() === 'all' || newName.toLowerCase() === 'all') {
+      return res.status(400).json({ error: '"All" cannot be renamed.' });
+    }
+
+    const data = await readFaqsConfig();
+    if (!Array.isArray(data.categories)) {
+      return res.status(500).json({ error: 'Invalid faqs.json structure.' });
+    }
+
+    const idx = data.categories.findIndex((c) => c === oldName);
+    if (idx === -1) {
+      return res.status(404).json({ error: 'Category not found.' });
+    }
+
+    const duplicate = data.categories.some(
+      (c, i) => i !== idx && c.toLowerCase() === newName.toLowerCase()
+    );
+    if (duplicate) {
+      return res.status(409).json({ error: 'A category with that name already exists.' });
+    }
+
+    // Update category list
+    data.categories[idx] = newName;
+
+    // Cascade rename to linked FAQs and Quick Topics
+    if (Array.isArray(data.faqs)) {
+      data.faqs = data.faqs.map((f) =>
+        f.category === oldName ? { ...f, category: newName } : f
+      );
+    }
+    if (Array.isArray(data.quickTopics)) {
+      data.quickTopics = data.quickTopics.map((t) =>
+        t.category === oldName ? { ...t, category: newName } : t
+      );
+    }
+
+    await writeFaqsConfig(data);
+
+    res.json({
+      success: true,
+      categories: data.categories,
+      faqs: data.faqs,
+      quickTopics: data.quickTopics,
+    });
+  } catch (err) {
+    logger.error('Edit category error:', err.message);
+    res.status(500).json({ error: 'Failed to update category.' });
+  }
+});
+
+// 3. DELETE a category — DELETE /support/categories/:name
+router.delete('/categories/:name', async (req, res) => {
+  try {
+    const name = decodeURIComponent(req.params.name || '').trim();
+    if (!name) {
+      return res.status(400).json({ error: 'Category name is required.' });
+    }
+    if (name.toLowerCase() === 'all') {
+      return res.status(400).json({ error: '"All" cannot be deleted.' });
+    }
+
+    const data = await readFaqsConfig();
+    if (!Array.isArray(data.categories)) {
+      return res.status(500).json({ error: 'Invalid faqs.json structure.' });
+    }
+
+    const exists = data.categories.includes(name);
+    if (!exists) {
+      return res.status(404).json({ error: 'Category not found.' });
+    }
+
+    data.categories = data.categories.filter((c) => c !== name);
+    await writeFaqsConfig(data);
+
+    res.json({
+      success: true,
+      deleted: name,
+      categories: data.categories,
+    });
+  } catch (err) {
+    logger.error('Delete category error:', err.message);
+    res.status(500).json({ error: 'Failed to delete category.' });
   }
 });
 
