@@ -221,7 +221,7 @@ router.get('/faqs', async (req, res) => {
   }
 });
 
-const FAQS_FILE_PATH = path.join(__dirname, '../config/faqs.json');
+const FAQS_FILE_PATH = path.join(__dirname, '../App_Data/faqs.json');
 
 // Soft-delete an FAQ by setting isActive = 0 (leaves everything else untouched)
 router.delete('/faqs/:id', async (req, res) => {
