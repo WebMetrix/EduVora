@@ -582,4 +582,137 @@ router.delete('/categories/:name', async (req, res) => {
   }
 });
 
+function mapSettingsRow(row) {
+  if (!row) return null;
+  let notifications = null;
+  let macros = [];
+  try {
+    if (row.NotificationsJson) notifications = JSON.parse(row.NotificationsJson);
+  } catch {}
+  try {
+    if (row.MacrosJson) macros = JSON.parse(row.MacrosJson);
+  } catch {}
+
+  return {
+    agentId: row.AgentId,
+    displayName: row.DisplayName,
+    roleTitle: row.RoleTitle || '',
+    email: row.Email || '',
+    availability: row.Availability,
+    oooEnabled: Boolean(row.OooEnabled),
+    oooMessage: row.OooMessage,
+    signature: row.Signature,
+    enterToSend: row.EnterToSend === null ? null : Boolean(row.EnterToSend),
+    autoAssignOnReply:
+      row.AutoAssignOnReply === null ? null : Boolean(row.AutoAssignOnReply),
+    includeSignatureByDefault:
+      row.IncludeSignatureByDefault === null
+        ? null
+        : Boolean(row.IncludeSignatureByDefault),
+    defaultTab: row.DefaultTab,
+    ticketSort: row.TicketSort,
+    autoRefreshSec:
+      row.AutoRefreshSec === null ? null : String(row.AutoRefreshSec),
+    compactQueue: row.CompactQueue === null ? null : Boolean(row.CompactQueue),
+    language: row.Language,
+    notifications,
+    macros: Array.isArray(macros) ? macros : [],
+    updatedAt: row.UpdatedAt,
+  };
+}
+
+// GET /support/settings
+router.get('/settings', async (req, res) => {
+  try {
+    const agentId = String(
+      req.user?.agentId ||
+        req.user?.id ||
+        req.query.agentId ||
+        process.env.DEFAULT_SUPPORT_AGENT_ID ||
+        ''
+    ).trim();
+
+    if (!agentId) {
+      return res.status(400).json({ error: 'agentId is required.' });
+    }
+
+    const pool = await getPool();
+    const result = await pool
+      .request()
+      .input('AgentId', sql.NVarChar(50), agentId)
+      .execute('EV_GetSupportAgentSettings');
+
+    const row = result.recordset?.[0];
+
+    // If agent has no saved row yet, return their auth profile so frontend merges with .env defaults
+    if (!row) {
+      return res.json({
+        isCustomized: false,
+        settings: {
+          agentId,
+          displayName: req.user?.fullName || req.user?.name || '',
+          roleTitle: req.user?.role || '',
+          email: req.user?.email || '',
+        },
+      });
+    }
+
+    res.json({
+      isCustomized: true,
+      settings: mapSettingsRow(row),
+    });
+  } catch (err) {
+    logger.error('Get agent settings error:', err.message);
+    res.status(500).json({ error: 'Failed to load agent settings.' });
+  }
+});
+
+// PUT /support/settings
+router.put('/settings', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const agentId = String(
+      req.user?.agentId || req.user?.id || body.agentId || ''
+    ).trim();
+
+    if (!agentId) {
+      return res.status(400).json({ error: 'agentId is required.' });
+    }
+    if (!String(body.displayName || '').trim()) {
+      return res.status(400).json({ error: 'Display name is required.' });
+    }
+
+    const pool = await getPool();
+    const result = await pool
+      .request()
+      .input('AgentId', sql.NVarChar(50), agentId)
+      .input('DisplayName', sql.NVarChar(120), String(body.displayName).trim())
+      .input('RoleTitle', sql.NVarChar(100), String(body.roleTitle || '').trim())
+      .input('Email', sql.NVarChar(150), body.email ? String(body.email).trim() : null)
+      .input('Availability', sql.NVarChar(20), body.availability || 'online')
+      .input('OooEnabled', sql.Bit, body.oooEnabled ? 1 : 0)
+      .input('OooMessage', sql.NVarChar(500), body.oooMessage ?? null)
+      .input('Signature', sql.NVarChar(1000), body.signature ?? null)
+      .input('EnterToSend', sql.Bit, body.enterToSend ? 1 : 0)
+      .input('AutoAssignOnReply', sql.Bit, body.autoAssignOnReply ? 1 : 0)
+      .input('IncludeSignatureByDefault', sql.Bit, body.includeSignatureByDefault ? 1 : 0)
+      .input('DefaultTab', sql.NVarChar(30), body.defaultTab || null)
+      .input('TicketSort', sql.NVarChar(30), body.ticketSort || null)
+      .input('AutoRefreshSec', sql.Int, Number(body.autoRefreshSec) || 0)
+      .input('CompactQueue', sql.Bit, body.compactQueue ? 1 : 0)
+      .input('Language', sql.NVarChar(10), body.language || 'en')
+      .input('NotificationsJson', sql.NVarChar(sql.MAX), body.notifications ? JSON.stringify(body.notifications) : null)
+      .input('MacrosJson', sql.NVarChar(sql.MAX), Array.isArray(body.macros) ? JSON.stringify(body.macros) : '[]')
+      .execute('EV_UpdateSupportAgentSettings');
+
+    res.json({
+      success: true,
+      settings: mapSettingsRow(result.recordset?.[0]),
+    });
+  } catch (err) {
+    logger.error('Save agent settings error:', err.message);
+    res.status(500).json({ error: 'Failed to save agent settings.' });
+  }
+});
+
 export default router;
