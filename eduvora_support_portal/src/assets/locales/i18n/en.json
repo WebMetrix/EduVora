@@ -1,0 +1,397 @@
+{
+  "brand": {
+    "name": "EduVora",
+    "portalSubtitle": "Support Portal",
+    "supportAgentAlt": "EduVora Support",
+    "agentRole": "Support Administrator",
+    "copyright": "© {{year}} EduVora. All rights reserved."
+  },
+  "common": {
+    "all": "All",
+    "retry": "Retry",
+    "new": "New",
+    "viewAll": "View All",
+    "justNow": "Just now",
+    "noSla": "No SLA set",
+    "unassigned": "Unassigned",
+    "customer": "Customer",
+    "untitledTicket": "Untitled Ticket",
+    "general": "General",
+    "web": "Web",
+    "noEmail": "No email",
+    "dash": "—",
+    "ellipsis": "…"
+  },
+  "languages": [
+    {
+      "code": "en",
+      "label": "English"
+    }
+  ],
+  "nav": {
+    "dashboard": "Dashboard",
+    "tickets": "Tickets Desk",
+    "kb": "Knowledge Base",
+    "customers": "Customers",
+    "settings": "Settings",
+    "ticketsShort": "Tickets",
+    "kbShort": "FAQs",
+    "customersShort": "Users",
+    "newTicket": "New Ticket",
+    "portalSettings": "Portal Settings",
+    "customerDirectory": "Customer Directory",
+    "logout": "Logout",
+    "aria": {
+      "openMenu": "Open menu",
+      "closeNav": "Close navigation",
+      "toggleSidebar": "Toggle sidebar",
+      "syncBackend": "Sync with Express backend",
+      "selectLanguage": "Select language"
+    }
+  },
+  "sidebar": {
+    "zohoTitle": "Eduvora Support Desk",
+    "connected": "Conection established",
+    "waiting": "Waiting for connection...",
+    "notConnected": "Not connected to Eduvora Support Desk",
+    "syncError": "Failed to sync due to connection issues. Please check your connection.",
+    "syncButton": "Sync Now",
+    "syncing": "Syncing...",
+    "syncSuccess": "Sync completed successfully.",
+    "syncFailure": "Sync failed. Please check your connection and try again."
+  },
+  "header": {
+    "idPrefix": "ID: {{id}}"
+  },
+  "statuses": {
+    "Open": "Open",
+    "In Progress": "In Progress",
+    "On Hold": "On Hold",
+    "Escalated": "Escalated",
+    "Resolved": "Resolved",
+    "Closed": "Closed"
+  },
+  "priorities": {
+    "Low": "Low",
+    "Medium": "Medium",
+    "High": "High"
+  },
+  "dashboard": {
+    "welcomeBack": "Welcome back,",
+    "welcomeGreeting": "{{name}} 👋",
+    "subtitle": "Your support dashboard overview",
+    "resolvedLabel": "Resolved",
+    "openDesk": "Open Desk",
+    "activeQueueTitle": "Active Support Queue",
+    "activeUnit": "active",
+    "totalSynced": "{{count}} total tickets synced from Express",
+    "overviewTitle": "Support Overview",
+    "liveTag": "Live",
+    "kpi": {
+      "open": "Open Tickets",
+      "inProgress": "In Progress",
+      "escalated": "Escalated",
+      "resolved": "Resolved / Closed"
+    },
+    "priorityTickets": "Priority Tickets",
+    "recentTickets": "Recent Tickets",
+    "recentSubtitle": "Latest activity from Zoho Desk",
+    "loadingTickets": "Loading tickets...",
+    "syncingQueue": "Syncing queue...",
+    "emptyTickets": "No tickets available yet.",
+    "emptyRecent": "No recent tickets found.",
+    "archTitle": "EduVora Support Portal",
+    "archDesc": "It provides a unified interface for managing support tickets, knowledge base articles, and customer contacts.",
+    "workflowTitle": "Quick Workflow",
+    "workflowTips": [
+      "Inspect conversations and reply publicly or leave private internal notes.",
+      "Update ticket Status, Priority, and Category directly from the side panel.",
+      "Manage FAQs and Knowledge Base articles from the portal"
+    ]
+  },
+  "ticketsDesk": {
+    "queueTitle": "Ticket Queue ({{count}})",
+    "filteredPrefix": "Filtered: {{email}}",
+    "searchPlaceholder": "Search ID, subject, user...",
+    "loadingQueue": "Loading queue...",
+    "emptyQueue": "No tickets match your current filter.",
+    "selectPrompt": "Select a ticket from the queue to view its Zoho Desk conversation.",
+    "backAria": "Back to queue",
+    "infoButton": "Info",
+    "loadingMessages": "Loading conversation...",
+    "emptyMessages": "No messages in this thread yet.",
+    "internalNoteBadge": "Internal Note",
+    "publicReply": "Public Reply",
+    "internalNote": "Internal Note",
+    "cannedButton": "Canned",
+    "placeholderPublic": "Reply to customer via Zoho Desk...",
+    "placeholderInternal": "Add a private note for support agents...",
+    "sendAria": "Send message",
+    "propertiesTitle": "Ticket Properties",
+    "channelPrefix": "Channel: {{channel}}",
+    "slaPrefix": "SLA: {{sla}}",
+    "statusLabel": "Status",
+    "priorityLabel": "Priority",
+    "categoryLabel": "Category",
+    "cannedResponses": [
+      {
+        "label": "Payout Processing (24–48h)",
+        "text": "Hi! Your withdrawal request is verified and queued in our IMPS payout batch. It typically reflects within 24–48 business hours."
+      },
+      {
+        "label": "KYC Re-upload Guidance",
+        "text": "Please re-upload a clear, well-lit photo of your PAN/Aadhaar with all four corners visible and no glare so our verification passes smoothly."
+      },
+      {
+        "label": "Package Upgrade Difference",
+        "text": "You can upgrade directly from the Courses tab or the \"Upgrade Now\" button—you only pay the price difference between plans."
+      },
+      {
+        "label": "Ticket Resolved Follow-up",
+        "text": "We have resolved this issue on our end. Please refresh your dashboard and let us know if you need anything else!"
+      }
+    ]
+  },
+  "newTicketModal": {
+    "title": "Create Support Ticket",
+    "subtitle": "Fill in the details below to create a new ticket in EduVora. A confirmation email will be sent to the customer.",
+    "customerName": "Customer Name",
+    "customerNamePlaceholder": "e.g. Priya Sharma",
+    "customerEmail": "Customer Email",
+    "customerEmailPlaceholder": "customer@eduvora.in",
+    "subject": "Subject",
+    "subjectPlaceholder": "Brief summary of the issue",
+    "category": "Category",
+    "priority": "Priority",
+    "description": "Description",
+    "descriptionPlaceholder": "Include order ID, transaction reference, or details...",
+    "creating": "Creating Ticket...",
+    "submitButton": "Submit Ticket"
+  },
+  "kb": {
+    "badge": "Eduvora",
+    "title": "Knowledge Base",
+    "subtitlePrefix": "FAQs & Articles",
+    "subtitleEndpoint": "learn more about EduVora features and processes",
+    "copyJson": "Copy JSON",
+    "copiedJson": "Copied JSON",
+    "exportJson": "Export",
+    "addFaq": "Add FAQ",
+    "searchPlaceholder": "Search FAQs by keyword or category...",
+    "loadingFaqs": "Loading FAQs from server...",
+    "emptyFaqs": "No FAQs found for this filter.",
+    "deleteTitle": "Delete FAQ",
+    "modalTitle": "Add New FAQ",
+    "categoryLabel": "Category",
+    "questionLabel": "Question",
+    "questionPlaceholder": "Enter the FAQ question",
+    "answerLabel": "Answer",
+    "answerPlaceholder": "Write a concise, helpful answer...",
+    "saveFaq": "Save FAQ",
+    "savingFaq": "Saving...",
+    "savedMessage": "Data saved successfully.",
+    "persistFallbackNote": "{{message}}. Please check server logs for details.",
+    "manageTopics": "Manage Categories",
+    "viewLiveHelp": "View Live Help Center",
+    "editTitle": "Edit FAQ",
+    "editModalTitle": "Edit FAQ",
+    "updateFaq": "Update FAQ",
+    "updatingFaq": "Updating...",
+    "updateTopic": "Update Card",
+    "deleteModal": {
+      "title": "Delete FAQ?",
+      "message": "Are you sure you want to delete this FAQ? This action cannot be undone.",
+      "cancel": "Cancel",
+      "confirm": "Delete",
+      "deleting": "Deleting..."
+    },
+    "topicsModal": {
+      "title": "Manage Categories & Quick Topics",
+      "categoriesHeading": "FAQ Categories",
+      "categoryPlaceholder": "New category name (e.g. Payments)",
+      "addCategory": "Add",
+      "quickTopicsHeading": "Quick Topic Cards",
+      "topicTitlePlaceholder": "Card title (e.g. Wallet & Payouts)",
+      "topicDescPlaceholder": "Short description",
+      "addTopic": "Add Card",
+      "updateTopic": "Update Card",
+      "saveChanges": "Save Changes",
+      "saving": "Saving...",
+      "removeAria": "Remove item",
+      "cancelEdit": "Cancel",
+      "editTopicAria": "Edit card",
+      "deleteTopicAria": "Delete card",
+      "deleteConfirm": {
+        "title": "Remove Quick Topic Card?",
+        "message": "This card will be marked inactive once you click Save Changes.",
+        "cancel": "Cancel",
+        "confirm": "Remove"
+      }
+    }
+  },
+  "customers": {
+    "title": "Customer Directory",
+    "subtitle": "Contacts derived from your Eduvora tickets",
+    "searchPlaceholder": "Search name or email...",
+    "empty": "No customer contacts found yet.",
+    "table": {
+      "member": "Member",
+      "openTotal": "Open / Total",
+      "lastActivity": "Last Activity",
+      "action": "Action"
+    },
+    "openTotalFormat": "{{open}} open / {{total}} total",
+    "viewTickets": "View Tickets"
+  },
+  "settings": {
+    "title": "Backend & Portal Settings",
+    "subtitle": "Connected to your shared Node.js/Express support router",
+    "testConnection": "Test Connection",
+    "apiTitle": "Express Support API",
+    "baseUrlLabel": "Base URL:",
+    "connected": "Connected",
+    "notReachable": "Not Reachable",
+    "supportEmailLabel": "Support Email",
+    "supportHoursLabel": "Support Hours (IST)",
+    "endpointsTitle": "Expected Express Endpoints",
+    "endpoints": [
+      {
+        "method": "GET",
+        "path": "/tickets",
+        "desc": "Fetch department ticket queue (or filter by ?email=)"
+      },
+      {
+        "method": "POST",
+        "path": "/tickets",
+        "desc": "Create ticket with Zoho contact linking & email"
+      },
+      {
+        "method": "GET",
+        "path": "/tickets/:id/conversations",
+        "desc": "Load threads & comments for a ticket"
+      },
+      {
+        "method": "POST",
+        "path": "/tickets/:id/agent-reply",
+        "desc": "Send outgoing agent email or private note"
+      },
+      {
+        "method": "PATCH",
+        "path": "/tickets/:id",
+        "desc": "Update status, priority, and category"
+      },
+      {
+        "method": "GET",
+        "path": "/faqs",
+        "desc": "Load categories, quickTopics, and faqs from config/faqs.json"
+      },
+      {
+        "method": "PUT",
+        "path": "/faqs",
+        "desc": "Persist Knowledge Base edits back to config/faqs.json"
+      }
+    ]
+  },
+  "footer": {
+    "description": "EduVora Support Portal is a unified interface for managing support tickets, knowledge base articles, and customer contacts.",
+    "groups": [
+      {
+        "id": "platform",
+        "title": "Platform",
+        "links": [
+          {
+            "label": "Tickets Desk",
+            "targetTab": "tickets"
+          },
+          {
+            "label": "Knowledge Base",
+            "targetTab": "kb"
+          },
+          {
+            "label": "Customers",
+            "targetTab": "customers"
+          },
+          {
+            "label": "SLA Overview",
+            "targetTab": "dashboard"
+          }
+        ]
+      },
+      {
+        "id": "company",
+        "title": "Company",
+        "links": [
+          {
+            "label": "About EduVora",
+            "targetTab": "dashboard"
+          },
+          {
+            "label": "Contact Us",
+            "targetTab": "settings"
+          },
+          {
+            "label": "Privacy Policy",
+            "targetTab": "settings"
+          },
+          {
+            "label": "Terms & Conditions",
+            "targetTab": "settings"
+          }
+        ]
+      },
+      {
+        "id": "support",
+        "title": "Support",
+        "links": [
+          {
+            "label": "Help Center",
+            "targetTab": "kb"
+          },
+          {
+            "label": "Live Chat (Tawk.to)",
+            "targetTab": "settings"
+          },
+          {
+            "label": "Zoho Desk Sync",
+            "targetTab": "settings"
+          },
+          {
+            "label": "System Status",
+            "targetTab": "settings"
+          }
+        ]
+      },
+      {
+        "id": "resources",
+        "title": "Resources",
+        "links": [
+          {
+            "label": "Agent Playbook",
+            "targetTab": "dashboard"
+          },
+          {
+            "label": "FAQ JSON Schema",
+            "targetTab": "kb"
+          },
+          {
+            "label": "API Contract",
+            "targetTab": "settings"
+          },
+          {
+            "label": "Release Notes",
+            "targetTab": "settings"
+          }
+        ]
+      }
+    ]
+  },
+  "errors": {
+    "requestFailed": "Request failed ({{status}})",
+    "loadTickets": "Unable to load tickets from Express backend.",
+    "loadConversations": "Failed to load ticket conversation.",
+    "sendReply": "Failed to send reply.",
+    "updateTicket": "Failed to update ticket properties.",
+    "loadFaqs": "Unable to load FAQs from Express backend.",
+    "createTicket": "Failed to create ticket."
+  }
+}
