@@ -12,6 +12,7 @@ import SettingsPage from './pages/SettingsPage';
 import { useTickets } from './hooks/useTickets';
 import { useFaqs } from './hooks/useFaqs';
 import { useAgentSettings } from './hooks/useAgentSettings';
+import { getCachedAgentProfile } from './utils/sessionProfile';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -23,7 +24,11 @@ export default function App() {
 
   const ticketsState = useTickets();
   const faqsState = useFaqs();
-  const agentSettingsState = useAgentSettings();
+  // const agentSettingsState = useAgentSettings();
+
+  const sessionProfile = useMemo(() => getCachedAgentProfile(), []);
+  const agentSettingsState = useAgentSettings(sessionProfile);
+
 
   const isKbPage = activeTab === 'kb';
 
@@ -80,6 +85,8 @@ export default function App() {
           isKbPage={isKbPage}
           onNewTicket={() => setShowNewTicketModal(true)}
           onNewFaq={() => setAddFaqTrigger((n) => n + 1)}
+          agentSettings={agentSettingsState.settings}
+          settingsMeta={agentSettingsState.meta}
         />
 
         <main className="flex-1 p-4 lg:p-6 pb-24 lg:pb-8 max-w-[1440px] w-full mx-auto">
@@ -159,6 +166,7 @@ export default function App() {
                 backendConnected={backendConnected}
                 onRefreshAll={handleRefreshAll}
                 settings={agentSettingsState.settings}
+                meta={agentSettingsState.meta}
                 isLoading={agentSettingsState.isLoading}
                 isSaving={agentSettingsState.isSaving}
                 error={agentSettingsState.error}

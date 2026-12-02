@@ -8,7 +8,6 @@ import {
   RefreshCw,
   CheckCircle2,
   AlertCircle,
-  Radio,
   Server,
   ChevronDown,
   Copy,
@@ -30,61 +29,22 @@ import {
 } from '../config/env';
 import { useI18n } from '../i18n/I18nContext';
 
-const AVAILABILITY_OPTIONS = [
-  {
-    id: 'online',
-    label: 'Online',
-    desc: 'Ready to receive new tickets',
-    dot: 'bg-emerald-500',
-    ring: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-  },
-  {
-    id: 'focus',
-    label: 'Focus Mode',
-    desc: 'Working on open tickets; pause alerts',
-    dot: 'bg-[#5D1CF5]',
-    ring: 'border-purple-200 bg-[#F3EEFF] text-[#5D1CF5]',
-  },
-  {
-    id: 'away',
-    label: 'Away',
-    desc: 'Temporarily stepped away',
-    dot: 'bg-amber-500',
-    ring: 'border-amber-200 bg-amber-50 text-amber-700',
-  },
-  {
-    id: 'offline',
-    label: 'Offline',
-    desc: 'Do not assign new tickets',
-    dot: 'bg-slate-400',
-    ring: 'border-slate-200 bg-slate-100 text-slate-700',
-  },
-];
+const ICON_MAP = {
+  User,
+  MessageSquareText,
+  SlidersHorizontal,
+  Bell,
+  Keyboard,
+};
 
-const SHORTCUTS = [
-  { keys: ['N'], desc: 'Create a new support ticket' },
-  { keys: ['/'], desc: 'Focus search bar on current page' },
-  { keys: ['R'], desc: 'Focus reply composer in active ticket' },
-  { keys: ['Ctrl', 'Enter'], desc: 'Send reply or save current form' },
-  { keys: ['Esc'], desc: 'Close open modal or clear selection' },
-  { keys: ['G', 'T'], desc: 'Jump to Tickets Desk' },
-  { keys: ['G', 'K'], desc: 'Jump to Knowledge Base' },
-];
+const FALLBACK_TONE = {
+  dot: '#94a3b8',
+  bg: '#f1f5f9',
+  border: '#e2e8f0',
+  text: '#334155',
+};
 
-const NAV_SECTIONS = [
-  { id: 'profile', label: 'Profile & Availability', icon: User },
-  { id: 'replies', label: 'Replies & Macros', icon: MessageSquareText },
-  { id: 'workspace', label: 'Workspace & Queue', icon: SlidersHorizontal },
-  { id: 'notifications', label: 'Notifications', icon: Bell },
-  { id: 'sync', label: 'Shortcuts & Sync', icon: Keyboard },
-];
-
-const NOTIF_ROWS = [
-  { key: 'newTicket', label: 'New ticket assigned', desc: 'When a ticket enters your queue' },
-  { key: 'customerReply', label: 'Customer reply', desc: 'When a member responds' },
-  { key: 'slaWarning', label: 'SLA due soon', desc: '30 minutes before response target' },
-  { key: 'mentions', label: 'Internal notes & mentions', desc: 'When a teammate tags you' },
-];
+const NOTIF_CHANNELS = ['desktop', 'email', 'sound'];
 
 function buildSafeSettings(incoming) {
   const base = DEFAULT_AGENT_SETTINGS || {};
@@ -92,6 +52,7 @@ function buildSafeSettings(incoming) {
 
   return {
     agentId: src.agentId || '',
+    displayAgentId: src.displayAgentId || '',
     displayName: src.displayName || '',
     roleTitle: src.roleTitle || '',
     email: src.email || '',
@@ -173,6 +134,7 @@ export default function SettingsPage({
   backendConnected = false,
   onRefreshAll,
   settings,
+  meta = {},
   isLoading = false,
   isSaving = false,
   error = '',
@@ -181,10 +143,29 @@ export default function SettingsPage({
   const { t, tRaw } = useI18n();
   const endpoints = tRaw('settings.endpoints') || [];
 
-  const tr = (key, fallback) => {
-    const val = t(key);
-    return !val || val === key ? fallback : val;
-  };
+  const toneStyles = meta.toneStyles || {};
+  const defaultTone = toneStyles.slate || FALLBACK_TONE;
+
+  const availabilityOptions = useMemo(
+    () =>
+      (meta.availabilityOptions || []).map((opt) => ({
+        ...opt,
+        colors: toneStyles[opt.tone] || defaultTone,
+      })),
+    [meta.availabilityOptions, toneStyles, defaultTone]
+  );
+
+  const navSections = useMemo(
+    () =>
+      (meta.navSections || []).map((sec) => ({
+        ...sec,
+        icon: ICON_MAP[sec.icon] || SlidersHorizontal,
+      })),
+    [meta.navSections]
+  );
+
+  const shortcuts = meta.shortcuts || [];
+  const notifRows = meta.notifRows || [];
 
   const baseline = useMemo(() => buildSafeSettings(settings), [settings]);
 
@@ -215,14 +196,17 @@ export default function SettingsPage({
   );
 
   const currentStatus =
-    AVAILABILITY_OPTIONS.find((opt) => opt.id === form.availability) ||
-    AVAILABILITY_OPTIONS[0];
+    availabilityOptions.find((opt) => opt.id === form.availability) ||
+    availabilityOptions[0] || {
+      label: form.availability || t('settings.defaultStatus'),
+      colors: toneStyles.emerald || defaultTone,
+    };
 
   const handleSave = async () => {
     if (!onSaveSettings) return;
     try {
       await onSaveSettings(form);
-      setToast('Preferences saved to your profile.');
+      setToast(t('settings.toasts.saved'));
     } catch {
       // Error displays in banner
     }
@@ -230,7 +214,7 @@ export default function SettingsPage({
 
   const handleReset = () => {
     setForm(baseline);
-    setToast('Unsaved changes discarded.');
+    setToast(t('settings.toasts.discarded'));
   };
 
   const handleRestoreEnvDefaults = () => {
@@ -238,11 +222,12 @@ export default function SettingsPage({
     setForm((prev) => ({
       ...envBase,
       agentId: prev.agentId,
+      displayAgentId: prev.displayAgentId,
       displayName: prev.displayName,
       roleTitle: prev.roleTitle,
       email: prev.email,
     }));
-    setToast('Portal defaults loaded. Click Save Changes to apply.');
+    setToast(t('settings.toasts.defaultsLoaded'));
   };
 
   const handleTestConnection = async () => {
@@ -251,8 +236,8 @@ export default function SettingsPage({
       await onRefreshAll?.();
       setToast(
         backendConnected
-          ? 'Connection verified. Data synced.'
-          : 'Sync attempted. Check backend connection.'
+          ? t('settings.toasts.connVerified')
+          : t('settings.toasts.connAttempted')
       );
     } finally {
       setTimeout(() => setIsTestingConn(false), 450);
@@ -333,33 +318,34 @@ export default function SettingsPage({
     return (
       <div className="bg-white rounded-2xl border border-[#ECEAF6] p-12 shadow-xs flex items-center justify-center gap-2.5 text-sm text-slate-500">
         <Loader2 className="w-4 h-4 animate-spin text-[#5D1CF5]" />
-        <span>Loading your support preferences...</span>
+        <span>{t('settings.loading')}</span>
       </div>
     );
   }
 
   return (
     <div className="bg-white rounded-2xl border border-[#ECEAF6] p-5 sm:p-6 shadow-xs space-y-5">
-      {/* Top Row (matches Customer Directory header) */}
+      {/* Top Row */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-lg font-bold text-slate-900">
-              {tr('settings.userTitle', 'Support Preferences')}
-            </h1>
+            <h1 className="text-lg font-bold text-slate-900">{t('settings.title')}</h1>
             <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${currentStatus.ring}`}
+              style={{
+                backgroundColor: currentStatus.colors.bg,
+                borderColor: currentStatus.colors.border,
+                color: currentStatus.colors.text,
+              }}
+              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border"
             >
-              <span className={`w-1.5 h-1.5 rounded-full ${currentStatus.dot}`} />
+              <span
+                style={{ backgroundColor: currentStatus.colors.dot }}
+                className="w-1.5 h-1.5 rounded-full"
+              />
               {currentStatus.label}
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-0.5">
-            {tr(
-              'settings.userSubtitle',
-              'Manage your availability, reply macros, queue defaults, and alerts.'
-            )}
-          </p>
+          <p className="text-xs text-slate-500 mt-0.5">{t('settings.subtitle')}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -375,9 +361,7 @@ export default function SettingsPage({
             ) : (
               <AlertCircle className="w-3.5 h-3.5" />
             )}
-            {backendConnected
-              ? tr('settings.connected', 'Connected')
-              : tr('settings.notReachable', 'Offline')}
+            {backendConnected ? t('settings.connected') : t('settings.notReachable')}
           </span>
 
           <button
@@ -387,14 +371,14 @@ export default function SettingsPage({
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#F3EEFF] hover:bg-purple-100 text-[#5D1CF5] text-xs font-semibold transition-colors disabled:opacity-60"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isTestingConn ? 'animate-spin' : ''}`} />
-            {tr('settings.testConnection', 'Sync Now')}
+            {t('settings.testConnection')}
           </button>
         </div>
       </div>
 
       {/* Horizontal Pill Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-slate-100">
-        {NAV_SECTIONS.map((sec) => {
+        {navSections.map((sec) => {
           const Icon = sec.icon;
           const active = activeSection === sec.id;
           return (
@@ -444,50 +428,52 @@ export default function SettingsPage({
         <div className="space-y-6">
           <div className="space-y-4">
             <div>
-              <h2 className="text-sm font-bold text-slate-900">Agent Identity</h2>
+              <h2 className="text-sm font-bold text-slate-900">
+                {t('settings.profile.identityTitle')}
+              </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Loaded from your profile and shown on outgoing ticket replies.
+                {t('settings.profile.identitySubtitle')}
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Display Name
+                  {t('settings.profile.displayName')}
                 </label>
                 <input
                   type="text"
                   value={form.displayName}
                   onChange={(e) => setForm({ ...form, displayName: e.target.value })}
-                  placeholder="Your display name"
+                  placeholder={t('settings.profile.displayNamePlaceholder')}
                   className="w-full px-3.5 py-2 rounded-xl border border-[#ECEAF6] text-sm focus:outline-none focus:border-[#5D1CF5]"
                 />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Role Title
+                  {t('settings.profile.roleTitle')}
                 </label>
                 <input
                   type="text"
                   value={form.roleTitle}
                   onChange={(e) => setForm({ ...form, roleTitle: e.target.value })}
-                  placeholder="e.g. Support Specialist"
+                  placeholder={t('settings.profile.roleTitlePlaceholder')}
                   className="w-full px-3.5 py-2 rounded-xl border border-[#ECEAF6] text-sm focus:outline-none focus:border-[#5D1CF5]"
                 />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Agent ID
+                  {t('settings.profile.agentId')}
                 </label>
                 <input
                   type="text"
                   readOnly
-                  value={form.agentId || t('common.dash')}
+                  value={form.displayAgentId || t('common.dash')}
                   className="w-full px-3.5 py-2 rounded-xl border border-[#ECEAF6] bg-[#F8F7FC] text-slate-500 text-sm cursor-not-allowed"
                 />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Agent Email
+                  {t('settings.profile.agentEmail')}
                 </label>
                 <input
                   type="text"
@@ -501,13 +487,15 @@ export default function SettingsPage({
 
           <div className="pt-5 border-t border-slate-100 space-y-4">
             <div>
-              <h2 className="text-sm font-bold text-slate-900">Live Availability Status</h2>
+              <h2 className="text-sm font-bold text-slate-900">
+                {t('settings.profile.availabilityTitle')}
+              </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Control whether new incoming tickets and sound alerts reach you.
+                {t('settings.profile.availabilitySubtitle')}
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {AVAILABILITY_OPTIONS.map((opt) => {
+              {availabilityOptions.map((opt) => {
                 const selected = form.availability === opt.id;
                 return (
                   <button
@@ -520,7 +508,10 @@ export default function SettingsPage({
                         : 'border-[#ECEAF6] hover:border-purple-200'
                     }`}
                   >
-                    <span className={`w-2.5 h-2.5 rounded-full mt-1 shrink-0 ${opt.dot}`} />
+                    <span
+                      style={{ backgroundColor: opt.colors.dot }}
+                      className="w-2.5 h-2.5 rounded-full mt-1 shrink-0"
+                    />
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-slate-900">{opt.label}</p>
                       <p className="text-[11px] text-slate-500 mt-0.5">{opt.desc}</p>
@@ -534,16 +525,16 @@ export default function SettingsPage({
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="text-xs font-semibold text-slate-900">
-                    Out-of-Office Auto-Handover Note
+                    {t('settings.profile.oooTitle')}
                   </p>
                   <p className="text-[11px] text-slate-500">
-                    Show a handover message when you are away or offline.
+                    {t('settings.profile.oooSubtitle')}
                   </p>
                 </div>
                 <Toggle
                   checked={form.oooEnabled}
                   onChange={(val) => setForm({ ...form, oooEnabled: val })}
-                  label="Enable Out-of-Office note"
+                  label={t('settings.profile.oooAria')}
                 />
               </div>
               {form.oooEnabled && (
@@ -564,15 +555,17 @@ export default function SettingsPage({
         <div className="space-y-6">
           <div className="space-y-4">
             <div>
-              <h2 className="text-sm font-bold text-slate-900">Ticket Reply Signature</h2>
+              <h2 className="text-sm font-bold text-slate-900">
+                {t('settings.replies.signatureTitle')}
+              </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Appended to your outgoing customer responses.
+                {t('settings.replies.signatureSubtitle')}
               </p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Signature Text
+                  {t('settings.replies.signatureLabel')}
                 </label>
                 <textarea
                   rows={4}
@@ -583,10 +576,10 @@ export default function SettingsPage({
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Live Preview
+                  {t('settings.replies.previewLabel')}
                 </label>
                 <div className="h-[106px] overflow-y-auto p-3.5 rounded-xl bg-[#F8F7FC] border border-[#ECEAF6] text-xs text-slate-600 whitespace-pre-line leading-relaxed">
-                  {form.signature || 'No signature configured.'}
+                  {form.signature || t('settings.replies.noSignature')}
                 </div>
               </div>
             </div>
@@ -595,46 +588,46 @@ export default function SettingsPage({
               <div className="py-2.5 flex items-center justify-between gap-3">
                 <div>
                   <p className="text-xs font-semibold text-slate-900">
-                    Attach signature automatically
+                    {t('settings.replies.attachSignatureTitle')}
                   </p>
                   <p className="text-[11px] text-slate-500">
-                    Pre-fill your signature in every new reply composer.
+                    {t('settings.replies.attachSignatureDesc')}
                   </p>
                 </div>
                 <Toggle
                   checked={form.includeSignatureByDefault}
                   onChange={(v) => setForm({ ...form, includeSignatureByDefault: v })}
-                  label="Attach signature automatically"
+                  label={t('settings.replies.attachSignatureTitle')}
                 />
               </div>
               <div className="py-2.5 flex items-center justify-between gap-3">
                 <div>
                   <p className="text-xs font-semibold text-slate-900">
-                    Press Enter to send reply
+                    {t('settings.replies.enterToSendTitle')}
                   </p>
                   <p className="text-[11px] text-slate-500">
-                    When off, use Ctrl + Enter to send and Enter for new lines.
+                    {t('settings.replies.enterToSendDesc')}
                   </p>
                 </div>
                 <Toggle
                   checked={form.enterToSend}
                   onChange={(v) => setForm({ ...form, enterToSend: v })}
-                  label="Press Enter to send reply"
+                  label={t('settings.replies.enterToSendTitle')}
                 />
               </div>
               <div className="py-2.5 flex items-center justify-between gap-3">
                 <div>
                   <p className="text-xs font-semibold text-slate-900">
-                    Auto-assign unassigned tickets on reply
+                    {t('settings.replies.autoAssignTitle')}
                   </p>
                   <p className="text-[11px] text-slate-500">
-                    Automatically claim open tickets when you send the first response.
+                    {t('settings.replies.autoAssignDesc')}
                   </p>
                 </div>
                 <Toggle
                   checked={form.autoAssignOnReply}
                   onChange={(v) => setForm({ ...form, autoAssignOnReply: v })}
-                  label="Auto-assign on reply"
+                  label={t('settings.replies.autoAssignTitle')}
                 />
               </div>
             </div>
@@ -643,9 +636,11 @@ export default function SettingsPage({
           <div className="pt-5 border-t border-slate-100 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-bold text-slate-900">Personal Quick Macros</h2>
+                <h2 className="text-sm font-bold text-slate-900">
+                  {t('settings.replies.macrosTitle')}
+                </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Saved to your profile for fast canned replies on common queries.
+                  {t('settings.replies.macrosSubtitle')}
                 </p>
               </div>
               <button
@@ -653,7 +648,7 @@ export default function SettingsPage({
                 onClick={openNewMacro}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#5D1CF5] hover:bg-[#4B14CC] text-white text-xs font-semibold transition-colors"
               >
-                <Plus className="w-3.5 h-3.5" /> Add Macro
+                <Plus className="w-3.5 h-3.5" /> {t('settings.replies.addMacro')}
               </button>
             </div>
 
@@ -664,14 +659,14 @@ export default function SettingsPage({
                     type="text"
                     value={macroDraft.shortcut}
                     onChange={(e) => setMacroDraft({ ...macroDraft, shortcut: e.target.value })}
-                    placeholder="Shortcut (e.g. /kyc-pending)"
+                    placeholder={t('settings.replies.shortcutPlaceholder')}
                     className="px-3 py-2 rounded-xl border border-[#ECEAF6] bg-white text-xs focus:outline-none focus:border-[#5D1CF5]"
                   />
                   <input
                     type="text"
                     value={macroDraft.title}
                     onChange={(e) => setMacroDraft({ ...macroDraft, title: e.target.value })}
-                    placeholder="Macro title"
+                    placeholder={t('settings.replies.titlePlaceholder')}
                     className="px-3 py-2 rounded-xl border border-[#ECEAF6] bg-white text-xs focus:outline-none focus:border-[#5D1CF5]"
                   />
                 </div>
@@ -679,7 +674,7 @@ export default function SettingsPage({
                   rows={3}
                   value={macroDraft.body}
                   onChange={(e) => setMacroDraft({ ...macroDraft, body: e.target.value })}
-                  placeholder="Reply text..."
+                  placeholder={t('settings.replies.bodyPlaceholder')}
                   className="w-full px-3 py-2 rounded-xl border border-[#ECEAF6] bg-white text-xs focus:outline-none focus:border-[#5D1CF5] resize-none"
                 />
                 <div className="flex items-center justify-end gap-2">
@@ -691,14 +686,16 @@ export default function SettingsPage({
                     }}
                     className="px-3 py-1.5 rounded-xl border border-[#ECEAF6] bg-white text-xs font-semibold text-slate-600 hover:bg-slate-50"
                   >
-                    Cancel
+                    {t('settings.replies.cancel')}
                   </button>
                   <button
                     type="button"
                     onClick={handleSaveMacro}
                     className="px-3.5 py-1.5 rounded-xl bg-[#5D1CF5] hover:bg-[#4B14CC] text-white text-xs font-semibold"
                   >
-                    {editingMacroId ? 'Update Macro' : 'Save Macro'}
+                    {editingMacroId
+                      ? t('settings.replies.updateMacro')
+                      : t('settings.replies.saveMacro')}
                   </button>
                 </div>
               </div>
@@ -707,7 +704,7 @@ export default function SettingsPage({
             <div className="space-y-2.5">
               {form.macros.length === 0 ? (
                 <p className="text-xs text-slate-500 text-center py-6">
-                  No macros saved yet. Click &ldquo;Add Macro&rdquo; to create your first canned reply.
+                  {t('settings.replies.emptyMacros')}
                 </p>
               ) : (
                 form.macros.map((macro) => (
@@ -728,7 +725,7 @@ export default function SettingsPage({
                       <button
                         type="button"
                         onClick={() => handleCopyMacro(macro)}
-                        title="Copy macro text"
+                        title={t('settings.replies.copyMacroTitle')}
                         className="p-1.5 rounded-lg text-slate-400 hover:bg-[#F3EEFF] hover:text-[#5D1CF5]"
                       >
                         {copiedMacroId === macro.id ? (
@@ -740,7 +737,7 @@ export default function SettingsPage({
                       <button
                         type="button"
                         onClick={() => openEditMacro(macro)}
-                        title="Edit macro"
+                        title={t('settings.replies.editMacroTitle')}
                         className="p-1.5 rounded-lg text-slate-400 hover:bg-[#F3EEFF] hover:text-[#5D1CF5]"
                       >
                         <Pencil className="w-3.5 h-3.5" />
@@ -748,7 +745,7 @@ export default function SettingsPage({
                       <button
                         type="button"
                         onClick={() => handleDeleteMacro(macro.id)}
-                        title="Delete macro"
+                        title={t('settings.replies.deleteMacroTitle')}
                         className="p-1.5 rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -766,81 +763,81 @@ export default function SettingsPage({
       {activeSection === 'workspace' && (
         <div className="space-y-5">
           <div>
-            <h2 className="text-sm font-bold text-slate-900">Queue & Display Preferences</h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Customize how your Tickets Desk loads, sorts, and refreshes.
-            </p>
+            <h2 className="text-sm font-bold text-slate-900">{t('settings.workspace.title')}</h2>
+            <p className="text-xs text-slate-500 mt-0.5">{t('settings.workspace.subtitle')}</p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Default Start Page
+                {t('settings.workspace.defaultStartPage')}
               </label>
               <select
                 value={form.defaultTab}
                 onChange={(e) => setForm({ ...form, defaultTab: e.target.value })}
                 className="w-full px-3 py-2 rounded-xl border border-[#ECEAF6] bg-white text-sm focus:outline-none focus:border-[#5D1CF5]"
               >
-                <option value="dashboard">Dashboard</option>
-                <option value="tickets">Tickets Desk</option>
-                <option value="kb">Knowledge Base</option>
-                <option value="customers">Customers</option>
+                <option value="dashboard">{t('settings.workspace.pages.dashboard')}</option>
+                <option value="tickets">{t('settings.workspace.pages.tickets')}</option>
+                <option value="kb">{t('settings.workspace.pages.kb')}</option>
+                <option value="customers">{t('settings.workspace.pages.customers')}</option>
               </select>
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Default Ticket Sort Order
+                {t('settings.workspace.defaultTicketSort')}
               </label>
               <select
                 value={form.ticketSort}
                 onChange={(e) => setForm({ ...form, ticketSort: e.target.value })}
                 className="w-full px-3 py-2 rounded-xl border border-[#ECEAF6] bg-white text-sm focus:outline-none focus:border-[#5D1CF5]"
               >
-                <option value="newest">Newest updated first</option>
-                <option value="oldest">Oldest open first (FIFO)</option>
-                <option value="priority">Highest priority first</option>
+                <option value="newest">{t('settings.workspace.sortOptions.newest')}</option>
+                <option value="oldest">{t('settings.workspace.sortOptions.oldest')}</option>
+                <option value="priority">{t('settings.workspace.sortOptions.priority')}</option>
               </select>
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Auto-Refresh Queue Interval
+                {t('settings.workspace.autoRefresh')}
               </label>
               <select
                 value={form.autoRefreshSec}
                 onChange={(e) => setForm({ ...form, autoRefreshSec: e.target.value })}
                 className="w-full px-3 py-2 rounded-xl border border-[#ECEAF6] bg-white text-sm focus:outline-none focus:border-[#5D1CF5]"
               >
-                <option value="0">Manual refresh only</option>
-                <option value="30">Every 30 seconds</option>
-                <option value="60">Every 1 minute</option>
-                <option value="300">Every 5 minutes</option>
+                <option value="0">{t('settings.workspace.refreshOptions.manual')}</option>
+                <option value="30">{t('settings.workspace.refreshOptions.30')}</option>
+                <option value="60">{t('settings.workspace.refreshOptions.60')}</option>
+                <option value="300">{t('settings.workspace.refreshOptions.300')}</option>
               </select>
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Portal Language
+                {t('settings.workspace.language')}
               </label>
               <select
                 value={form.language}
                 onChange={(e) => setForm({ ...form, language: e.target.value })}
                 className="w-full px-3 py-2 rounded-xl border border-[#ECEAF6] bg-white text-sm focus:outline-none focus:border-[#5D1CF5]"
               >
-                <option value="en">English (Default)</option>
+                <option value="en">{t('settings.workspace.languages.en')}</option>
               </select>
             </div>
           </div>
 
           <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold text-slate-900">Compact Ticket List</p>
+              <p className="text-xs font-semibold text-slate-900">
+                {t('settings.workspace.compactTitle')}
+              </p>
               <p className="text-[11px] text-slate-500">
-                Show tighter row spacing in Tickets Desk to fit more tickets on screen.
+                {t('settings.workspace.compactDesc')}
               </p>
             </div>
             <Toggle
               checked={form.compactQueue}
               onChange={(v) => setForm({ ...form, compactQueue: v })}
-              label="Compact Ticket List"
+              label={t('settings.workspace.compactTitle')}
             />
           </div>
         </div>
@@ -851,17 +848,19 @@ export default function SettingsPage({
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-bold text-slate-900">Alert Preferences</h2>
+              <h2 className="text-sm font-bold text-slate-900">
+                {t('settings.notifications.title')}
+              </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Choose how you want to be notified for ticket events.
+                {t('settings.notifications.subtitle')}
               </p>
             </div>
             <button
               type="button"
-              onClick={() => setToast('Test alert triggered! Notifications are active.')}
+              onClick={() => setToast(t('settings.toasts.testAlert'))}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F3EEFF] hover:bg-purple-100 text-[#5D1CF5] text-xs font-semibold"
             >
-              <Volume2 className="w-3.5 h-3.5" /> Test Alert
+              <Volume2 className="w-3.5 h-3.5" /> {t('settings.notifications.testAlert')}
             </button>
           </div>
 
@@ -869,26 +868,28 @@ export default function SettingsPage({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                  <th className="py-2.5 pr-4">Event</th>
-                  <th className="py-2.5 px-3 text-center">Desktop</th>
-                  <th className="py-2.5 px-3 text-center">Email</th>
-                  <th className="py-2.5 pl-3 text-center">Sound</th>
+                  <th className="py-2.5 pr-4">{t('settings.notifications.eventHeader')}</th>
+                  {NOTIF_CHANNELS.map((ch) => (
+                    <th key={ch} className="py-2.5 px-3 text-center">
+                      {t(`settings.notifications.channels.${ch}`)}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {NOTIF_ROWS.map((row) => (
+                {notifRows.map((row) => (
                   <tr key={row.key}>
                     <td className="py-3.5 pr-4">
                       <p className="text-xs font-semibold text-slate-900">{row.label}</p>
                       <p className="text-[11px] text-slate-500">{row.desc}</p>
                     </td>
-                    {['desktop', 'email', 'sound'].map((ch) => (
+                    {NOTIF_CHANNELS.map((ch) => (
                       <td key={ch} className="py-3.5 px-3 text-center">
                         <div className="inline-flex justify-center">
                           <Toggle
                             checked={!!form.notifications[row.key]?.[ch]}
                             onChange={() => toggleNotif(row.key, ch)}
-                            label={`${row.label} ${ch}`}
+                            label={`${row.label} ${t(`settings.notifications.channels.${ch}`)}`}
                           />
                         </div>
                       </td>
@@ -900,7 +901,7 @@ export default function SettingsPage({
           </div>
 
           <div className="sm:hidden space-y-3">
-            {NOTIF_ROWS.map((row) => (
+            {notifRows.map((row) => (
               <div
                 key={row.key}
                 className="p-3.5 rounded-xl border border-[#ECEAF6] bg-[#FCFBFF] space-y-2.5"
@@ -910,13 +911,15 @@ export default function SettingsPage({
                   <p className="text-[11px] text-slate-500">{row.desc}</p>
                 </div>
                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                  {['desktop', 'email', 'sound'].map((ch) => (
+                  {NOTIF_CHANNELS.map((ch) => (
                     <div key={ch} className="flex items-center gap-1.5">
-                      <span className="text-[11px] capitalize text-slate-600">{ch}</span>
+                      <span className="text-[11px] text-slate-600">
+                        {t(`settings.notifications.channels.${ch}`)}
+                      </span>
                       <Toggle
                         checked={!!form.notifications[row.key]?.[ch]}
                         onChange={() => toggleNotif(row.key, ch)}
-                        label={`${row.label} ${ch}`}
+                        label={`${row.label} ${t(`settings.notifications.channels.${ch}`)}`}
                       />
                     </div>
                   ))}
@@ -932,13 +935,15 @@ export default function SettingsPage({
         <div className="space-y-6">
           <div className="space-y-3">
             <div>
-              <h2 className="text-sm font-bold text-slate-900">Keyboard Shortcuts</h2>
+              <h2 className="text-sm font-bold text-slate-900">
+                {t('settings.sync.shortcutsTitle')}
+              </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Navigate the support desk faster without leaving the keyboard.
+                {t('settings.sync.shortcutsSubtitle')}
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {SHORTCUTS.map((sc) => (
+              {shortcuts.map((sc) => (
                 <div
                   key={sc.desc}
                   className="p-3 rounded-xl border border-[#ECEAF6] bg-[#FCFBFF] flex items-center justify-between gap-3"
@@ -962,17 +967,13 @@ export default function SettingsPage({
           <div className="pt-5 border-t border-slate-100 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div className="p-3.5 rounded-xl border border-[#ECEAF6] bg-[#FCFBFF]">
-                <span className="text-slate-400 block">
-                  {tr('settings.supportEmailLabel', 'Support Email')}
-                </span>
+                <span className="text-slate-400 block">{t('settings.supportEmailLabel')}</span>
                 <span className="font-semibold text-slate-900 mt-0.5 block break-all">
                   {SUPPORT_EMAIL || t('common.dash')}
                 </span>
               </div>
               <div className="p-3.5 rounded-xl border border-[#ECEAF6] bg-[#FCFBFF]">
-                <span className="text-slate-400 block">
-                  {tr('settings.supportHoursLabel', 'Support Hours (IST)')}
-                </span>
+                <span className="text-slate-400 block">{t('settings.supportHoursLabel')}</span>
                 <span className="font-semibold text-slate-900 mt-0.5 block">
                   {SUPPORT_HOURS || t('common.dash')}
                 </span>
@@ -987,7 +988,7 @@ export default function SettingsPage({
               >
                 <span className="inline-flex items-center gap-2">
                   <Server className="w-4 h-4 text-[#5D1CF5]" />
-                  {tr('settings.endpointsTitle', 'Connection & API Diagnostics')}
+                  {t('settings.endpointsTitle')}
                 </span>
                 <ChevronDown
                   className={`w-4 h-4 text-slate-400 transition-transform ${
@@ -999,9 +1000,7 @@ export default function SettingsPage({
               {showDiagnostics && (
                 <div className="border-t border-[#ECEAF6] divide-y divide-slate-100 bg-white">
                   <div className="px-4 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-1 bg-slate-50/60">
-                    <span className="text-slate-500">
-                      {tr('settings.baseUrlLabel', 'Base URL:')}
-                    </span>
+                    <span className="text-slate-500">{t('settings.baseUrlLabel')}</span>
                     <code className="text-[#5D1CF5] font-semibold break-all">
                       {SUPPORT_API_URL}
                     </code>
@@ -1035,7 +1034,7 @@ export default function SettingsPage({
           disabled={isSaving}
           className="text-xs font-semibold text-slate-500 hover:text-[#5D1CF5] text-left disabled:opacity-50"
         >
-          Restore Portal Defaults
+          {t('settings.actions.restoreDefaults')}
         </button>
 
         <div className="flex items-center justify-end gap-2">
@@ -1046,7 +1045,7 @@ export default function SettingsPage({
               onClick={handleReset}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#ECEAF6] text-slate-700 hover:bg-slate-50 text-xs font-semibold disabled:opacity-50"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Reset
+              <RotateCcw className="w-3.5 h-3.5" /> {t('settings.actions.reset')}
             </button>
           )}
           <button
@@ -1060,7 +1059,7 @@ export default function SettingsPage({
             ) : (
               <Save className="w-3.5 h-3.5" />
             )}
-            {isSaving ? 'Saving...' : 'Save Changes'}
+            {isSaving ? t('settings.actions.saving') : t('settings.actions.saveChanges')}
           </button>
         </div>
       </div>

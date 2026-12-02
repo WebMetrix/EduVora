@@ -4,6 +4,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import logger from '../utils/logger.js';
+import pool, { sql } from '../config/db.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -622,6 +623,81 @@ function mapSettingsRow(row) {
 }
 
 // GET /support/settings
+// router.get('/settings', async (req, res) => {
+//   try {
+//     const agentId = String(
+//       req.user?.agentId ||
+//         req.user?.id ||
+//         req.query.agentId ||
+//         process.env.DEFAULT_SUPPORT_AGENT_ID ||
+//         ''
+//     ).trim();
+
+//     if (!agentId) {
+//       return res.status(400).json({ error: 'agentId is required.' });
+//     }
+
+//     const pool = await pool();
+//     const result = await pool
+//       .request()
+//       .input('AgentId', sql.NVarChar(50), agentId)
+//       .execute('EV_GetSupportAgentSettings');
+
+//     const row = result.recordset?.[0];
+
+//     // If agent has no saved row yet, return their auth profile so frontend merges with .env defaults
+//     if (!row) {
+//       return res.json({
+//         isCustomized: false,
+//         settings: {
+//           agentId,
+//           displayName: req.user?.fullName || req.user?.name || '',
+//           roleTitle: req.user?.role || '',
+//           email: req.user?.email || '',
+//         },
+//       });
+//     }
+
+//     res.json({
+//       isCustomized: true,
+//       settings: mapSettingsRow(row),
+//     });
+//   } catch (err) {
+//     logger.error('Get agent settings error:', err.message);
+//     res.status(500).json({ error: 'Failed to load agent settings.' });
+//   }
+// });
+
+const SETTINGS_META_PATH = path.join(__dirname, '../App_Data/Settings.json');
+
+async function loadSettingsMeta() {
+  try {
+    const raw = await fs.readFile(SETTINGS_META_PATH, 'utf-8');
+    return JSON.parse(raw);
+  } catch (err) {
+    logger.error(`Load settings meta error (${SETTINGS_META_PATH}): ${err?.message || err}`);
+    return {
+      toneStyles: {},
+      availabilityOptions: [],
+      shortcuts: [],
+      navSections: [],
+      notifRows: [],
+    };
+  }
+}
+
+// GET /support/settings/meta
+router.get('/settings/meta', async (_req, res) => {
+  try {
+    const meta = await loadSettingsMeta();
+    res.json(meta);
+  } catch (err) {
+    logger.error(`Load settings meta error: ${err?.message || err}`);
+    res.status(500).json({ error: 'Failed to load settings metadata.' });
+  }
+});
+
+// GET /support/settings
 router.get('/settings', async (req, res) => {
   try {
     const agentId = String(
@@ -636,18 +712,20 @@ router.get('/settings', async (req, res) => {
       return res.status(400).json({ error: 'agentId is required.' });
     }
 
-    const pool = await getPool();
-    const result = await pool
-      .request()
-      .input('AgentId', sql.NVarChar(50), agentId)
-      .execute('EV_GetSupportAgentSettings');
+    const [result, meta] = await Promise.all([
+      pool
+        .request()
+        .input('AgentId', sql.NVarChar(50), agentId)
+        .execute('EV_GetSupportAgentSettings'),
+      loadSettingsMeta(),
+    ]);
 
     const row = result.recordset?.[0];
 
-    // If agent has no saved row yet, return their auth profile so frontend merges with .env defaults
     if (!row) {
       return res.json({
         isCustomized: false,
+        meta,
         settings: {
           agentId,
           displayName: req.user?.fullName || req.user?.name || '',
@@ -659,10 +737,11 @@ router.get('/settings', async (req, res) => {
 
     res.json({
       isCustomized: true,
+      meta,
       settings: mapSettingsRow(row),
     });
   } catch (err) {
-    logger.error('Get agent settings error:', err.message);
+    logger.error(`Get agent settings error: ${err?.message || err}`);
     res.status(500).json({ error: 'Failed to load agent settings.' });
   }
 });
@@ -672,7 +751,11 @@ router.put('/settings', async (req, res) => {
   try {
     const body = req.body || {};
     const agentId = String(
-      req.user?.agentId || req.user?.id || body.agentId || ''
+      req.user?.agentId ||
+        req.user?.id ||
+        body.agentId ||
+        process.env.DEFAULT_SUPPORT_AGENT_ID ||
+        ''
     ).trim();
 
     if (!agentId) {
@@ -682,7 +765,6 @@ router.put('/settings', async (req, res) => {
       return res.status(400).json({ error: 'Display name is required.' });
     }
 
-    const pool = await getPool();
     const result = await pool
       .request()
       .input('AgentId', sql.NVarChar(50), agentId)
@@ -701,8 +783,16 @@ router.put('/settings', async (req, res) => {
       .input('AutoRefreshSec', sql.Int, Number(body.autoRefreshSec) || 0)
       .input('CompactQueue', sql.Bit, body.compactQueue ? 1 : 0)
       .input('Language', sql.NVarChar(10), body.language || 'en')
-      .input('NotificationsJson', sql.NVarChar(sql.MAX), body.notifications ? JSON.stringify(body.notifications) : null)
-      .input('MacrosJson', sql.NVarChar(sql.MAX), Array.isArray(body.macros) ? JSON.stringify(body.macros) : '[]')
+      .input(
+        'NotificationsJson',
+        sql.NVarChar(sql.MAX),
+        body.notifications ? JSON.stringify(body.notifications) : null
+      )
+      .input(
+        'MacrosJson',
+        sql.NVarChar(sql.MAX),
+        Array.isArray(body.macros) ? JSON.stringify(body.macros) : '[]'
+      )
       .execute('EV_UpdateSupportAgentSettings');
 
     res.json({
@@ -710,8 +800,19 @@ router.put('/settings', async (req, res) => {
       settings: mapSettingsRow(result.recordset?.[0]),
     });
   } catch (err) {
-    logger.error('Save agent settings error:', err.message);
+    logger.error(`Save agent settings error: ${err?.message || err}`);
     res.status(500).json({ error: 'Failed to save agent settings.' });
+  }
+});
+
+// Standalone endpoint (optional, useful if other pages need it)
+router.get('/settings/meta', async (_req, res) => {
+  try {
+    const meta = await loadSettingsMeta();
+    res.json(meta);
+  } catch (err) {
+    logger.error('Load settings meta error:', err.message);
+    res.status(500).json({ error: 'Failed to load settings metadata.' });
   }
 });
 

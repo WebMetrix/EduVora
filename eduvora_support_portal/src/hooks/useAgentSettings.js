@@ -2,7 +2,15 @@ import { useState, useEffect, useCallback } from 'react';
 import { DEFAULT_AGENT_SETTINGS } from '../config/env';
 import { getAgentSettingsApi, saveAgentSettingsApi } from '../services/supportApi';
 
-function mergeWithEnvDefaults(dbSettings = {}) {
+const EMPTY_META = {
+  toneStyles: {},
+  availabilityOptions: [],
+  shortcuts: [],
+  navSections: [],
+  notifRows: [],
+};
+
+function mergeWithEnvDefaults(dbSettings = {}, sessionProfile = {}) {
   const pick = (val, fallback) =>
     val !== undefined && val !== null && val !== '' ? val : fallback;
 
@@ -10,10 +18,11 @@ function mergeWithEnvDefaults(dbSettings = {}) {
     typeof val === 'boolean' ? val : fallback;
 
   return {
-    agentId: dbSettings.agentId || '',
-    displayName: dbSettings.displayName || '',
-    roleTitle: dbSettings.roleTitle || '',
-    email: dbSettings.email || '',
+    agentId: pick(dbSettings.agentId, sessionProfile.agentId || ''),
+    displayAgentId: sessionProfile.displayAgentId || pick(dbSettings.agentId, ''),
+    displayName: pick(dbSettings.displayName, sessionProfile.displayName || ''),
+    roleTitle: pick(dbSettings.roleTitle, sessionProfile.roleTitle || ''),
+    email: pick(dbSettings.email, sessionProfile.email || ''),
     availability: pick(dbSettings.availability, DEFAULT_AGENT_SETTINGS.availability),
     oooEnabled: pickBool(dbSettings.oooEnabled, DEFAULT_AGENT_SETTINGS.oooEnabled),
     oooMessage: pick(dbSettings.oooMessage, DEFAULT_AGENT_SETTINGS.oooMessage),
@@ -62,8 +71,18 @@ function mergeWithEnvDefaults(dbSettings = {}) {
   };
 }
 
-export function useAgentSettings(agentId) {
-  const [settings, setSettings] = useState(() => mergeWithEnvDefaults({}));
+export function useAgentSettings(sessionProfile = {}) {
+  const normalizedProfile =
+    typeof sessionProfile === 'string'
+      ? { agentId: sessionProfile }
+      : sessionProfile || {};
+
+  const agentId = normalizedProfile.agentId || '';
+
+  const [settings, setSettings] = useState(() =>
+    mergeWithEnvDefaults({}, normalizedProfile)
+  );
+  const [meta, setMeta] = useState(EMPTY_META);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
@@ -73,37 +92,67 @@ export function useAgentSettings(agentId) {
     setError('');
     try {
       const res = await getAgentSettingsApi(agentId);
-      setSettings(mergeWithEnvDefaults(res?.settings || {}));
+      setSettings(mergeWithEnvDefaults(res?.settings || {}, normalizedProfile));
+      if (res?.meta) {
+        setMeta({
+          toneStyles: res.meta.toneStyles || {},
+          availabilityOptions: res.meta.availabilityOptions || [],
+          shortcuts: res.meta.shortcuts || [],
+          navSections: res.meta.navSections || [],
+          notifRows: res.meta.notifRows || [],
+        });
+      }
     } catch (err) {
       setError(err.message || 'Unable to load user preferences.');
-      setSettings(mergeWithEnvDefaults({ agentId: agentId || '' }));
+      setSettings(mergeWithEnvDefaults({}, normalizedProfile));
     } finally {
       setIsLoading(false);
     }
-  }, [agentId]);
+  }, [
+    agentId,
+    normalizedProfile.displayName,
+    normalizedProfile.roleTitle,
+    normalizedProfile.email,
+  ]);
 
   useEffect(() => {
     fetchSettings();
   }, [fetchSettings]);
 
-  const saveSettings = useCallback(async (updatedForm) => {
-    setIsSaving(true);
-    setError('');
-    try {
-      const res = await saveAgentSettingsApi(updatedForm);
-      const merged = mergeWithEnvDefaults(res?.settings || updatedForm);
-      setSettings(merged);
-      return merged;
-    } catch (err) {
-      setError(err.message || 'Failed to save preferences.');
-      throw err;
-    } finally {
-      setIsSaving(false);
-    }
-  }, []);
+  const saveSettings = useCallback(
+    async (updatedForm) => {
+      setIsSaving(true);
+      setError('');
+      try {
+        const payload = {
+          ...updatedForm,
+          agentId: updatedForm.agentId || agentId,
+        };
+        const res = await saveAgentSettingsApi(payload);
+        const merged = mergeWithEnvDefaults(
+          res?.settings || payload,
+          normalizedProfile
+        );
+        setSettings(merged);
+        return merged;
+      } catch (err) {
+        setError(err.message || 'Failed to save preferences.');
+        throw err;
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [
+      agentId,
+      normalizedProfile.displayName,
+      normalizedProfile.roleTitle,
+      normalizedProfile.email,
+    ]
+  );
 
   return {
     settings,
+    meta,
     isLoading,
     isSaving,
     error,

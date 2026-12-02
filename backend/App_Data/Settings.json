@@ -1,0 +1,76 @@
+{
+  "toneStyles": {
+    "emerald": {
+      "dot": "#10b981",
+      "bg": "#ecfdf5",
+      "border": "#a7f3d0",
+      "text": "#047857"
+    },
+    "purple": {
+      "dot": "#5D1CF5",
+      "bg": "#F3EEFF",
+      "border": "#e9d5ff",
+      "text": "#5D1CF5"
+    },
+    "amber": {
+      "dot": "#f59e0b",
+      "bg": "#fffbeb",
+      "border": "#fde68a",
+      "text": "#b45309"
+    },
+    "slate": {
+      "dot": "#94a3b8",
+      "bg": "#f1f5f9",
+      "border": "#e2e8f0",
+      "text": "#334155"
+    }
+  },
+  "availabilityOptions": [
+    {
+      "id": "online",
+      "label": "Online",
+      "desc": "Ready to receive new tickets",
+      "tone": "emerald"
+    },
+    {
+      "id": "focus",
+      "label": "Focus Mode",
+      "desc": "Working on open tickets; pause alerts",
+      "tone": "purple"
+    },
+    {
+      "id": "away",
+      "label": "Away",
+      "desc": "Temporarily stepped away",
+      "tone": "amber"
+    },
+    {
+      "id": "offline",
+      "label": "Offline",
+      "desc": "Do not assign new tickets",
+      "tone": "slate"
+    }
+  ],
+  "shortcuts": [
+    { "keys": ["N"], "desc": "Create a new support ticket" },
+    { "keys": ["/"], "desc": "Focus search bar on current page" },
+    { "keys": ["R"], "desc": "Focus reply composer in active ticket" },
+    { "keys": ["Ctrl", "Enter"], "desc": "Send reply or save current form" },
+    { "keys": ["Esc"], "desc": "Close open modal or clear selection" },
+    { "keys": ["G", "T"], "desc": "Jump to Tickets Desk" },
+    { "keys": ["G", "K"], "desc": "Jump to Knowledge Base" }
+  ],
+  "navSections": [
+    { "id": "profile", "label": "Profile & Availability", "icon": "User" },
+    { "id": "replies", "label": "Replies & Macros", "icon": "MessageSquareText" },
+    { "id": "workspace", "label": "Workspace & Queue", "icon": "SlidersHorizontal" },
+    { "id": "notifications", "label": "Notifications", "icon": "Bell" },
+    { "id": "sync", "label": "Shortcuts & Sync", "icon": "Keyboard" }
+  ],
+  "notifRows": [
+    { "key": "newTicket", "label": "New ticket assigned", "desc": "When a ticket enters your queue" },
+    { "key": "customerReply", "label": "Customer reply", "desc": "When a member responds" },
+    { "key": "slaWarning", "label": "SLA due soon", "desc": "30 minutes before response target" },
+    { "key": "mentions", "label": "Internal notes & mentions", "desc": "When a teammate tags you" }
+  ]
+}

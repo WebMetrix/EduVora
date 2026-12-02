@@ -243,55 +243,6 @@
     "openTotalFormat": "{{open}} open / {{total}} total",
     "viewTickets": "View Tickets"
   },
-  "settings": {
-    "title": "Backend & Portal Settings",
-    "subtitle": "Connected to your shared Node.js/Express support router",
-    "testConnection": "Test Connection",
-    "apiTitle": "Express Support API",
-    "baseUrlLabel": "Base URL:",
-    "connected": "Connected",
-    "notReachable": "Not Reachable",
-    "supportEmailLabel": "Support Email",
-    "supportHoursLabel": "Support Hours (IST)",
-    "endpointsTitle": "Expected Express Endpoints",
-    "endpoints": [
-      {
-        "method": "GET",
-        "path": "/tickets",
-        "desc": "Fetch department ticket queue (or filter by ?email=)"
-      },
-      {
-        "method": "POST",
-        "path": "/tickets",
-        "desc": "Create ticket with Zoho contact linking & email"
-      },
-      {
-        "method": "GET",
-        "path": "/tickets/:id/conversations",
-        "desc": "Load threads & comments for a ticket"
-      },
-      {
-        "method": "POST",
-        "path": "/tickets/:id/agent-reply",
-        "desc": "Send outgoing agent email or private note"
-      },
-      {
-        "method": "PATCH",
-        "path": "/tickets/:id",
-        "desc": "Update status, priority, and category"
-      },
-      {
-        "method": "GET",
-        "path": "/faqs",
-        "desc": "Load categories, quickTopics, and faqs from config/faqs.json"
-      },
-      {
-        "method": "PUT",
-        "path": "/faqs",
-        "desc": "Persist Knowledge Base edits back to config/faqs.json"
-      }
-    ]
-  },
   "footer": {
     "description": "EduVora Support Portal is a unified interface for managing support tickets, knowledge base articles, and customer contacts.",
     "groups": [
@@ -393,5 +344,119 @@
     "updateTicket": "Failed to update ticket properties.",
     "loadFaqs": "Unable to load FAQs from Express backend.",
     "createTicket": "Failed to create ticket."
+  },
+  "settings": {
+    "title": "Support Preferences",
+    "subtitle": "Manage your availability, reply macros, queue defaults, and alerts.",
+    "loading": "Loading your support preferences...",
+    "connected": "Connected",
+    "notReachable": "Offline",
+    "testConnection": "Sync Now",
+    "defaultStatus": "Online",
+    "apiTitle": "Express Support API",
+    "baseUrlLabel": "Base URL:",
+    "supportEmailLabel": "Support Email",
+    "supportHoursLabel": "Support Hours (IST)",
+    "endpointsTitle": "Connection & API Diagnostics",
+    "toasts": {
+      "saved": "Preferences saved to your profile.",
+      "discarded": "Unsaved changes discarded.",
+      "defaultsLoaded": "Portal defaults loaded. Click Save Changes to apply.",
+      "connVerified": "Connection verified. Data synced.",
+      "connAttempted": "Sync attempted. Check backend connection.",
+      "testAlert": "Test alert triggered! Notifications are active."
+    },
+    "profile": {
+      "identityTitle": "Agent Identity",
+      "identitySubtitle": "Loaded from your profile and shown on outgoing ticket replies.",
+      "displayName": "Display Name",
+      "displayNamePlaceholder": "Your display name",
+      "roleTitle": "Role Title",
+      "roleTitlePlaceholder": "e.g. Support Specialist",
+      "agentId": "Agent ID",
+      "agentEmail": "Agent Email",
+      "availabilityTitle": "Live Availability Status",
+      "availabilitySubtitle": "Control whether new incoming tickets and sound alerts reach you.",
+      "oooTitle": "Out-of-Office Auto-Handover Note",
+      "oooSubtitle": "Show a handover message when you are away or offline.",
+      "oooAria": "Enable Out-of-Office note"
+    },
+    "replies": {
+      "signatureTitle": "Ticket Reply Signature",
+      "signatureSubtitle": "Appended to your outgoing customer responses.",
+      "signatureLabel": "Signature Text",
+      "previewLabel": "Live Preview",
+      "noSignature": "No signature configured.",
+      "attachSignatureTitle": "Attach signature automatically",
+      "attachSignatureDesc": "Pre-fill your signature in every new reply composer.",
+      "enterToSendTitle": "Press Enter to send reply",
+      "enterToSendDesc": "When off, use Ctrl + Enter to send and Enter for new lines.",
+      "autoAssignTitle": "Auto-assign unassigned tickets on reply",
+      "autoAssignDesc": "Automatically claim open tickets when you send the first response.",
+      "macrosTitle": "Personal Quick Macros",
+      "macrosSubtitle": "Saved to your profile for fast canned replies on common queries.",
+      "addMacro": "Add Macro",
+      "shortcutPlaceholder": "Shortcut (e.g. /kyc-pending)",
+      "titlePlaceholder": "Macro title",
+      "bodyPlaceholder": "Reply text...",
+      "cancel": "Cancel",
+      "updateMacro": "Update Macro",
+      "saveMacro": "Save Macro",
+      "emptyMacros": "No macros saved yet. Click \"Add Macro\" to create your first canned reply.",
+      "copyMacroTitle": "Copy macro text",
+      "editMacroTitle": "Edit macro",
+      "deleteMacroTitle": "Delete macro"
+    },
+    "workspace": {
+      "title": "Queue & Display Preferences",
+      "subtitle": "Customize how your Tickets Desk loads, sorts, and refreshes.",
+      "defaultStartPage": "Default Start Page",
+      "pages": {
+        "dashboard": "Dashboard",
+        "tickets": "Tickets Desk",
+        "kb": "Knowledge Base",
+        "customers": "Customers"
+      },
+      "defaultTicketSort": "Default Ticket Sort Order",
+      "sortOptions": {
+        "newest": "Newest updated first",
+        "oldest": "Oldest open first (FIFO)",
+        "priority": "Highest priority first"
+      },
+      "autoRefresh": "Auto-Refresh Queue Interval",
+      "refreshOptions": {
+        "manual": "Manual refresh only",
+        "30": "Every 30 seconds",
+        "60": "Every 1 minute",
+        "300": "Every 5 minutes"
+      },
+      "language": "Portal Language",
+      "languages": {
+        "en": "English (Default)"
+      },
+      "compactTitle": "Compact Ticket List",
+      "compactDesc": "Show tighter row spacing in Tickets Desk to fit more tickets on screen."
+    },
+    "notifications": {
+      "title": "Alert Preferences",
+      "subtitle": "Choose how you want to be notified for ticket events.",
+      "testAlert": "Test Alert",
+      "eventHeader": "Event",
+      "channels": {
+        "desktop": "Desktop",
+        "email": "Email",
+        "sound": "Sound"
+      }
+    },
+    "sync": {
+      "shortcutsTitle": "Keyboard Shortcuts",
+      "shortcutsSubtitle": "Navigate the support desk faster without leaving the keyboard."
+    },
+    "actions": {
+      "restoreDefaults": "Restore Portal Defaults",
+      "reset": "Reset",
+      "saveChanges": "Save Changes",
+      "saving": "Saving..."
+    }
   }
 }
