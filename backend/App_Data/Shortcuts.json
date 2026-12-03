@@ -1,0 +1,52 @@
+{
+  "shortcuts": [
+    {
+      "id": "focus_search",
+      "desc": "Focus queue search",
+      "keys": ["/"],
+      "action": "focus_search",
+      "sortOrder": 1,
+      "isActive": 1
+    },
+    {
+      "id": "new_ticket",
+      "desc": "Create a new ticket",
+      "keys": ["N"],
+      "action": "new_ticket",
+      "sortOrder": 2,
+      "isActive": 1
+    },
+    {
+      "id": "refresh_desk",
+      "desc": "Sync / refresh tickets",
+      "keys": ["R"],
+      "action": "refresh",
+      "sortOrder": 3,
+      "isActive": 1
+    },
+    {
+      "id": "go_tickets",
+      "desc": "Go to Tickets Desk",
+      "keys": ["G", "T"],
+      "action": "navigate:tickets",
+      "sortOrder": 4,
+      "isActive": 1
+    },
+    {
+      "id": "go_kb",
+      "desc": "Go to Knowledge Base",
+      "keys": ["G", "K"],
+      "action": "navigate:kb",
+      "sortOrder": 5,
+      "isActive": 1
+    },
+    {
+      "id": "close_modal",
+      "desc": "Close modal / clear focus",
+      "keys": ["Esc"],
+      "action": "escape",
+      "sortOrder": 6,
+      "isActive": 0
+    }
+  ]
+}

@@ -20,6 +20,7 @@ import {
   Volume2,
   X,
   Loader2,
+  Sparkles,
 } from 'lucide-react';
 import {
   SUPPORT_API_URL,
@@ -28,6 +29,16 @@ import {
   DEFAULT_AGENT_SETTINGS,
 } from '../config/env';
 import { useI18n } from '../i18n/I18nContext';
+import {
+  isDesktopNotificationSupported,
+  requestDesktopPermission,
+  triggerSupportAlert,
+} from '../utils/alerts';
+import {
+  buildProHtmlSignature,
+  isHtmlString,
+  sanitizeSignatureHtml,
+} from '../utils/signatureTemplate';
 
 const ICON_MAP = {
   User,
@@ -174,6 +185,9 @@ export default function SettingsPage({
   const [toast, setToast] = useState('');
   const [isTestingConn, setIsTestingConn] = useState(false);
   const [showDiagnostics, setShowDiagnostics] = useState(false);
+  const [notifPermission, setNotifPermission] = useState(() =>
+    isDesktopNotificationSupported() ? Notification.permission : 'unsupported'
+  );
 
   const [copiedMacroId, setCopiedMacroId] = useState(null);
   const [editingMacroId, setEditingMacroId] = useState(null);
@@ -244,14 +258,58 @@ export default function SettingsPage({
     }
   };
 
+  const handleLoadHtmlSignature = () => {
+    setForm((prev) => ({
+      ...prev,
+      signature: buildProHtmlSignature({
+        displayName: prev.displayName || 'EduVora Support Team',
+        roleTitle: prev.roleTitle || 'Customer Support Specialist',
+        email: prev.email || SUPPORT_EMAIL || '',
+        hours: SUPPORT_HOURS || 'Mon – Sat, 9:30 AM – 7:00 PM IST',
+      }),
+    }));
+  };
+
+  const handleEnableDesktopAlerts = async () => {
+    const permission = await requestDesktopPermission();
+    setNotifPermission(permission);
+  };
+
+  const handleTestAlert = async () => {
+    const permission = await requestDesktopPermission();
+    setNotifPermission(permission);
+
+    triggerSupportAlert({
+      eventKey: 'newTicket',
+      title: t('settings.notifications.live.testTitle'),
+      body: t('settings.notifications.live.testBody'),
+      tag: 'eduvora-test-alert',
+      settings: form,
+      force: true,
+    });
+
+    if (permission === 'granted') {
+      setToast(t('settings.toasts.testAlert'));
+    } else if (permission === 'denied') {
+      setToast(t('settings.toasts.testAlertBlocked'));
+    } else {
+      setToast(t('settings.toasts.testAlertSoundOnly'));
+    }
+  };
+
   const toggleNotif = (eventKey, channel) => {
+    const nextVal = !form.notifications[eventKey]?.[channel];
+    if (channel === 'desktop' && nextVal) {
+      requestDesktopPermission().then((perm) => setNotifPermission(perm));
+    }
+
     setForm((prev) => ({
       ...prev,
       notifications: {
         ...prev.notifications,
         [eventKey]: {
           ...prev.notifications[eventKey],
-          [channel]: !prev.notifications[eventKey]?.[channel],
+          [channel]: nextVal,
         },
       },
     }));
@@ -467,7 +525,7 @@ export default function SettingsPage({
                 <input
                   type="text"
                   readOnly
-                  value={form.displayAgentId || t('common.dash')}
+                  value={form.displayAgentId || form.agentId || t('common.dash')}
                   className="w-full px-3.5 py-2 rounded-xl border border-[#ECEAF6] bg-[#F8F7FC] text-slate-500 text-sm cursor-not-allowed"
                 />
               </div>
@@ -564,22 +622,42 @@ export default function SettingsPage({
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  {t('settings.replies.signatureLabel')}
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700">
+                    {t('settings.replies.signatureLabel')}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleLoadHtmlSignature}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#5D1CF5] hover:underline"
+                  >
+                    <Sparkles className="w-3 h-3" />
+                    Load Pro HTML Template
+                  </button>
+                </div>
                 <textarea
-                  rows={4}
+                  rows={7}
                   value={form.signature}
                   onChange={(e) => setForm({ ...form, signature: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#ECEAF6] text-xs focus:outline-none focus:border-[#5D1CF5] resize-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#ECEAF6] text-xs font-mono focus:outline-none focus:border-[#5D1CF5] resize-y"
                 />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   {t('settings.replies.previewLabel')}
                 </label>
-                <div className="h-[106px] overflow-y-auto p-3.5 rounded-xl bg-[#F8F7FC] border border-[#ECEAF6] text-xs text-slate-600 whitespace-pre-line leading-relaxed">
-                  {form.signature || t('settings.replies.noSignature')}
+                <div className="min-h-[168px] max-h-[240px] overflow-y-auto p-4 rounded-xl bg-white border border-[#ECEAF6] text-xs text-slate-700">
+                  {!form.signature ? (
+                    <span className="text-slate-400">{t('settings.replies.noSignature')}</span>
+                  ) : isHtmlString(form.signature) ? (
+                    <div
+                      dangerouslySetInnerHTML={{
+                        __html: sanitizeSignatureHtml(form.signature),
+                      }}
+                    />
+                  ) : (
+                    <div className="whitespace-pre-line leading-relaxed">{form.signature}</div>
+                  )}
                 </div>
               </div>
             </div>
@@ -855,14 +933,33 @@ export default function SettingsPage({
                 {t('settings.notifications.subtitle')}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setToast(t('settings.toasts.testAlert'))}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F3EEFF] hover:bg-purple-100 text-[#5D1CF5] text-xs font-semibold"
-            >
-              <Volume2 className="w-3.5 h-3.5" /> {t('settings.notifications.testAlert')}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {notifPermission === 'default' && (
+                <button
+                  type="button"
+                  onClick={handleEnableDesktopAlerts}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#ECEAF6] bg-white hover:bg-[#F8F7FC] text-slate-700 text-xs font-semibold"
+                >
+                  <Bell className="w-3.5 h-3.5 text-[#5D1CF5]" />
+                  {t('settings.notifications.enableDesktop')}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleTestAlert}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F3EEFF] hover:bg-purple-100 text-[#5D1CF5] text-xs font-semibold"
+              >
+                <Volume2 className="w-3.5 h-3.5" /> {t('settings.notifications.testAlert')}
+              </button>
+            </div>
           </div>
+
+          {notifPermission === 'denied' && (
+            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{t('settings.notifications.permissionBlocked')}</span>
+            </div>
+          )}
 
           <div className="hidden sm:block overflow-x-auto">
             <table className="w-full text-left border-collapse">

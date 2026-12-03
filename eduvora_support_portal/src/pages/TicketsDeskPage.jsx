@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   Search,
   Send,
@@ -16,6 +16,7 @@ import {
   Flag,
   Loader2,
   AlertCircle,
+  FileSignature,
 } from 'lucide-react';
 import {
   STATUS_KEYS,
@@ -25,11 +26,31 @@ import {
   PRIORITY_STYLES,
 } from '../config/env';
 import { buildAvatarUrl } from '../utils/formatters';
+import {
+  escapeHtml,
+  isHtmlString,
+  sanitizeSignatureHtml,
+} from '../utils/signatureTemplate';
 import { useI18n } from '../i18n/I18nContext';
 
+const PRIORITY_WEIGHT = {
+  urgent: 4,
+  high: 3,
+  medium: 2,
+  low: 1,
+};
+
+const getTicketTime = (ticket, preferCreated = false) => {
+  const raw = preferCreated
+    ? ticket?.createdTime || ticket?.createdAt || ticket?.modifiedTime || ticket?.updatedAt
+    : ticket?.modifiedTime || ticket?.updatedAt || ticket?.createdTime || ticket?.createdAt;
+  const ts = new Date(raw || 0).getTime();
+  return Number.isNaN(ts) ? 0 : ts;
+};
+
 export default function TicketsDeskPage({
-  tickets,
-  categories,
+  tickets = [],
+  categories = [],
   selectedTicketId,
   isLoading,
   isLoadingMessages,
@@ -42,6 +63,9 @@ export default function TicketsDeskPage({
   onOpenNewTicket,
   customerFilter,
   onClearCustomerFilter,
+  ticketSort = 'newest',
+  compactQueue = false,
+  agentSettings = {},
 }) {
   const { t, tRaw } = useI18n();
   const [searchQuery, setSearchQuery] = useState('');
@@ -49,10 +73,52 @@ export default function TicketsDeskPage({
   const [replyMode, setReplyMode] = useState('public');
   const [replyText, setReplyText] = useState('');
   const [showCanned, setShowCanned] = useState(false);
+  const [attachSignature, setAttachSignature] = useState(
+    Boolean(agentSettings.includeSignatureByDefault ?? true)
+  );
   const [mobileDetailOpen, setMobileDetailOpen] = useState(Boolean(selectedTicketId));
   const [mobileInfoOpen, setMobileInfoOpen] = useState(false);
 
-  const cannedResponses = tRaw('ticketsDesk.cannedResponses') || [];
+  const messagesContainerRef = useRef(null);
+  const lastActiveTicketRef = useRef(null);
+  const prevTicketIdRef = useRef(null);
+
+  useEffect(() => {
+    setAttachSignature(Boolean(agentSettings.includeSignatureByDefault ?? true));
+  }, [agentSettings.includeSignatureByDefault]);
+
+  const savedMacros = Array.isArray(agentSettings.macros) ? agentSettings.macros : [];
+  const fallbackCanned = tRaw('ticketsDesk.cannedResponses') || [];
+
+  const macroOptions = useMemo(() => {
+    if (savedMacros.length > 0) {
+      return savedMacros.map((m) => ({
+        id: m.id,
+        shortcut: m.shortcut || '',
+        label: m.title,
+        text: m.body,
+      }));
+    }
+    return fallbackCanned.map((c, idx) => ({
+      id: `canned_${idx}`,
+      shortcut: '',
+      label: c.label,
+      text: c.text,
+    }));
+  }, [savedMacros, fallbackCanned]);
+
+  const slashMatches = useMemo(() => {
+    const trimmed = replyText.trim();
+    if (!trimmed.startsWith('/') || trimmed.includes(' ') || savedMacros.length === 0) {
+      return [];
+    }
+    const query = trimmed.toLowerCase();
+    return savedMacros.filter(
+      (m) =>
+        String(m.shortcut || '').toLowerCase().startsWith(query) ||
+        String(m.title || '').toLowerCase().includes(query.slice(1))
+    );
+  }, [replyText, savedMacros]);
 
   const filteredTickets = useMemo(() => {
     return tickets.filter((tk) => {
@@ -61,33 +127,116 @@ export default function TicketsDeskPage({
       const q = searchQuery.trim().toLowerCase();
       if (!q) return true;
       return (
-        tk.displayId.toLowerCase().includes(q) ||
-        tk.subject.toLowerCase().includes(q) ||
-        tk.customerName.toLowerCase().includes(q) ||
-        tk.customerEmail.toLowerCase().includes(q) ||
-        tk.category.toLowerCase().includes(q)
+        String(tk.displayId || '').toLowerCase().includes(q) ||
+        String(tk.subject || '').toLowerCase().includes(q) ||
+        String(tk.customerName || '').toLowerCase().includes(q) ||
+        String(tk.customerEmail || '').toLowerCase().includes(q) ||
+        String(tk.category || '').toLowerCase().includes(q)
       );
     });
   }, [tickets, searchQuery, statusFilter, customerFilter]);
 
+  const sortedTickets = useMemo(() => {
+    const list = [...filteredTickets];
+
+    if (ticketSort === 'oldest') {
+      return list.sort((a, b) => getTicketTime(a, true) - getTicketTime(b, true));
+    }
+
+    if (ticketSort === 'priority') {
+      return list.sort((a, b) => {
+        const diff =
+          (PRIORITY_WEIGHT[String(b.priority || '').toLowerCase()] || 0) -
+          (PRIORITY_WEIGHT[String(a.priority || '').toLowerCase()] || 0);
+        return diff !== 0 ? diff : getTicketTime(b) - getTicketTime(a);
+      });
+    }
+
+    return list.sort((a, b) => getTicketTime(b) - getTicketTime(a));
+  }, [filteredTickets, ticketSort]);
+
+  // Only match the explicitly selected ticket; never auto-fallback to sortedTickets[0].
+  // During a refresh (isLoading), keep showing the last open ticket so it doesn't close.
+  const matchedTicket = useMemo(() => {
+    if (!selectedTicketId) return null;
+    return tickets.find((tk) => tk.id === selectedTicketId) || null;
+  }, [tickets, selectedTicketId]);
+
+  if (matchedTicket) {
+    lastActiveTicketRef.current = matchedTicket;
+  } else if (!selectedTicketId) {
+    lastActiveTicketRef.current = null;
+  }
+
   const activeTicket =
-    tickets.find((tk) => tk.id === selectedTicketId) || filteredTickets[0] || null;
+    matchedTicket || (isLoading && selectedTicketId ? lastActiveTicketRef.current : null);
+
+  // Scroll to the latest message whenever a ticket opens or new messages load
+  const messageCount = activeTicket?.messages?.length || 0;
+  useEffect(() => {
+    if (!activeTicket || isLoadingMessages) return;
+    const el = messagesContainerRef.current;
+    if (!el) return;
+
+    const switchedTicket = prevTicketIdRef.current !== activeTicket.id;
+    prevTicketIdRef.current = activeTicket.id;
+
+    requestAnimationFrame(() => {
+      if (switchedTicket) {
+        el.scrollTop = el.scrollHeight;
+      } else {
+        el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+      }
+    });
+  }, [activeTicket?.id, messageCount, isLoadingMessages]);
 
   const handlePickTicket = (ticket) => {
     onSelectTicket(ticket);
     setMobileDetailOpen(true);
   };
 
+  const hasSignature = Boolean(String(agentSettings.signature || '').trim());
+
   const handleSubmitReply = async (e) => {
-    e.preventDefault();
-    if (!replyText.trim() || !activeTicket || isSendingReply) return;
+    e?.preventDefault();
+    const cleanBody = replyText.trim();
+    if (!cleanBody || !activeTicket || isSendingReply) return;
+
+    const isInternal = replyMode === 'internal';
+    const sig = String(agentSettings.signature || '').trim();
+    const shouldAppendSig =
+      !isInternal && attachSignature && sig && !cleanBody.endsWith(sig);
+
+    let finalContent = cleanBody;
+    if (shouldAppendSig) {
+      if (isHtmlString(sig)) {
+        const bodyHtml = escapeHtml(cleanBody).replace(/\r?\n/g, '<br />');
+        finalContent = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#0f172a;line-height:1.6;">${bodyHtml}</div><br />${sig}`;
+      } else {
+        finalContent = `${cleanBody}\n\n${sig}`;
+      }
+    }
+
     try {
       await onSendReply(
         activeTicket.id,
-        replyText.trim(),
-        replyMode === 'internal',
+        finalContent,
+        isInternal,
         activeTicket.customerEmail
       );
+
+      const isUnassigned = !activeTicket.assigneeId && !activeTicket.assignee;
+      if (
+        agentSettings.autoAssignOnReply &&
+        isUnassigned &&
+        agentSettings.agentId &&
+        onUpdateTicket
+      ) {
+        onUpdateTicket(activeTicket.id, {
+          assigneeId: agentSettings.agentId,
+        }).catch(() => {});
+      }
+
       setReplyText('');
       setShowCanned(false);
     } catch {
@@ -95,7 +244,24 @@ export default function TicketsDeskPage({
     }
   };
 
-  const selectableCategories = categories.filter((c) => c !== 'All' && c !== t('common.all'));
+  const handleComposerKeyDown = (e) => {
+    if (e.key !== 'Enter') return;
+
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      handleSubmitReply();
+      return;
+    }
+
+    if (agentSettings.enterToSend && !e.shiftKey) {
+      e.preventDefault();
+      handleSubmitReply();
+    }
+  };
+
+  const selectableCategories = categories.filter(
+    (c) => c !== 'All' && c !== t('common.all')
+  );
 
   const renderPropertiesPanel = () => {
     if (!activeTicket) return null;
@@ -191,7 +357,13 @@ export default function TicketsDeskPage({
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-[#ECEAF6] shadow-xs overflow-hidden flex flex-col lg:grid lg:grid-cols-[310px_minmax(0,1fr)_270px] h-[calc(100vh-148px)] lg:h-[calc(100vh-116px)] min-h-[540px]">
+    <div
+      className={`bg-white rounded-2xl border border-[#ECEAF6] shadow-xs overflow-hidden flex flex-col h-[calc(100vh-148px)] lg:h-[calc(100vh-124px)] min-h-[480px] ${
+        activeTicket
+          ? 'lg:grid lg:grid-cols-[310px_minmax(0,1fr)_270px]'
+          : 'lg:grid lg:grid-cols-[320px_minmax(0,1fr)]'
+      }`}
+    >
       {/* PANE 1: Ticket Queue */}
       <div
         className={`flex-col border-r border-[#ECEAF6] bg-white h-full overflow-hidden ${
@@ -201,7 +373,7 @@ export default function TicketsDeskPage({
         <div className="p-3.5 border-b border-[#ECEAF6] space-y-2.5">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-slate-900">
-              {t('ticketsDesk.queueTitle', { count: filteredTickets.length })}
+              {t('ticketsDesk.queueTitle', { count: sortedTickets.length })}
             </h2>
             <button
               type="button"
@@ -227,6 +399,7 @@ export default function TicketsDeskPage({
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
+              data-shortcut-search="true"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t('ticketsDesk.searchPlaceholder')}
@@ -234,7 +407,7 @@ export default function TicketsDeskPage({
             />
           </div>
 
-          <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+          <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {QUEUE_FILTER_STATUS_KEYS.map((st) => (
               <button
                 key={st}
@@ -253,31 +426,43 @@ export default function TicketsDeskPage({
         </div>
 
         <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
-          {isLoading ? (
+          {isLoading && sortedTickets.length === 0 ? (
             <div className="p-8 flex items-center justify-center gap-2 text-xs text-slate-500">
               <Loader2 className="w-4 h-4 animate-spin text-[#5D1CF5]" />
               <span>{t('ticketsDesk.loadingQueue')}</span>
             </div>
-          ) : filteredTickets.length === 0 ? (
+          ) : sortedTickets.length === 0 ? (
             <div className="p-8 text-center text-xs text-slate-500">
               {t('ticketsDesk.emptyQueue')}
             </div>
           ) : (
-            filteredTickets.map((ticket) => {
+            sortedTickets.map((ticket) => {
               const isSelected = activeTicket?.id === ticket.id;
               return (
                 <button
                   key={ticket.id}
                   type="button"
                   onClick={() => handlePickTicket(ticket)}
-                  className={`w-full text-left p-3.5 transition-colors ${
+                  className={`w-full text-left transition-colors ${
+                    compactQueue ? 'px-3 py-2' : 'p-3.5'
+                  } ${
                     isSelected
                       ? 'bg-[#F3EEFF]/70 border-l-4 border-l-[#5D1CF5]'
                       : 'hover:bg-[#F8F7FC]'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className="text-xs font-bold text-[#5D1CF5]">{ticket.displayId}</span>
+                  <div
+                    className={`flex items-center justify-between gap-2 ${
+                      compactQueue ? 'mb-0.5' : 'mb-1'
+                    }`}
+                  >
+                    <span
+                      className={`font-bold text-[#5D1CF5] ${
+                        compactQueue ? 'text-[11px]' : 'text-xs'
+                      }`}
+                    >
+                      {ticket.displayId}
+                    </span>
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
                         STATUS_STYLES[ticket.status] || STATUS_STYLES.Open
@@ -289,7 +474,11 @@ export default function TicketsDeskPage({
                   <p className="text-xs font-semibold text-slate-900 line-clamp-1">
                     {ticket.subject}
                   </p>
-                  <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500">
+                  <div
+                    className={`flex items-center justify-between text-slate-500 ${
+                      compactQueue ? 'mt-0.5 text-[10px]' : 'mt-1 text-[11px]'
+                    }`}
+                  >
                     <span className="truncate">{ticket.customerName}</span>
                     <span
                       className={`px-1.5 py-0.5 rounded text-[10px] font-medium border ${
@@ -313,8 +502,13 @@ export default function TicketsDeskPage({
         }`}
       >
         {!activeTicket ? (
-          <div className="flex-1 flex items-center justify-center text-sm text-slate-400 p-6 text-center">
-            {t('ticketsDesk.selectPrompt')}
+          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
+            <div className="w-12 h-12 rounded-2xl bg-[#F3EEFF] text-[#5D1CF5] flex items-center justify-center mb-3">
+              <Mail className="w-5 h-5" />
+            </div>
+            <p className="text-sm font-semibold text-slate-800">
+              {t('ticketsDesk.selectPrompt')}
+            </p>
           </div>
         ) : (
           <>
@@ -364,13 +558,16 @@ export default function TicketsDeskPage({
               </div>
             )}
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+            <div
+              ref={messagesContainerRef}
+              className="flex-1 overflow-y-auto p-4 space-y-4"
+            >
               {isLoadingMessages ? (
                 <div className="py-12 flex items-center justify-center gap-2 text-xs text-slate-500">
                   <Loader2 className="w-4 h-4 animate-spin text-[#5D1CF5]" />
                   <span>{t('ticketsDesk.loadingMessages')}</span>
                 </div>
-              ) : activeTicket.messages.length === 0 ? (
+              ) : (activeTicket.messages || []).length === 0 ? (
                 <div className="py-12 text-center text-xs text-slate-400">
                   {t('ticketsDesk.emptyMessages')}
                 </div>
@@ -379,6 +576,7 @@ export default function TicketsDeskPage({
                   const isSupport = msg.sender === 'support';
                   const customerAvatar = buildAvatarUrl(activeTicket.customerName, '5D1CF5');
                   const supportAvatar = '/Eduvora.png';
+                  const msgIsHtml = isHtmlString(msg.text);
 
                   if (msg.isInternal) {
                     return (
@@ -411,15 +609,28 @@ export default function TicketsDeskPage({
                             isSupport ? 'object-contain p-0.5' : 'object-cover'
                           }`}
                         />
-                        <div
-                          className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm whitespace-pre-wrap break-words ${
-                            isSupport
-                              ? 'bg-[#5D1CF5] text-white rounded-br-sm'
-                              : 'bg-white border border-[#ECEAF6] text-slate-800 rounded-bl-sm'
-                          }`}
-                        >
-                          {msg.text}
-                        </div>
+                        {msgIsHtml ? (
+                          <div
+                            className={`px-4 py-3 rounded-2xl text-xs sm:text-sm overflow-x-auto break-words ${
+                              isSupport
+                                ? 'bg-white border border-purple-200 text-slate-800 rounded-br-sm shadow-2xs'
+                                : 'bg-white border border-[#ECEAF6] text-slate-800 rounded-bl-sm'
+                            }`}
+                            dangerouslySetInnerHTML={{
+                              __html: sanitizeSignatureHtml(msg.text),
+                            }}
+                          />
+                        ) : (
+                          <div
+                            className={`px-4 py-2.5 rounded-2xl text-xs sm:text-sm whitespace-pre-wrap break-words ${
+                              isSupport
+                                ? 'bg-[#5D1CF5] text-white rounded-br-sm'
+                                : 'bg-white border border-[#ECEAF6] text-slate-800 rounded-bl-sm'
+                            }`}
+                          >
+                            {msg.text}
+                          </div>
+                        )}
                       </div>
                       <span
                         className={`text-[11px] text-slate-400 mt-1 ${
@@ -461,66 +672,120 @@ export default function TicketsDeskPage({
                   </button>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setShowCanned((prev) => !prev)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-[#5D1CF5] bg-[#F3EEFF] hover:bg-purple-100"
-                >
-                  <Sparkles className="w-3.5 h-3.5" /> {t('ticketsDesk.cannedButton')}
-                </button>
+                <div className="flex items-center gap-2">
+                  {replyMode === 'public' && hasSignature && (
+                    <button
+                      type="button"
+                      onClick={() => setAttachSignature((prev) => !prev)}
+                      title={t('ticketsDesk.signaturePreviewTitle')}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
+                        attachSignature
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : 'bg-white text-slate-500 border-[#ECEAF6] hover:text-slate-700'
+                      }`}
+                    >
+                      <FileSignature className="w-3.5 h-3.5" />
+                      {t('ticketsDesk.attachSignature')}
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setShowCanned((prev) => !prev)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-[#5D1CF5] bg-[#F3EEFF] hover:bg-purple-100"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" /> {t('ticketsDesk.cannedButton')}
+                  </button>
+                </div>
               </div>
 
               {showCanned && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 p-2 rounded-xl bg-[#F8F7FC] border border-[#ECEAF6]">
-                  {cannedResponses.map((c) => (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 p-2 rounded-xl bg-[#F8F7FC] border border-[#ECEAF6] max-h-40 overflow-y-auto">
+                  {macroOptions.map((m) => (
                     <button
-                      key={c.label}
+                      key={m.id}
                       type="button"
                       onClick={() => {
-                        setReplyText(c.text);
+                        setReplyText(m.text);
                         setShowCanned(false);
                       }}
-                      className="text-left px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-[#5D1CF5] text-[11px] font-medium text-slate-700 truncate"
+                      className="text-left px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-[#5D1CF5] text-[11px] font-medium text-slate-700 flex items-center gap-1.5 min-w-0"
                     >
-                      {c.label}
+                      {m.shortcut && (
+                        <code className="px-1.5 py-0.5 rounded bg-[#F3EEFF] text-[#5D1CF5] text-[10px] font-bold shrink-0">
+                          {m.shortcut}
+                        </code>
+                      )}
+                      <span className="truncate">{m.label}</span>
                     </button>
                   ))}
                 </div>
               )}
 
-              <form onSubmit={handleSubmitReply} className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={replyText}
-                  onChange={(e) => setReplyText(e.target.value)}
-                  disabled={isSendingReply}
-                  placeholder={
-                    replyMode === 'internal'
-                      ? t('ticketsDesk.placeholderInternal')
-                      : t('ticketsDesk.placeholderPublic')
-                  }
-                  className={`flex-1 px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none ${
-                    replyMode === 'internal'
-                      ? 'border-amber-200 bg-amber-50/40 focus:border-amber-400'
-                      : 'border-[#ECEAF6] bg-[#F8F7FC] focus:bg-white focus:border-[#5D1CF5]'
-                  }`}
-                />
-                <button
-                  type="submit"
-                  disabled={isSendingReply || !replyText.trim()}
-                  className={`p-2.5 rounded-xl text-white transition-colors disabled:opacity-50 ${
-                    replyMode === 'internal'
-                      ? 'bg-amber-500 hover:bg-amber-600'
-                      : 'bg-[#5D1CF5] hover:bg-[#4B14CC]'
-                  }`}
-                  aria-label={t('ticketsDesk.sendAria')}
-                >
-                  {isSendingReply ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Send className="w-4 h-4" />
-                  )}
-                </button>
+              {!showCanned && slashMatches.length > 0 && (
+                <div className="p-2 rounded-xl bg-[#FCFBFF] border border-purple-200 space-y-1">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 px-1">
+                    {t('ticketsDesk.slashMacrosHint')}
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    {slashMatches.map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setReplyText(m.body)}
+                        className="text-left px-2.5 py-1.5 rounded-lg bg-white border border-purple-100 hover:border-[#5D1CF5] text-[11px] font-medium text-slate-700 flex items-center gap-1.5 min-w-0"
+                      >
+                        <code className="px-1.5 py-0.5 rounded bg-[#F3EEFF] text-[#5D1CF5] text-[10px] font-bold shrink-0">
+                          {m.shortcut}
+                        </code>
+                        <span className="truncate">{m.title}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <form onSubmit={handleSubmitReply} className="space-y-1.5">
+                <div className="flex items-end gap-2">
+                  <textarea
+                    rows={2}
+                    value={replyText}
+                    onChange={(e) => setReplyText(e.target.value)}
+                    onKeyDown={handleComposerKeyDown}
+                    disabled={!activeTicket || isSendingReply}
+                    placeholder={
+                      replyMode === 'internal'
+                        ? t('ticketsDesk.placeholderInternal')
+                        : t('ticketsDesk.placeholderPublic')
+                    }
+                    className={`flex-1 px-3.5 py-2 rounded-xl border text-xs sm:text-sm focus:outline-none resize-none disabled:opacity-50 ${
+                      replyMode === 'internal'
+                        ? 'border-amber-200 bg-amber-50/40 focus:border-amber-400'
+                        : 'border-[#ECEAF6] bg-[#F8F7FC] focus:bg-white focus:border-[#5D1CF5]'
+                    }`}
+                  />
+                  <button
+                    type="submit"
+                    disabled={!activeTicket || isSendingReply || !replyText.trim()}
+                    className={`p-2.5 rounded-xl text-white transition-colors disabled:opacity-50 shrink-0 ${
+                      replyMode === 'internal'
+                        ? 'bg-amber-500 hover:bg-amber-600'
+                        : 'bg-[#5D1CF5] hover:bg-[#4B14CC]'
+                    }`}
+                    aria-label={t('ticketsDesk.sendAria')}
+                  >
+                    {isSendingReply ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Send className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+                <p className="text-[10px] text-slate-400 px-1">
+                  {agentSettings.enterToSend
+                    ? t('ticketsDesk.enterToSendHint')
+                    : t('ticketsDesk.ctrlEnterToSendHint')}
+                </p>
               </form>
             </div>
           </>
@@ -528,12 +793,14 @@ export default function TicketsDeskPage({
       </div>
 
       {/* PANE 3: Ticket Properties (Desktop) */}
-      <div className="hidden lg:block border-l border-[#ECEAF6] bg-white p-4 overflow-y-auto">
-        <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide mb-3">
-          {t('ticketsDesk.propertiesTitle')}
-        </h3>
-        {renderPropertiesPanel()}
-      </div>
+      {activeTicket && (
+        <div className="hidden lg:block border-l border-[#ECEAF6] bg-white p-4 overflow-y-auto">
+          <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wide mb-3">
+            {t('ticketsDesk.propertiesTitle')}
+          </h3>
+          {renderPropertiesPanel()}
+        </div>
+      )}
 
       {/* Mobile Slide-Up Properties Sheet */}
       {mobileInfoOpen && (

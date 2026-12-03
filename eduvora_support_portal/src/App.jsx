@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import Sidebar from './components/layout/Sidebar';
 import Header from './components/layout/Header';
 import MobileBottomNav from './components/layout/MobileBottomNav';
@@ -13,6 +13,10 @@ import { useTickets } from './hooks/useTickets';
 import { useFaqs } from './hooks/useFaqs';
 import { useAgentSettings } from './hooks/useAgentSettings';
 import { getCachedAgentProfile } from './utils/sessionProfile';
+import { useI18n } from './i18n/I18nContext';
+import { useSupportNotifications } from './hooks/useSupportNotifications';
+import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
+import OooHandoverBanner from './components/OooHandoverBanner';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -24,11 +28,43 @@ export default function App() {
 
   const ticketsState = useTickets();
   const faqsState = useFaqs();
-  // const agentSettingsState = useAgentSettings();
 
   const sessionProfile = useMemo(() => getCachedAgentProfile(), []);
   const agentSettingsState = useAgentSettings(sessionProfile);
 
+  const handleSelectTicket = useCallback(
+    (ticket) => {
+      setActiveTab('tickets');
+      ticketsState.loadConversations(ticket.id, ticket);
+    },
+    [ticketsState]
+  );
+
+  const handleRefreshAll = useCallback(() => {
+    ticketsState.refreshTickets();
+    faqsState.refreshFaqs();
+    agentSettingsState.refreshSettings();
+  }, [ticketsState, faqsState, agentSettingsState]);
+
+  useKeyboardShortcuts({
+    enabled: true,
+    shortcuts: agentSettingsState.meta?.shortcuts,
+    onNewTicket: () => setShowNewTicketModal(true),
+    onRefresh: handleRefreshAll,
+    onNavigate: (tab) => setActiveTab(tab),
+    onEscape: () => {
+      setShowNewTicketModal(false);
+      setMobileDrawerOpen(false);
+    },
+  });
+
+  useSupportNotifications({
+    tickets: ticketsState.tickets,
+    isLoading: ticketsState.isLoading,
+    settings: agentSettingsState.settings,
+    onSelectTicket: handleSelectTicket,
+    onNavigateTickets: () => setActiveTab('tickets'),
+  });
 
   const isKbPage = activeTab === 'kb';
 
@@ -46,16 +82,41 @@ export default function App() {
     (tk) => tk.status === 'Open' || tk.status === 'In Progress' || tk.status === 'Escalated'
   ).length;
 
-  const handleSelectTicket = (ticket) => {
-    setActiveTab('tickets');
-    ticketsState.loadConversations(ticket.id, ticket);
-  };
+  const { setLocale } = useI18n();
+  const hasAppliedDefaultTab = useRef(false);
 
-  const handleRefreshAll = () => {
-    ticketsState.refreshTickets();
-    faqsState.refreshFaqs();
-    agentSettingsState.refreshSettings();
-  };
+  // Apply Default Start Page once after settings finish loading
+  useEffect(() => {
+    if (agentSettingsState.isLoading || hasAppliedDefaultTab.current) return;
+    hasAppliedDefaultTab.current = true;
+
+    const preferredTab = agentSettingsState.settings?.defaultTab;
+    const allowedTabs = ['dashboard', 'tickets', 'kb', 'customers'];
+    if (allowedTabs.includes(preferredTab)) {
+      setActiveTab(preferredTab);
+    }
+  }, [agentSettingsState.isLoading, agentSettingsState.settings?.defaultTab]);
+
+  // Sync Portal Language
+  useEffect(() => {
+    const lang = agentSettingsState.settings?.language;
+    if (lang) setLocale(lang);
+  }, [agentSettingsState.settings?.language, setLocale]);
+
+  // Auto-Refresh Queue Interval (tickets only — don't refresh settings in background)
+  useEffect(() => {
+    const sec = Number(agentSettingsState.settings?.autoRefreshSec || 0);
+    if (!sec || sec <= 0) return;
+
+    const timer = setInterval(() => {
+      if (document.hidden) return; // Skip polling while browser tab is inactive
+      ticketsState.refreshTickets?.();
+    }, sec * 1000);
+
+    return () => clearInterval(timer);
+  }, [agentSettingsState.settings?.autoRefreshSec, ticketsState.refreshTickets]);
+
+  const currentSettings = agentSettingsState.settings || {};
 
   return (
     <div className="min-h-screen flex bg-[#F8F7FC] text-slate-900">
@@ -83,13 +144,30 @@ export default function App() {
             agentSettingsState.isLoading
           }
           isKbPage={isKbPage}
-          onNewTicket={() => setShowNewTicketModal(true)}
           onNewFaq={() => setAddFaqTrigger((n) => n + 1)}
           agentSettings={agentSettingsState.settings}
           settingsMeta={agentSettingsState.meta}
         />
 
         <main className="flex-1 p-4 lg:p-6 pb-24 lg:pb-8 max-w-[1440px] w-full mx-auto">
+          {activeTab !== 'settings' && (
+            <OooHandoverBanner
+              enabled={Boolean(currentSettings.oooEnabled)}
+              message={currentSettings.oooMessage}
+              displayName={currentSettings.displayName}
+              onOpenSettings={() => setActiveTab('settings')}
+              onDisableOoo={
+                agentSettingsState.saveSettings
+                  ? () =>
+                      agentSettingsState.saveSettings({
+                        ...currentSettings,
+                        oooEnabled: false,
+                      })
+                  : undefined
+              }
+            />
+          )}
+
           {activeTab === 'dashboard' && (
             <>
               <DashboardPage
@@ -121,6 +199,9 @@ export default function App() {
               onOpenNewTicket={() => setShowNewTicketModal(true)}
               customerFilter={customerFilter}
               onClearCustomerFilter={() => setCustomerFilter('')}
+              ticketSort={agentSettingsState.settings?.ticketSort}
+              compactQueue={agentSettingsState.settings?.compactQueue}
+              agentSettings={agentSettingsState.settings}
             />
           )}
 

@@ -11,8 +11,51 @@ const __dirname = path.dirname(__filename);
 
 const router = express.Router();
 
-// 1. GET /api/support/tickets?email=user@example.com
-// Fetches all tickets raised by a specific user email
+const FAQS_FILE_PATH = path.join(__dirname, '../App_Data/faqs.json');
+const SETTINGS_META_PATH = path.join(__dirname, '../App_Data/Settings.json');
+
+let cachedZohoFromAddress = null;
+
+async function getValidZohoFromAddress(departmentId) {
+  const envEmail = String(process.env.ZOHO_SUPPORT_EMAIL || '').trim().toLowerCase();
+
+  try {
+    const dept = departmentId || process.env.ZOHO_DEPARTMENT_ID || 'allDepartment';
+    const res = await zohoRequest(
+      `/mailReplyAddress?departmentId=${encodeURIComponent(dept)}&isActive=true`
+    );
+    const list = res?.data || [];
+
+    const getAddr = (item) =>
+      String(item?.address || item?.replyAddress || '').trim();
+
+    // 1. Prefer ZOHO_SUPPORT_EMAIL if it matches an active Zoho From address
+    const exactMatch = list.find((a) => getAddr(a).toLowerCase() === envEmail);
+    if (exactMatch) {
+      const addr = getAddr(exactMatch);
+      cachedZohoFromAddress = addr;
+      return addr;
+    }
+
+    // 2. Otherwise use Zoho's default active From address for the department
+    const fallback = list.find((a) => a.isDefault) || list[0];
+    if (fallback) {
+      const addr = getAddr(fallback);
+      cachedZohoFromAddress = addr;
+      return addr;
+    }
+  } catch (err) {
+    logger.error(`Failed to fetch Zoho mailReplyAddress: ${err?.message || err}`);
+  }
+
+  return cachedZohoFromAddress || String(process.env.ZOHO_SUPPORT_EMAIL || '').trim();
+}
+
+// ============================================================================
+// TICKETS
+// ============================================================================
+
+// 1. GET /support/tickets?email=user@example.com
 router.get('/tickets', async (req, res) => {
   try {
     const email = req.user?.email || req.query.email || process.env.ZOHO_FALLBACK_EMAIL;
@@ -26,88 +69,40 @@ router.get('/tickets', async (req, res) => {
 
     res.json({ tickets: data?.data || [] });
   } catch (err) {
-    logger.error('Zoho get tickets error:', err.message);
+    logger.error(`Zoho get tickets error: ${err?.message || err}`);
     res.status(500).json({ error: err.message });
   }
 });
 
-// 2. POST /api/support/tickets
-// Creates a new ticket in Zoho Desk (reuses existing contact if found)
-// router.post('/tickets', async (req, res) => {
-//   try {
-//     const { subject, description, category, priority } = req.body;
-//     const email = req.user?.email || req.body.email || process.env.ZOHO_FALLBACK_EMAIL;
-//     const name = req.user?.fullName || req.body.name || email?.split('@')[0];
-
-//     if (!subject || !description || !email) {
-//       return res
-//         .status(400)
-//         .json({ error: 'Subject, description, and email are required.' });
-//     }
-
-//     // Look up existing Zoho contact by email to avoid duplicate contacts
-//     const existingContact = await zohoRequest(
-//       `/contacts/search?email=${encodeURIComponent(email)}&limit=1`
-//     );
-//     const contactId = existingContact?.data?.[0]?.id;
-
-//     const payload = {
-//       departmentId: process.env.ZOHO_DEPARTMENT_ID,
-//       subject,
-//       description,
-//       category: category || 'General',
-//       priority: priority || 'Medium', // 'Low' | 'Medium' | 'High'
-//       channel: 'Web',
-//       ...(contactId
-//         ? { contactId }
-//         : { contact: { email, lastName: name } }),
-//     };
-
-//     const ticket = await zohoRequest('/tickets', {
-//       method: 'POST',
-//       body: JSON.stringify(payload),
-//     });
-
-//     res.status(201).json(ticket);
-//   } catch (err) {
-//     console.error('Zoho create ticket error:', err.message);
-//     res.status(500).json({ error: err.message });
-//   }
-// });
-
+// 2. POST /support/tickets
 router.post('/tickets', async (req, res) => {
   try {
     const { subject, description, category, priority } = req.body;
-    const email = (
-      req.user?.email ||
-      req.body?.email ||
-      process.env.SUPPORT_FALLBACK_EMAIL
+    const email = String(
+      req.user?.email || req.body?.email || process.env.SUPPORT_FALLBACK_EMAIL || ''
     ).trim();
-    const name = (
-      req.user?.name ||
-      req.body?.name ||
-      process.env.SUPPORT_FALLBACK_NAME
+    const name = String(
+      req.user?.name || req.body?.name || process.env.SUPPORT_FALLBACK_NAME || ''
     ).trim();
 
     if (!subject?.trim() || !description?.trim()) {
       return res.status(400).json({ error: 'Subject and description are required.' });
     }
 
-    // 1. Find existing contact by email
     const contactSearch = await zohoRequest(
       `/contacts/search?email=${encodeURIComponent(email)}`
     );
     const contactId = contactSearch?.data?.[0]?.id;
 
     const safeCategory = (category || 'General').replace(/\s*&\s*/g, ' and ').trim();
-    // 2. Create ticket with email explicitly at the top level
+
     const payload = {
       departmentId: process.env.ZOHO_DEPARTMENT_ID,
       subject: subject.trim(),
       description: description.trim(),
       email,
       category: safeCategory,
-      priority: priority,
+      priority,
       channel: 'Web',
       ...(contactId
         ? { contactId: String(contactId) }
@@ -119,7 +114,6 @@ router.post('/tickets', async (req, res) => {
       body: JSON.stringify(payload),
     });
 
-    // 3. Fallback: if Zoho left email null on creation, PATCH it immediately
     if (created?.id && !created.email) {
       const patched = await zohoRequest(`/tickets/${created.id}`, {
         method: 'PATCH',
@@ -127,29 +121,94 @@ router.post('/tickets', async (req, res) => {
       });
       created.email = patched?.email || email;
     }
+
     res.status(201).json(created);
   } catch (err) {
-    logger.error('Create ticket error:', err.message);
+    logger.error(`Create ticket error: ${err?.message || err}`);
     res.status(500).json({ error: err.message });
   }
 });
 
-// 3. GET /api/support/tickets/:ticketId/conversations
-// Fetches all threads and public comments for a ticket
+// 3. PATCH /support/tickets/:ticketId (Update status, priority, category, assignee)
+router.patch('/tickets/:ticketId', async (req, res) => {
+  try {
+    const { ticketId } = req.params;
+    const { status, priority, category, assigneeId } = req.body || {};
+
+    const payload = {};
+    if (status) payload.status = String(status).trim();
+    if (priority) payload.priority = String(priority).trim();
+    if (category) {
+      payload.category = String(category).replace(/\s*&\s*/g, ' and ').trim();
+    }
+
+    // Zoho Desk requires a numeric int64 assigneeId (skip EduVora UUIDs unless mapped)
+    if (assigneeId) {
+      const candidate = /^\d+$/.test(String(assigneeId).trim())
+        ? String(assigneeId).trim()
+        : String(process.env.ZOHO_DEFAULT_AGENT_ID || '').trim();
+      if (/^\d+$/.test(candidate)) {
+        payload.assigneeId = candidate;
+      }
+    }
+
+    if (Object.keys(payload).length === 0) {
+      return res.json({ skipped: true });
+    }
+
+    const updated = await zohoRequest(`/tickets/${ticketId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+
+    res.json(updated);
+  } catch (err) {
+    logger.error(`Zoho update ticket error: ${err?.message || err}`);
+    res.status(500).json({ error: err?.message || 'Failed to update ticket.' });
+  }
+});
+
+// 4. GET /support/tickets/:ticketId/conversations
 router.get('/tickets/:ticketId/conversations', async (req, res) => {
   try {
+    const { ticketId } = req.params;
     const data = await zohoRequest(
-      `/tickets/${req.params.ticketId}/conversations?limit=100`
+      `/tickets/${ticketId}/conversations?limit=100`
     );
-    res.json({ messages: data?.data || [] });
+    const items = data?.data || [];
+
+    // Hydrate full HTML content for email threads (conversations list only returns truncated summary)
+    const hydrated = await Promise.all(
+      items.map(async (item) => {
+        if (String(item?.type || '').toLowerCase() !== 'thread' || !item.id) {
+          return item;
+        }
+        try {
+          const thread = await zohoRequest(
+            `/tickets/${ticketId}/threads/${item.id}`
+          );
+          return {
+            ...item,
+            content: thread?.content || item.content || item.summary || '',
+            contentType: thread?.contentType || item.contentType || 'plainText',
+          };
+        } catch (threadErr) {
+          logger.error(
+            `Failed to hydrate thread ${item.id}: ${threadErr?.message || threadErr}`
+          );
+          return item;
+        }
+      })
+    );
+
+    res.json({ messages: hydrated });
   } catch (err) {
-    logger.error('Zoho get conversations error:', err.message);
+    logger.error(`Zoho get conversations error: ${err?.message || err}`);
     res.status(500).json({ error: err.message });
   }
 });
 
-// 4. POST /support/tickets/:ticketId/reply
-// Posts a reply as the customer using Zoho's sendReply + impersonatedUserId header
+// 5. POST /support/tickets/:ticketId/reply (Customer reply)
 router.post('/tickets/:ticketId/reply', async (req, res) => {
   try {
     const { content } = req.body;
@@ -157,13 +216,6 @@ router.post('/tickets/:ticketId/reply', async (req, res) => {
       return res.status(400).json({ error: 'Reply content is required.' });
     }
 
-    if (!process.env.ZOHO_SUPPORT_EMAIL) {
-      return res
-        .status(500)
-        .json({ error: 'ZOHO_SUPPORT_EMAIL is not configured in backend .env.' });
-    }
-
-    // 1. Fetch the ticket with its contact so contactId and email always match
     const ticket = await zohoRequest(
       `/tickets/${req.params.ticketId}?include=contacts`
     );
@@ -176,7 +228,13 @@ router.post('/tickets/:ticketId/reply', async (req, res) => {
         .json({ error: 'Could not resolve the ticket contactId or email.' });
     }
 
-    // 2. Call Zoho Desk sendReply impersonating the customer contact
+    const supportEmail = await getValidZohoFromAddress(ticket?.departmentId);
+    if (!supportEmail) {
+      return res
+        .status(500)
+        .json({ error: 'No active From address is configured in Zoho Desk.' });
+    }
+
     const reply = await zohoRequest(
       `/tickets/${req.params.ticketId}/sendReply`,
       {
@@ -187,7 +245,7 @@ router.post('/tickets/:ticketId/reply', async (req, res) => {
         body: JSON.stringify({
           channel: 'EMAIL',
           fromEmailAddress: customerEmail,
-          to: process.env.ZOHO_SUPPORT_EMAIL.trim(),
+          to: supportEmail,
           content: content.trim(),
           contentType: 'plainText',
         }),
@@ -196,17 +254,113 @@ router.post('/tickets/:ticketId/reply', async (req, res) => {
 
     res.status(201).json(reply);
   } catch (err) {
-    logger.error('Zoho customer reply error:', err.message);
+    logger.error(`Zoho customer reply error: ${err?.message || err}`);
     res.status(500).json({ error: err.message });
   }
 });
 
+// 6. POST /support/tickets/:ticketId/agent-reply (Agent public reply or internal note)
+router.post('/tickets/:ticketId/agent-reply', async (req, res) => {
+  try {
+    const { ticketId } = req.params;
+    const {
+      content,
+      isInternal = false,
+      to,
+      toEmail,
+      customerEmail,
+    } = req.body || {};
+
+    const trimmedContent = String(content || '').trim();
+    if (!trimmedContent) {
+      return res.status(400).json({ error: 'Reply content is required.' });
+    }
+
+    // Internal Note -> Zoho Desk private comment
+    if (isInternal) {
+      const comment = await zohoRequest(`/tickets/${ticketId}/comments`, {
+        method: 'POST',
+        body: JSON.stringify({
+          content: trimmedContent,
+          contentType: 'plainText',
+          isPublic: false,
+        }),
+      });
+      return res.status(201).json(comment);
+    }
+
+    // Public Reply -> resolve ticket department, valid From address, and customer email
+    const ticket = await zohoRequest(`/tickets/${ticketId}?include=contacts`);
+    const recipientEmail = String(
+      to || toEmail || customerEmail || ticket?.contact?.email || ticket?.email || ''
+    ).trim();
+
+    if (!recipientEmail) {
+      return res
+        .status(400)
+        .json({ error: 'Could not resolve recipient email for this ticket.' });
+    }
+
+    const fromEmailAddress = await getValidZohoFromAddress(ticket?.departmentId);
+    if (!fromEmailAddress) {
+      return res
+        .status(500)
+        .json({ error: 'No active From address is configured in Zoho Desk.' });
+    }
+
+    if (fromEmailAddress.toLowerCase() === recipientEmail.toLowerCase()) {
+      return res.status(400).json({
+        error: 'Recipient email cannot be the same as the support From address.',
+      });
+    }
+
+    const isHtml = /<[a-z][\s\S]*>/i.test(trimmedContent);
+
+    const reply = await zohoRequest(`/tickets/${ticketId}/sendReply`, {
+      method: 'POST',
+      body: JSON.stringify({
+        channel: 'EMAIL',
+        fromEmailAddress,
+        to: recipientEmail,
+        content: trimmedContent,
+        contentType: isHtml ? 'html' : 'plainText',
+      }),
+    });
+
+    res.status(201).json(reply);
+  } catch (err) {
+    logger.error(`Zoho agent reply error: ${err?.message || err}`);
+    res.status(500).json({ error: err?.message || 'Failed to send agent reply.' });
+  }
+});
+
+// ============================================================================
+// FAQS & CATEGORIES
+// ============================================================================
+
+async function readFaqsConfig() {
+  const raw = await fs.readFile(FAQS_FILE_PATH, 'utf-8');
+  return JSON.parse(raw);
+}
+
+async function writeFaqsConfig(data) {
+  await fs.writeFile(FAQS_FILE_PATH, JSON.stringify(data, null, 2), 'utf-8');
+}
+
+function normalizeCategories(categories = []) {
+  return categories.map((c) =>
+    typeof c === 'string'
+      ? { name: c, isActive: 1 }
+      : { name: c.name, isActive: c.isActive === 0 || c.isActive === false ? 0 : 1 }
+  );
+}
+
 // GET /support/faqs
-router.get('/faqs', async (req, res) => {
+router.get('/faqs', async (_req, res) => {
   try {
     const faqPath = process.env.FAQ_CONFIG_PATH
       ? path.resolve(process.env.FAQ_CONFIG_PATH)
-      : path.join(__dirname, '../App_Data/faqs.json');
+      : FAQS_FILE_PATH;
 
     const raw = await fs.readFile(faqPath, 'utf-8');
     const parsed = JSON.parse(raw);
@@ -217,14 +371,12 @@ router.get('/faqs', async (req, res) => {
       quickTopics: parsed.quickTopics || [],
     });
   } catch (err) {
-    logger.error('Failed to load FAQs config:', err.message);
+    logger.error(`Failed to load FAQs config: ${err?.message || err}`);
     res.status(500).json({ error: 'Unable to load FAQs.' });
   }
 });
 
-const FAQS_FILE_PATH = path.join(__dirname, '../App_Data/faqs.json');
-
-// Soft-delete an FAQ by setting isActive = 0 (leaves everything else untouched)
+// DELETE /support/faqs/:id (Soft-delete)
 router.delete('/faqs/:id', async (req, res) => {
   try {
     const faqId = Number(req.params.id);
@@ -232,9 +384,7 @@ router.delete('/faqs/:id', async (req, res) => {
       return res.status(400).json({ error: 'Invalid FAQ id.' });
     }
 
-    const raw = await fs.readFile(FAQS_FILE_PATH, 'utf-8');
-    const data = JSON.parse(raw);
-
+    const data = await readFaqsConfig();
     if (!Array.isArray(data.faqs)) {
       return res.status(500).json({ error: 'Invalid faqs.json structure.' });
     }
@@ -244,25 +394,17 @@ router.delete('/faqs/:id', async (req, res) => {
       return res.status(404).json({ error: 'FAQ not found.' });
     }
 
-    data.faqs[targetIndex] = {
-      ...data.faqs[targetIndex],
-      isActive: 0,
-    };
+    data.faqs[targetIndex] = { ...data.faqs[targetIndex], isActive: 0 };
+    await writeFaqsConfig(data);
 
-    await fs.writeFile(FAQS_FILE_PATH, JSON.stringify(data, null, 2), 'utf-8');
-
-    res.json({
-      success: true,
-      id: faqId,
-      isActive: 0,
-    });
+    res.json({ success: true, id: faqId, isActive: 0 });
   } catch (err) {
-    logger.error('Soft-delete FAQ error:', err.message);
+    logger.error(`Soft-delete FAQ error: ${err?.message || err}`);
     res.status(500).json({ error: 'Failed to delete FAQ.' });
   }
 });
 
-// Save updated categories, quickTopics, and faqs to config/faqs.json
+// PUT /support/faqs
 router.put('/faqs', async (req, res) => {
   try {
     const { categories, quickTopics, faqs } = req.body;
@@ -273,87 +415,17 @@ router.put('/faqs', async (req, res) => {
       });
     }
 
-    const updatedData = {
-      categories,
-      faqs,
-      quickTopics,
-    };
+    const updatedData = { categories, faqs, quickTopics };
+    await writeFaqsConfig(updatedData);
 
-    await fs.writeFile(
-      FAQS_FILE_PATH,
-      JSON.stringify(updatedData, null, 2),
-      'utf-8'
-    );
-
-    res.json({
-      success: true,
-      ...updatedData,
-    });
+    res.json({ success: true, ...updatedData });
   } catch (err) {
-    logger.error('Update FAQs error:', err.message);
+    logger.error(`Update FAQs error: ${err?.message || err}`);
     res.status(500).json({ error: 'Failed to save FAQs.' });
   }
 });
 
-// Helper to read/write faqs.json
-async function readFaqsConfig() {
-  const raw = await fs.readFile(FAQS_FILE_PATH, 'utf-8');
-  return JSON.parse(raw);
-}
-
-async function writeFaqsConfig(data) {
-  await fs.writeFile(
-    FAQS_FILE_PATH,
-    JSON.stringify(data, null, 2),
-    'utf-8'
-  );
-}
-
-// 1. SAVE (Add) a new category — POST /support/categories
-// router.post('/categories', async (req, res) => {
-//   try {
-//     const name = String(req.body?.name || '').trim();
-//     if (!name) {
-//       return res.status(400).json({ error: 'Category name is required.' });
-//     }
-//     if (name.toLowerCase() === 'all') {
-//       return res.status(400).json({ error: '"All" is a reserved category.' });
-//     }
-
-//     const data = await readFaqsConfig();
-//     if (!Array.isArray(data.categories)) data.categories = ['All'];
-
-//     const exists = data.categories.some(
-//       (c) => c.toLowerCase() === name.toLowerCase()
-//     );
-//     if (exists) {
-//       return res.status(409).json({ error: 'Category already exists.' });
-//     }
-
-//     data.categories.push(name);
-//     await writeFaqsConfig(data);
-
-//     res.status(201).json({
-//       success: true,
-//       category: name,
-//       categories: data.categories,
-//     });
-//   } catch (err) {
-//     logger.error('Add category error:', err.message);
-//     res.status(500).json({ error: 'Failed to add category.' });
-//   }
-// });
-
-// Normalizes string or object entries so legacy data never breaks
-function normalizeCategories(categories = []) {
-  return categories.map((c) =>
-    typeof c === 'string'
-      ? { name: c, isActive: 1 }
-      : { name: c.name, isActive: c.isActive === 0 || c.isActive === false ? 0 : 1 }
-  );
-}
-
-// 1. SAVE (Add or Reactivate) a category — POST /support/categories
+// POST /support/categories (Add or reactivate)
 router.post('/categories', async (req, res) => {
   try {
     const name = String(req.body?.name || '').trim();
@@ -375,7 +447,6 @@ router.post('/categories', async (req, res) => {
       if (data.categories[existingIdx].isActive === 1) {
         return res.status(409).json({ error: 'Category already exists.' });
       }
-      // Reactivate soft-deleted category
       data.categories[existingIdx] = { name, isActive: 1 };
     } else {
       data.categories.push({ name, isActive: 1 });
@@ -389,12 +460,12 @@ router.post('/categories', async (req, res) => {
       categories: data.categories,
     });
   } catch (err) {
-    logger.error('Add category error:', err.message);
+    logger.error(`Add category error: ${err?.message || err}`);
     res.status(500).json({ error: 'Failed to add category.' });
   }
 });
 
-// 2. EDIT (Rename) a category — PUT /support/categories
+// PUT /support/categories (Rename + cascade)
 router.put('/categories', async (req, res) => {
   try {
     const oldName = String(req.body?.oldName || '').trim();
@@ -426,7 +497,6 @@ router.put('/categories', async (req, res) => {
 
     data.categories[idx] = { ...data.categories[idx], name: newName };
 
-    // Cascade rename to linked FAQs and Quick Topics
     if (Array.isArray(data.faqs)) {
       data.faqs = data.faqs.map((f) =>
         f.category === oldName ? { ...f, category: newName } : f
@@ -447,12 +517,12 @@ router.put('/categories', async (req, res) => {
       quickTopics: data.quickTopics,
     });
   } catch (err) {
-    logger.error('Edit category error:', err.message);
+    logger.error(`Edit category error: ${err?.message || err}`);
     res.status(500).json({ error: 'Failed to update category.' });
   }
 });
 
-// 3. SOFT-DELETE a category (isActive = 0) — DELETE /support/categories/:name
+// DELETE /support/categories/:name (Soft-delete)
 router.delete('/categories/:name', async (req, res) => {
   try {
     const name = decodeURIComponent(req.params.name || '').trim();
@@ -481,107 +551,14 @@ router.delete('/categories/:name', async (req, res) => {
       categories: data.categories,
     });
   } catch (err) {
-    logger.error('Delete category error:', err.message);
+    logger.error(`Delete category error: ${err?.message || err}`);
     res.status(500).json({ error: 'Failed to delete category.' });
   }
 });
 
-// 2. EDIT (Rename) a category — PUT /support/categories
-// Cascades the new name to matching faqs and quickTopics so nothing breaks
-router.put('/categories', async (req, res) => {
-  try {
-    const oldName = String(req.body?.oldName || '').trim();
-    const newName = String(req.body?.newName || '').trim();
-
-    if (!oldName || !newName) {
-      return res
-        .status(400)
-        .json({ error: 'Both oldName and newName are required.' });
-    }
-    if (oldName.toLowerCase() === 'all' || newName.toLowerCase() === 'all') {
-      return res.status(400).json({ error: '"All" cannot be renamed.' });
-    }
-
-    const data = await readFaqsConfig();
-    if (!Array.isArray(data.categories)) {
-      return res.status(500).json({ error: 'Invalid faqs.json structure.' });
-    }
-
-    const idx = data.categories.findIndex((c) => c === oldName);
-    if (idx === -1) {
-      return res.status(404).json({ error: 'Category not found.' });
-    }
-
-    const duplicate = data.categories.some(
-      (c, i) => i !== idx && c.toLowerCase() === newName.toLowerCase()
-    );
-    if (duplicate) {
-      return res.status(409).json({ error: 'A category with that name already exists.' });
-    }
-
-    // Update category list
-    data.categories[idx] = newName;
-
-    // Cascade rename to linked FAQs and Quick Topics
-    if (Array.isArray(data.faqs)) {
-      data.faqs = data.faqs.map((f) =>
-        f.category === oldName ? { ...f, category: newName } : f
-      );
-    }
-    if (Array.isArray(data.quickTopics)) {
-      data.quickTopics = data.quickTopics.map((t) =>
-        t.category === oldName ? { ...t, category: newName } : t
-      );
-    }
-
-    await writeFaqsConfig(data);
-
-    res.json({
-      success: true,
-      categories: data.categories,
-      faqs: data.faqs,
-      quickTopics: data.quickTopics,
-    });
-  } catch (err) {
-    logger.error('Edit category error:', err.message);
-    res.status(500).json({ error: 'Failed to update category.' });
-  }
-});
-
-// 3. DELETE a category — DELETE /support/categories/:name
-router.delete('/categories/:name', async (req, res) => {
-  try {
-    const name = decodeURIComponent(req.params.name || '').trim();
-    if (!name) {
-      return res.status(400).json({ error: 'Category name is required.' });
-    }
-    if (name.toLowerCase() === 'all') {
-      return res.status(400).json({ error: '"All" cannot be deleted.' });
-    }
-
-    const data = await readFaqsConfig();
-    if (!Array.isArray(data.categories)) {
-      return res.status(500).json({ error: 'Invalid faqs.json structure.' });
-    }
-
-    const exists = data.categories.includes(name);
-    if (!exists) {
-      return res.status(404).json({ error: 'Category not found.' });
-    }
-
-    data.categories = data.categories.filter((c) => c !== name);
-    await writeFaqsConfig(data);
-
-    res.json({
-      success: true,
-      deleted: name,
-      categories: data.categories,
-    });
-  } catch (err) {
-    logger.error('Delete category error:', err.message);
-    res.status(500).json({ error: 'Failed to delete category.' });
-  }
-});
+// ============================================================================
+// AGENT SETTINGS & METADATA
+// ============================================================================
 
 function mapSettingsRow(row) {
   if (!row) return null;
@@ -621,54 +598,6 @@ function mapSettingsRow(row) {
     updatedAt: row.UpdatedAt,
   };
 }
-
-// GET /support/settings
-// router.get('/settings', async (req, res) => {
-//   try {
-//     const agentId = String(
-//       req.user?.agentId ||
-//         req.user?.id ||
-//         req.query.agentId ||
-//         process.env.DEFAULT_SUPPORT_AGENT_ID ||
-//         ''
-//     ).trim();
-
-//     if (!agentId) {
-//       return res.status(400).json({ error: 'agentId is required.' });
-//     }
-
-//     const pool = await pool();
-//     const result = await pool
-//       .request()
-//       .input('AgentId', sql.NVarChar(50), agentId)
-//       .execute('EV_GetSupportAgentSettings');
-
-//     const row = result.recordset?.[0];
-
-//     // If agent has no saved row yet, return their auth profile so frontend merges with .env defaults
-//     if (!row) {
-//       return res.json({
-//         isCustomized: false,
-//         settings: {
-//           agentId,
-//           displayName: req.user?.fullName || req.user?.name || '',
-//           roleTitle: req.user?.role || '',
-//           email: req.user?.email || '',
-//         },
-//       });
-//     }
-
-//     res.json({
-//       isCustomized: true,
-//       settings: mapSettingsRow(row),
-//     });
-//   } catch (err) {
-//     logger.error('Get agent settings error:', err.message);
-//     res.status(500).json({ error: 'Failed to load agent settings.' });
-//   }
-// });
-
-const SETTINGS_META_PATH = path.join(__dirname, '../App_Data/Settings.json');
 
 async function loadSettingsMeta() {
   try {
@@ -774,7 +703,7 @@ router.put('/settings', async (req, res) => {
       .input('Availability', sql.NVarChar(20), body.availability || 'online')
       .input('OooEnabled', sql.Bit, body.oooEnabled ? 1 : 0)
       .input('OooMessage', sql.NVarChar(500), body.oooMessage ?? null)
-      .input('Signature', sql.NVarChar(1000), body.signature ?? null)
+      .input('Signature', sql.NVarChar(sql.MAX), body.signature ?? null)
       .input('EnterToSend', sql.Bit, body.enterToSend ? 1 : 0)
       .input('AutoAssignOnReply', sql.Bit, body.autoAssignOnReply ? 1 : 0)
       .input('IncludeSignatureByDefault', sql.Bit, body.includeSignatureByDefault ? 1 : 0)
@@ -805,14 +734,42 @@ router.put('/settings', async (req, res) => {
   }
 });
 
-// Standalone endpoint (optional, useful if other pages need it)
-router.get('/settings/meta', async (_req, res) => {
+const SHORTCUTS_FILE_PATH = path.join(__dirname, '../App_Data/Shortcuts.json');
+
+function isActiveFlag(val) {
+  return val === 1 || val === true || String(val).toLowerCase() === 'true';
+}
+
+async function loadActiveShortcutsFromJson() {
   try {
-    const meta = await loadSettingsMeta();
-    res.json(meta);
+    const raw = await fs.readFile(SHORTCUTS_FILE_PATH, 'utf-8');
+    const parsed = JSON.parse(raw);
+    const list = Array.isArray(parsed) ? parsed : parsed?.shortcuts || [];
+
+    return list
+      .filter((item) => item && isActiveFlag(item.isActive))
+      .sort((a, b) => (Number(a.sortOrder) || 999) - (Number(b.sortOrder) || 999))
+      .map((item, idx) => ({
+        id: item.id || `sc_${idx}`,
+        desc: item.desc || '',
+        keys: Array.isArray(item.keys) ? item.keys : [],
+        action: item.action || '',
+        isActive: 1,
+      }));
   } catch (err) {
-    logger.error('Load settings meta error:', err.message);
-    res.status(500).json({ error: 'Failed to load settings metadata.' });
+    logger.error(`Load shortcuts JSON error: ${err?.message || err}`);
+    return [];
+  }
+}
+
+// GET /support/shortcuts
+router.get('/shortcuts', async (_req, res) => {
+  try {
+    const shortcuts = await loadActiveShortcutsFromJson();
+    res.json({ shortcuts });
+  } catch (err) {
+    logger.error(`GET /shortcuts error: ${err?.message || err}`);
+    res.status(500).json({ error: 'Failed to load shortcuts.' });
   }
 });
 

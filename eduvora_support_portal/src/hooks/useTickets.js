@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   getTickets,
   createTicket,
@@ -19,30 +19,19 @@ export function useTickets() {
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
 
-  const refreshTickets = useCallback(async () => {
-    setIsLoading(true);
-    setError('');
-    try {
-      const list = await getTickets();
-      setTickets(list);
-      setSelectedTicketId((prev) => prev || list[0]?.id || null);
-    } catch (err) {
-      setError(err.message || t('errors.loadTickets'));
-    } finally {
-      setIsLoading(false);
-    }
-  }, [t]);
-
+  const selectedTicketIdRef = useRef(null);
   useEffect(() => {
-    refreshTickets();
-  }, [refreshTickets]);
+    selectedTicketIdRef.current = selectedTicketId;
+  }, [selectedTicketId]);
 
   const loadConversations = useCallback(
-    async (ticketId, fallbackTicket = null) => {
+    async (ticketId, fallbackTicket = null, { silent = false } = {}) => {
       if (!ticketId) return;
-      setSelectedTicketId(ticketId);
-      setIsLoadingMessages(true);
-      setActionError('');
+      if (!silent) {
+        setSelectedTicketId(ticketId);
+        setIsLoadingMessages(true);
+        setActionError('');
+      }
       try {
         const messages = await getTicketConversations(ticketId);
         setTickets((prev) =>
@@ -66,13 +55,61 @@ export function useTickets() {
           })
         );
       } catch (err) {
-        setActionError(err.message || t('errors.loadConversations'));
+        if (!silent) {
+          setActionError(err.message || t('errors.loadConversations'));
+        }
       } finally {
-        setIsLoadingMessages(false);
+        if (!silent) {
+          setIsLoadingMessages(false);
+        }
       }
     },
     [t]
   );
+
+  const refreshTickets = useCallback(async () => {
+    setIsLoading(true);
+    setError('');
+    try {
+      const list = await getTickets();
+
+      setTickets((prevTickets) => {
+        const prevById = new Map(prevTickets.map((tk) => [tk.id, tk]));
+        return list.map((tk) => {
+          const existing = prevById.get(tk.id);
+          return {
+            ...tk,
+            messages:
+              Array.isArray(tk.messages) && tk.messages.length > 0
+                ? tk.messages
+                : existing?.messages || [],
+            messagesLoaded: Boolean(existing?.messagesLoaded || tk.messagesLoaded),
+          };
+        });
+      });
+
+      const currentOpenId = selectedTicketIdRef.current;
+      const openTicket = currentOpenId
+        ? list.find((tk) => tk.id === currentOpenId) || null
+        : null;
+
+      // Never auto-select list[0]; only clear if the open ticket no longer exists
+      setSelectedTicketId(openTicket ? openTicket.id : null);
+
+      // Silently refresh the open ticket's messages in the background
+      if (openTicket) {
+        loadConversations(openTicket.id, openTicket, { silent: true });
+      }
+    } catch (err) {
+      setError(err.message || t('errors.loadTickets'));
+    } finally {
+      setIsLoading(false);
+    }
+  }, [t, loadConversations]);
+
+  useEffect(() => {
+    refreshTickets();
+  }, [refreshTickets]);
 
   const submitNewTicket = useCallback(async (payload) => {
     setActionError('');
@@ -117,7 +154,7 @@ export function useTickets() {
               ? {
                   ...ticket,
                   updatedAt: t('common.justNow'),
-                  messages: [...ticket.messages, newMsg],
+                  messages: [...(ticket.messages || []), newMsg],
                 }
               : ticket
           )

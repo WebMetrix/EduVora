@@ -1,6 +1,8 @@
 import { formatDateTime, stripHtml } from './formatters';
 import { translate } from '../i18n/I18nContext';
 
+const HTML_TAG_REGEX = /<[a-z][\s\S]*>/i;
+
 export function cleanZohoMessage(rawText) {
   if (!rawText) return '';
   return rawText
@@ -59,12 +61,19 @@ export function mapZohoTicket(t) {
 export function mapZohoConversations(items = []) {
   return items
     .filter((item) => {
-      const raw = stripHtml(item.content || item.summary || '');
-      return !isBounceMessage(item, raw);
+      const plainCheck = stripHtml(item.content || item.summary || '');
+      return !isBounceMessage(item, plainCheck);
     })
     .map((item, idx) => {
-      const rawText = stripHtml(item.content || item.summary || '');
-      const text = cleanZohoMessage(rawText);
+      const rawSource = String(item.content || item.summary || '').trim();
+      const isHtml =
+        String(item.contentType || '').toLowerCase() === 'html' ||
+        HTML_TAG_REGEX.test(rawSource);
+
+      const text = isHtml
+        ? cleanZohoMessage(rawSource)
+        : cleanZohoMessage(stripHtml(rawSource));
+
       const isInternal = item.type === 'comment' && item.isPublic === false;
       const isSupport =
         item.direction === 'out' ||

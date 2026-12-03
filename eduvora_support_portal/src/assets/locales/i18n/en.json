@@ -115,7 +115,7 @@
     "searchPlaceholder": "Search ID, subject, user...",
     "loadingQueue": "Loading queue...",
     "emptyQueue": "No tickets match your current filter.",
-    "selectPrompt": "Select a ticket from the queue to view its Zoho Desk conversation.",
+    "selectPrompt": "Select a ticket to view its conversation and details.",
     "backAria": "Back to queue",
     "infoButton": "Info",
     "loadingMessages": "Loading conversation...",
@@ -124,7 +124,7 @@
     "publicReply": "Public Reply",
     "internalNote": "Internal Note",
     "cannedButton": "Canned",
-    "placeholderPublic": "Reply to customer via Zoho Desk...",
+    "placeholderPublic": "Reply to customer",
     "placeholderInternal": "Add a private note for support agents...",
     "sendAria": "Send message",
     "propertiesTitle": "Ticket Properties",
@@ -133,6 +133,11 @@
     "statusLabel": "Status",
     "priorityLabel": "Priority",
     "categoryLabel": "Category",
+    "attachSignature": "Attach signature",
+    "signaturePreviewTitle": "Signature will be appended to this public reply",
+    "enterToSendHint": "Enter to send · Shift+Enter for new line",
+    "ctrlEnterToSendHint": "Ctrl+Enter to send",
+    "slashMacrosHint": "Matching saved macros",
     "cannedResponses": [
       {
         "label": "Payout Processing (24–48h)",
@@ -364,7 +369,9 @@
       "defaultsLoaded": "Portal defaults loaded. Click Save Changes to apply.",
       "connVerified": "Connection verified. Data synced.",
       "connAttempted": "Sync attempted. Check backend connection.",
-      "testAlert": "Test alert triggered! Notifications are active."
+      "testAlert": "Test alert triggered! Sound and desktop notifications are active.",
+      "testAlertSoundOnly": "Test chime played. Allow browser notifications to see desktop popups.",
+      "testAlertBlocked": "Browser notifications are blocked in site settings. Chime played instead."
     },
     "profile": {
       "identityTitle": "Agent Identity",
@@ -442,6 +449,18 @@
       "subtitle": "Choose how you want to be notified for ticket events.",
       "testAlert": "Test Alert",
       "eventHeader": "Event",
+      "permissionBlocked": "Desktop notifications are blocked in your browser settings.",
+      "enableDesktop": "Enable Desktop Alerts",
+      "live": {
+        "testTitle": "EduVora Support — Test Alert",
+        "testBody": "Your desktop and sound alerts are working properly.",
+        "newTicketTitle": "New Support Ticket ({{id}})",
+        "newTicketBody": "{{customer}}: {{subject}}",
+        "customerReplyTitle": "Ticket Updated ({{id}})",
+        "customerReplyBody": "New activity on \"{{subject}}\"",
+        "slaWarningTitle": "SLA Warning ({{id}})",
+        "slaWarningBody": "{{subject}} is approaching or past SLA."
+      },
       "channels": {
         "desktop": "Desktop",
         "email": "Email",
@@ -458,5 +477,15 @@
       "saveChanges": "Save Changes",
       "saving": "Saving..."
     }
+  },
+  "oooBanner": {
+    "badge": "Out of Office",
+    "handoverActive": "{{name}} — Handover Active",
+    "handoverActiveDefault": "Handover Mode Active",
+    "defaultMessage": "Out of office — urgent tickets are being handed over to the on-duty support queue.",
+    "turnOffOoo": "Turn Off Out Of Office",
+    "editHandover": "Edit Handover",
+    "hideTitle": "Hide banner for now",
+    "hideAria": "Hide Out-of-Office banner"
   }
 }
