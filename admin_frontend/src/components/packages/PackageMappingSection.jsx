@@ -16,13 +16,11 @@ import {
   ChevronsRight,
 } from 'lucide-react';
 import CustomSelect from '../common/CustomSelect';
-import {
-  PACKAGE_PILL_STYLES,
-  PACKAGE_NAMES,
-  MappingFormModal,
-  MappingDetailsModal,
-  DeleteMappingModal,
-} from './MappingModals';
+import { PACKAGE_PILL_STYLES, PACKAGE_NAMES } from './mappingConfig';
+import CreateMappingModal from './CreateMappingModal';
+import EditMappingModal from './EditMappingModal';
+import MappingDetailsModal from './MappingDetailsModal';
+import DeleteMappingModal from './DeleteMappingModal';
 
 const INITIAL_MAPPINGS = [
   {
@@ -216,14 +214,57 @@ export default function PackageMappingSection({
     setSelectedIds([]);
   };
 
-  const handleSaveModal = (saved) => {
+  const handleSaveModal = ({ packageName, selectedPairs, accessType }) => {
+    setMappings((prev) => {
+      const otherPackages = prev.filter((m) => m.packageName !== packageName);
+      const existingForPkg = prev.filter((m) => m.packageName === packageName);
+
+      const nextForPkg = [];
+      const ts = Date.now();
+
+      selectedPairs.forEach((pair, idx) => {
+        const existingEbook = existingForPkg.find(
+          (m) =>
+            m.productType === 'eBook' &&
+            m.productTitle.toLowerCase() === pair.ebookTitle.toLowerCase()
+        );
+        const existingAudio = existingForPkg.find(
+          (m) =>
+            m.productType === 'Audio Book' &&
+            m.productTitle.toLowerCase() === pair.audioTitle.toLowerCase()
+        );
+
+        nextForPkg.push({
+          ...(existingEbook || {}),
+          id: existingEbook?.id || `map-${ts}-ebk-${idx}`,
+          packageName,
+          productType: 'eBook',
+          productTitle: pair.ebookTitle,
+          accessType,
+          active: existingEbook ? existingEbook.active : true,
+        });
+
+        nextForPkg.push({
+          ...(existingAudio || {}),
+          id: existingAudio?.id || `map-${ts}-aud-${idx}`,
+          packageName,
+          productType: 'Audio Book',
+          productTitle: pair.audioTitle,
+          accessType,
+          active: existingAudio ? existingAudio.active : true,
+        });
+      });
+
+      return [...nextForPkg, ...otherPackages];
+    });
+
+    onToast?.(
+      'success',
+      `Updated ${packageName}: ${selectedPairs.length} eBook(s) & ${selectedPairs.length} Audio Book(s) mapped (${accessType}).`
+    );
     if (editingMapping) {
-      setMappings((prev) => prev.map((m) => (m.id === saved.id ? saved : m)));
-      onToast?.('success', `Updated mapping for "${saved.productTitle}".`);
       setEditingMapping(null);
     } else {
-      setMappings((prev) => [saved, ...prev]);
-      onToast?.('success', `Mapped "${saved.productTitle}" to ${saved.packageName}.`);
       onCloseCreate?.();
     }
   };
@@ -801,18 +842,24 @@ export default function PackageMappingSection({
       </div>
 
       {/* Modals */}
-      <MappingFormModal
-        isOpen={Boolean(createOpen || editingMapping)}
-        initialMapping={editingMapping}
-        onClose={() => {
-          setEditingMapping(null);
-          onCloseCreate?.();
-        }}
+      <CreateMappingModal
+        isOpen={Boolean(createOpen)}
+        allMappings={mappings}
+        onClose={() => onCloseCreate?.()}
+        onSave={handleSaveModal}
+      />
+
+      <EditMappingModal
+        mapping={editingMapping}
+        isOpen={Boolean(editingMapping)}
+        allMappings={mappings}
+        onClose={() => setEditingMapping(null)}
         onSave={handleSaveModal}
       />
 
       <MappingDetailsModal
         mapping={viewingMapping}
+        allMappings={mappings}
         isOpen={Boolean(viewingMapping)}
         onClose={() => setViewingMapping(null)}
         onEdit={(m) => setEditingMapping(m)}

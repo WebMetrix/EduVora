@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import CommissionHistoryDetailsModal from './CommissionHistoryDetailsModal';
+import CommissionAuditEventModal from './CommissionAuditEventModal';
 import {
   Layers,
   FileSearch,
@@ -1123,132 +1124,16 @@ export default function CommissionHistorySection({ onToast }) {
       )}
 
       {/* Commission History Entry Modal */}
-      {selectedRecord &&
-        createPortal(
-          <div className="fixed inset-0 z-[10020] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 backdrop-blur-[3px] animate-fade-in">
-            <div className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-indigo-100 p-5 flex flex-col gap-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                    <ShieldCheck className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className="text-[15.5px] font-black text-slate-900">
-                      Commission History Details
-                    </h4>
-                    <p className="text-[12px] font-bold text-indigo-600">{selectedRecord.id}</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedRecord(null)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 text-[12.5px] bg-slate-50/90 rounded-xl p-3.5 border border-slate-100">
-                <div>
-                  <p className="text-slate-400 font-medium">Member</p>
-                  <p className="font-bold text-slate-900">{selectedRecord.memberName}</p>
-                  <p className="text-[11px] text-slate-500">{selectedRecord.userId}</p>
-                </div>
-                <div>
-                  <p className="text-slate-400 font-medium">Source Order</p>
-                  <p className="font-bold text-slate-900">{selectedRecord.sourceOrder}</p>
-                  <p className="text-[11px] text-slate-500">{selectedRecord.pkg}</p>
-                </div>
-                <div>
-                  <p className="text-slate-400 font-medium">Type & Level</p>
-                  <p className="font-bold text-slate-900">
-                    {selectedRecord.type} · {selectedRecord.level}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-slate-400 font-medium">Amount</p>
-                  <p
-                    className={`font-black text-[15px] ${
-                      selectedRecord.negative ? 'text-rose-600' : 'text-emerald-700'
-                    }`}
-                  >
-                    {selectedRecord.amount}
-                  </p>
-                </div>
-                <div className="col-span-2 pt-2 border-t border-slate-200/70">
-                  <p className="text-slate-400 font-medium mb-0.5">Remarks</p>
-                  <p className="font-semibold text-slate-800">{selectedRecord.remarks}</p>
-                </div>
-              </div>
-
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => setSelectedRecord(null)}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[12.5px] font-bold cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+      <CommissionHistoryDetailsModal
+        record={selectedRecord}
+        onClose={() => setSelectedRecord(null)}
+      />
 
       {/* Audit Detail Modal */}
-      {selectedAudit &&
-        createPortal(
-          <div className="fixed inset-0 z-[10020] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 backdrop-blur-[3px] animate-fade-in">
-            <div className="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-indigo-100 p-5 flex flex-col gap-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h4 className="text-[15.5px] font-black text-slate-900">Audit Event Details</h4>
-                  <p className="text-[12px] font-bold text-indigo-600">{selectedAudit.id}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedAudit(null)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="space-y-2 text-[12.5px] bg-slate-50 rounded-xl p-3.5 border border-slate-100">
-                <p>
-                  <span className="text-slate-400 font-medium">Actor:</span>{' '}
-                  <span className="font-bold text-slate-900">
-                    {selectedAudit.actor} ({selectedAudit.role})
-                  </span>
-                </p>
-                <p>
-                  <span className="text-slate-400 font-medium">Timestamp:</span>{' '}
-                  <span className="font-semibold text-slate-800">{selectedAudit.timestamp}</span>
-                </p>
-                <p>
-                  <span className="text-slate-400 font-medium">Target Reference:</span>{' '}
-                  <span className="font-bold text-indigo-700">{selectedAudit.targetId}</span>
-                </p>
-                <p>
-                  <span className="text-slate-400 font-medium">IP Address:</span>{' '}
-                  <span className="font-mono text-slate-700">{selectedAudit.ip}</span>
-                </p>
-                <p className="pt-1 border-t border-slate-200/70 text-slate-800 font-medium">
-                  {selectedAudit.summary}
-                </p>
-              </div>
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => setSelectedAudit(null)}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-[12.5px] font-bold cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+      <CommissionAuditEventModal
+        audit={selectedAudit}
+        onClose={() => setSelectedAudit(null)}
+      />
     </div>
   );
 }

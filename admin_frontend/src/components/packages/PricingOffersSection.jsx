@@ -12,14 +12,13 @@ import {
   FileText,
 } from 'lucide-react';
 import CustomSelect from '../common/CustomSelect';
-import { AccessPackageIcon } from './ContentAccessModals';
-import {
-  OfferIconTile,
-  PackagePricingEditModal,
-  OfferFormModal,
-  PricingDetailsModal,
-  PricingDeleteModal,
-} from './PricingModals';
+import { AccessPackageIcon } from './contentAccessConfig';
+import { OfferIconTile } from './pricingConfig';
+import PackagePricingEditModal from './PackagePricingEditModal';
+import CreateOfferModal from './CreateOfferModal';
+import EditOfferModal from './EditOfferModal';
+import PricingDetailsModal from './PricingDetailsModal';
+import PricingDeleteModal from './PricingDeleteModal';
 
 const INITIAL_PACKAGE_PRICING = [
   {
@@ -824,13 +823,16 @@ export default function PricingOffersSection({
         onSave={handleSavePricing}
       />
 
-      <OfferFormModal
-        isOpen={Boolean(createOpen || editingOffer)}
-        initialOffer={editingOffer}
-        onClose={() => {
-          setEditingOffer(null);
-          onCloseCreate?.();
-        }}
+      <CreateOfferModal
+        isOpen={Boolean(createOpen)}
+        onClose={() => onCloseCreate?.()}
+        onSave={handleSaveOffer}
+      />
+
+      <EditOfferModal
+        offer={editingOffer}
+        isOpen={Boolean(editingOffer)}
+        onClose={() => setEditingOffer(null)}
         onSave={handleSaveOffer}
       />
 

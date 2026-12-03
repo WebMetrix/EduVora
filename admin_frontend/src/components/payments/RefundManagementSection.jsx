@@ -7,7 +7,8 @@ import {
 import CustomSelect from '../common/CustomSelect';
 import DateRangePicker from '../common/DateRangePicker';
 import { isDateWithinRange } from '../../utils/dateFilterUtils';
-import { RefundDetailsModal, InitiateRefundModal } from './RefundModals';
+import RefundDetailsModal from './RefundDetailsModal';
+import InitiateRefundModal from './InitiateRefundModal';
 
 const INITIAL_REFUNDS = [
   {

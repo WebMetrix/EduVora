@@ -15,13 +15,11 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import CustomSelect from '../common/CustomSelect';
-import {
-  EbookCoverTile,
-  CATEGORY_META,
-  EbookFormModal,
-  EbookDetailsModal,
-  DeleteEbookModal,
-} from './EbookModals';
+import { EbookCoverTile, CATEGORY_META } from './ebookConfig';
+import CreateEbookModal from './CreateEbookModal';
+import EditEbookModal from './EditEbookModal';
+import EbookDetailsModal from './EbookDetailsModal';
+import DeleteEbookModal from './DeleteEbookModal';
 
 const INITIAL_EBOOKS = [
   {
@@ -872,13 +870,16 @@ export default function EbookManagementSection({
       </div>
 
       {/* Modals */}
-      <EbookFormModal
-        isOpen={Boolean(createOpen || editingBook)}
-        initialBook={editingBook}
-        onClose={() => {
-          setEditingBook(null);
-          onCloseCreate?.();
-        }}
+      <CreateEbookModal
+        isOpen={Boolean(createOpen)}
+        onClose={() => onCloseCreate?.()}
+        onSave={handleSaveModal}
+      />
+
+      <EditEbookModal
+        book={editingBook}
+        isOpen={Boolean(editingBook)}
+        onClose={() => setEditingBook(null)}
         onSave={handleSaveModal}
       />
 

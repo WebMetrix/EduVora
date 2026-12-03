@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import CommissionAuditModal from './CommissionAuditModal';
+import DisputeCommissionModal from './DisputeCommissionModal';
 import {
   Search,
   Clock,
@@ -1138,171 +1139,27 @@ export default function CommissionVerificationSection({ onToast }) {
       </div>
 
       {/* Verification Inspection Modal */}
-      {inspectRow &&
-        createPortal(
-          <div className="fixed inset-0 z-[10020] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 backdrop-blur-[3px] animate-fade-in">
-            <div className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-indigo-100 p-5 flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                    <ShieldCheck className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className="text-[15.5px] font-black text-slate-900">
-                      Commission Calculation Audit
-                    </h4>
-                    <p className="text-[12px] font-bold text-indigo-600">{inspectRow.id}</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setInspectRow(null)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 text-[12.5px] bg-slate-50/90 rounded-xl p-3.5 border border-slate-100">
-                <div>
-                  <p className="text-slate-400 font-medium">Buyer (Member)</p>
-                  <p className="font-bold text-slate-900">{inspectRow.buyerName}</p>
-                  <p className="text-[11px] text-slate-500">{inspectRow.buyerId}</p>
-                </div>
-                <div>
-                  <p className="text-slate-400 font-medium">Sponsor Beneficiary</p>
-                  <p className="font-bold text-slate-900">{inspectRow.sponsorName}</p>
-                  <p className="text-[11px] text-slate-500">{inspectRow.sponsorId}</p>
-                </div>
-                <div>
-                  <p className="text-slate-400 font-medium">Order &amp; Tier</p>
-                  <p className="font-bold text-slate-900">{inspectRow.orderId}</p>
-                  <p className="text-[11px] text-slate-500">
-                    {inspectRow.pkg} · {inspectRow.level}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-slate-400 font-medium">Credited vs Calculated</p>
-                  <p className="font-black text-slate-900">
-                    {inspectRow.commission} /{' '}
-                    <span className="text-emerald-700">{inspectRow.calculated}</span>
-                  </p>
-                  <p className="text-[11px] font-semibold text-emerald-600">
-                    Exact formula match
-                  </p>
-                </div>
-                <div className="col-span-2 pt-2 border-t border-slate-200/70">
-                  <p className="text-slate-400 font-medium mb-0.5">Verification Notes</p>
-                  <p className="font-semibold text-slate-800">{inspectRow.notes}</p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap justify-end gap-2">
-                {inspectRow.status !== 'Verified' && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      applyVerifiedStatus(
-                        [inspectRow.id],
-                        `Verified commission ${inspectRow.id}.`
-                      )
-                    }
-                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[12px] font-bold cursor-pointer"
-                  >
-                    Mark as Correct
-                  </button>
-                )}
-                {inspectRow.status !== 'Flagged' && (
-                  <button
-                    type="button"
-                    onClick={() => openDisputeModal([inspectRow.id], inspectRow.id)}
-                    className="px-4 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[12px] font-bold cursor-pointer"
-                  >
-                    Mark as Disputed
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setInspectRow(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-[12px] font-bold cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+      <CommissionAuditModal
+        row={inspectRow}
+        onClose={() => setInspectRow(null)}
+        onMarkCorrect={(row) =>
+          applyVerifiedStatus([row.id], `Verified commission ${row.id}.`)
+        }
+        onMarkDisputed={(row) => openDisputeModal([row.id], row.id)}
+      />
 
       {/* Mandatory Remarks Dispute Modal */}
-      {disputeModalTarget &&
-        createPortal(
-          <div className="fixed inset-0 z-[10030] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/55 backdrop-blur-[3px] animate-fade-in">
-            <form
-              onSubmit={submitDispute}
-              className="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-rose-100 p-5 flex flex-col gap-3.5"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
-                    <AlertTriangle className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className="text-[15.5px] font-black text-slate-900">
-                      Mark as Disputed / Flagged
-                    </h4>
-                    <p className="text-[12px] text-slate-500">
-                      Target: <span className="font-bold text-slate-800">{disputeModalTarget.label}</span>
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setDisputeModalTarget(null)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div>
-                <label className="block text-[12px] font-bold text-slate-700 mb-1.5">
-                  Dispute / Audit Reason <span className="text-rose-500">*</span>
-                </label>
-                <textarea
-                  rows={3}
-                  value={disputeReason}
-                  onChange={(e) => {
-                    setDisputeError('');
-                    setDisputeReason(e.target.value);
-                  }}
-                  placeholder="Specify calculation mismatch, sponsor eligibility issue, or fraud indicator..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-[12.5px] focus:outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-500/15 resize-none"
-                />
-                {disputeError && (
-                  <p className="text-[11.5px] font-bold text-rose-600 mt-1">{disputeError}</p>
-                )}
-              </div>
-
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setDisputeModalTarget(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-[12px] font-bold cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[12px] font-bold cursor-pointer"
-                >
-                  Confirm Flag
-                </button>
-              </div>
-            </form>
-          </div>,
-          document.body
-        )}
+      <DisputeCommissionModal
+        target={disputeModalTarget}
+        reason={disputeReason}
+        error={disputeError}
+        onReasonChange={(val) => {
+          setDisputeError('');
+          setDisputeReason(val);
+        }}
+        onClose={() => setDisputeModalTarget(null)}
+        onSubmit={submitDispute}
+      />
     </div>
   );
 }

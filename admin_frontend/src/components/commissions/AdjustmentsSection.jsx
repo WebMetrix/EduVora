@@ -6,7 +6,8 @@ import {
 import CustomSelect from '../common/CustomSelect';
 import DateRangePicker from '../common/DateRangePicker';
 import { isDateWithinRange } from '../../utils/dateFilterUtils';
-import { AdjustmentDetailsModal, CreateAdjustmentModal } from './AdjustmentModals';
+import AdjustmentDetailsModal from './AdjustmentDetailsModal';
+import CreateAdjustmentModal from './CreateAdjustmentModal';
 
 const INITIAL_ADJUSTMENTS = [
   { id: 'ADJ202610280134', memberName: 'Priya Sharma', userId: 'USR100234', relatedTxn: 'COM202610280546', type: 'Credit', level: 'L1', amountSigned: '+₹999.00', reason: 'Missed commission (eligibility confirmed)', requestedBy: 'Admin User', status: 'Approved', date: '28 Oct 2026' },

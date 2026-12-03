@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Search, X, Users, GitFork, FileText, Wallet, History, Eye, UserCheck
+  Search, X, Users, GitFork, FileText, Wallet, History
 } from 'lucide-react';
 import ReferralMemberOverview from '../../components/network/ReferralMemberOverview';
 import ReferralConnectionsTable from '../../components/network/ReferralConnectionsTable';
 import ReferralActivityCard from '../../components/network/ReferralActivityCard';
 import ReferralBottomTables from '../../components/network/ReferralBottomTables';
+import ReferralDetailsPreviewModal from '../../components/network/ReferralDetailsPreviewModal';
 
 const MEMBERS_DATA = {
   EV100125: {
@@ -508,9 +508,8 @@ export default function ReferralDetails() {
           </label>
           {searchFeedback && (
             <span
-              className={`text-[11px] font-bold ${
-                searchFeedback.type === 'error' ? 'text-rose-600' : 'text-indigo-600'
-              }`}
+              className={`text-[11px] font-bold ${searchFeedback.type === 'error' ? 'text-rose-600' : 'text-indigo-600'
+                }`}
             >
               {searchFeedback.message}
             </span>
@@ -573,11 +572,10 @@ export default function ReferralDetails() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-[12px] font-bold whitespace-nowrap transition-all duration-200 cursor-pointer ${
-                  isActive
+                className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-[12px] font-bold whitespace-nowrap transition-all duration-200 cursor-pointer ${isActive
                     ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-600/20'
                     : 'text-slate-600 hover:text-indigo-600 hover:bg-indigo-50/60'
-                }`}
+                  }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
                 <span>{tab.label}</span>
@@ -625,144 +623,18 @@ export default function ReferralDetails() {
           activeTab === 'commission'
             ? 'commission'
             : activeTab === 'audit'
-            ? 'audit'
-            : 'both'
+              ? 'audit'
+              : 'both'
         }
         onViewCommission={(row) => setPreviewModal({ kind: 'commission', data: row })}
         onViewAllCommissions={() => setActiveTab('commission')}
       />
 
-      {/* Quick Preview Modal (matching Dashboard / User Management Popup Window styling) */}
-      {previewModal &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div className="fixed inset-0 z-[10000] flex items-end sm:items-center justify-center p-0 sm:p-4">
-            <div
-              onClick={() => setPreviewModal(null)}
-              className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity animate-fade-in"
-            />
-
-            <div className="relative z-10 w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-2xl border border-slate-200 shadow-2xl overflow-hidden animate-slide-up">
-              {/* Compact Header matching Dashboard Modals */}
-              <div className="px-4 sm:px-5 py-2.5 sm:py-3 border-b border-slate-100 flex items-center justify-between bg-white">
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-7 h-7 rounded-lg bg-indigo-50 border border-indigo-100/80 flex items-center justify-center text-indigo-600 shrink-0">
-                    {previewModal.kind === 'member' ? (
-                      <UserCheck className="w-3.5 h-3.5" />
-                    ) : (
-                      <Eye className="w-3.5 h-3.5" />
-                    )}
-                  </div>
-                  <h3 className="text-[14px] sm:text-[15px] font-bold text-slate-900 truncate">
-                    {previewModal.kind === 'member'
-                      ? 'Referred Member Details'
-                      : 'Commission Record'}
-                  </h3>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setPreviewModal(null)}
-                  className="p-1.5 rounded-full hover:bg-slate-100 text-slate-500 hover:text-slate-700 cursor-pointer"
-                  aria-label="Close modal"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* Body */}
-              <div className="p-4 sm:p-5 space-y-3 text-[12.5px]">
-                {previewModal.kind === 'member' ? (
-                  <>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">User ID</span>
-                      <span className="font-black text-slate-900">{previewModal.data.id}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">Name</span>
-                      <span className="font-bold text-slate-900">{previewModal.data.name}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">Email</span>
-                      <span className="font-semibold text-slate-800">
-                        {previewModal.data.email || '-'}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">Mobile</span>
-                      <span className="font-semibold text-slate-800">
-                        {previewModal.data.mobile || '-'}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">Package</span>
-                      <span className="font-bold text-indigo-700">{previewModal.data.package}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">Registration Date</span>
-                      <span className="font-semibold text-slate-800">{previewModal.data.date}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">Account Status</span>
-                      <span className="font-bold text-emerald-700">{previewModal.data.status}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">KYC Status</span>
-                      <span className="font-bold text-slate-900">{previewModal.data.kycStatus}</span>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">Commission ID</span>
-                      <span className="font-black text-slate-900">{previewModal.data.id}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">Date</span>
-                      <span className="font-semibold text-slate-800">{previewModal.data.date}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">Type</span>
-                      <span className="font-bold text-slate-800">{previewModal.data.type}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">From User</span>
-                      <span className="font-bold text-slate-900">{previewModal.data.fromUser}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">Tier Level</span>
-                      <span className="font-bold text-indigo-700">
-                        Level {previewModal.data.level}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">Amount</span>
-                      <span className="font-black text-emerald-600 text-[14px]">
-                        {previewModal.data.amount}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">Status</span>
-                      <span className="font-bold text-slate-900">{previewModal.data.status}</span>
-                    </div>
-                  </>
-                )}
-              </div>
-
-              {/* Footer */}
-              <div className="px-4 sm:px-5 py-3 border-t border-slate-100 bg-slate-50/90 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPreviewModal(null)}
-                  className="w-full sm:w-auto px-5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[12px] font-bold shadow-2xs transition-all cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+      {/* Quick Preview Modal */}
+      <ReferralDetailsPreviewModal
+        previewModal={previewModal}
+        onClose={() => setPreviewModal(null)}
+      />
     </div>
   );
 }

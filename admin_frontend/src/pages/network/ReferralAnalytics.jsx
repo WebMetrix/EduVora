@@ -1,12 +1,12 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  ChevronDown, Search, Download, X, Trophy, AlertTriangle, ExternalLink
+  ChevronDown, Search, Download
 } from 'lucide-react';
 import ReferralAnalyticsStats from '../../components/network/ReferralAnalyticsStats';
 import ReferralAnalyticsCharts from '../../components/network/ReferralAnalyticsCharts';
 import ReferralAnalyticsTables from '../../components/network/ReferralAnalyticsTables';
+import ReferralAnalyticsPreviewModal from '../../components/network/ReferralAnalyticsPreviewModal';
 import DateRangePicker from '../../components/common/DateRangePicker';
 import { isDateWithinRange } from '../../utils/dateFilterUtils';
 
@@ -323,138 +323,11 @@ export default function ReferralAnalytics() {
       />
 
       {/* Preview Modal (Desktop & Mobile Bottom-Sheet) */}
-      {previewModal &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div className="fixed inset-0 z-[10000] flex items-end sm:items-center justify-center p-0 sm:p-4">
-            <div
-              onClick={() => setPreviewModal(null)}
-              className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity animate-fade-in"
-            />
-
-            <div className="relative z-10 w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-2xl border border-slate-200 shadow-2xl overflow-hidden animate-slide-up">
-              {/* Compact Header */}
-              <div className="px-4 sm:px-5 py-2.5 sm:py-3 border-b border-slate-100 flex items-center justify-between bg-white">
-                <div className="flex items-center gap-2 min-w-0">
-                  <div
-                    className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 ${previewModal.kind === 'sponsor'
-                      ? 'bg-indigo-50 border-indigo-100/80 text-indigo-600'
-                      : 'bg-rose-50 border-rose-100 text-rose-500'
-                      }`}
-                  >
-                    {previewModal.kind === 'sponsor' ? (
-                      <Trophy className="w-3.5 h-3.5" />
-                    ) : (
-                      <AlertTriangle className="w-3.5 h-3.5" />
-                    )}
-                  </div>
-                  <h3 className="text-[14px] sm:text-[15px] font-bold text-slate-900 truncate">
-                    {previewModal.kind === 'sponsor'
-                      ? 'Sponsor Performance Details'
-                      : 'Referral Exception Summary'}
-                  </h3>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setPreviewModal(null)}
-                  className="p-1.5 rounded-full hover:bg-slate-100 text-slate-500 hover:text-slate-700 cursor-pointer"
-                  aria-label="Close modal"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* Body */}
-              <div className="p-4 sm:p-5 space-y-3 text-[12.5px]">
-                {previewModal.kind === 'sponsor' ? (
-                  <>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">Sponsor ID</span>
-                      <span className="font-black text-slate-900">{previewModal.data.id}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">Sponsor Name</span>
-                      <span className="font-bold text-slate-900">{previewModal.data.name}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">Direct Referrals (Level 1)</span>
-                      <span className="font-black text-indigo-700">{previewModal.data.direct}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">Level 2 Members</span>
-                      <span className="font-bold text-slate-900">{previewModal.data.level2}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">Activated Referrals</span>
-                      <span className="font-bold text-slate-900">{previewModal.data.activated}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">Activation Rate</span>
-                      <span className="font-black text-emerald-600">{previewModal.data.rate}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">Registration Date</span>
-                      <span className="font-semibold text-slate-700">{previewModal.data.period}</span>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">Issue Type</span>
-                      <span className="font-black text-slate-900">{previewModal.data.issueType}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">Flagged Count</span>
-                      <span className="font-black text-rose-600">{previewModal.data.count} cases</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">Priority</span>
-                      <span className="px-2 py-0.5 rounded-md bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-bold">
-                        {previewModal.data.severity}
-                      </span>
-                    </div>
-                    <div className="pt-2 border-t border-slate-100">
-                      <span className="text-slate-500 font-medium block mb-1">Description</span>
-                      <p className="text-slate-700 font-medium leading-relaxed">
-                        {previewModal.data.description}
-                      </p>
-                    </div>
-                  </>
-                )}
-              </div>
-
-              {/* Footer */}
-              <div className="px-4 sm:px-5 py-3 border-t border-slate-100 bg-slate-50/90 flex flex-col sm:flex-row items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const target =
-                      previewModal.kind === 'sponsor'
-                        ? '/network/referral-details'
-                        : '/network/referral-exceptions';
-                    setPreviewModal(null);
-                    navigate(target);
-                  }}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[12px] font-bold shadow-xs transition-all cursor-pointer"
-                >
-                  <span>
-                    {previewModal.kind === 'sponsor' ? 'Open Referral Details' : 'Review Exceptions'}
-                  </span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPreviewModal(null)}
-                  className="w-full sm:w-auto px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-[12px] font-bold shadow-2xs transition-all cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+      <ReferralAnalyticsPreviewModal
+        previewModal={previewModal}
+        onClose={() => setPreviewModal(null)}
+        onNavigate={(target) => navigate(target)}
+      />
     </div>
   );
 }

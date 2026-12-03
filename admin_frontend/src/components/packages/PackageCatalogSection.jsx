@@ -17,12 +17,11 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import CustomSelect from '../common/CustomSelect';
-import {
-  PackageBadgeTile,
-  PackageFormModal,
-  PackageDetailsModal,
-  DeletePackageModal,
-} from './PackageModals';
+import { PackageBadgeTile } from './packageCatalogConfig';
+import CreatePackageModal from './CreatePackageModal';
+import EditPackageModal from './EditPackageModal';
+import PackageDetailsModal from './PackageDetailsModal';
+import DeletePackageModal from './DeletePackageModal';
 
 const INITIAL_PACKAGES = [
   {
@@ -799,14 +798,18 @@ export default function PackageCatalogSection({
       </div>
 
       {/* Modals */}
-      <PackageFormModal
-        isOpen={Boolean(createOpen || editingPackage)}
-        initialPackage={editingPackage}
-        onClose={() => {
-          setEditingPackage(null);
-          onCloseCreate?.();
-        }}
+      <CreatePackageModal
+        isOpen={Boolean(createOpen)}
+        onClose={() => onCloseCreate?.()}
         onSave={handleSaveModal}
+      />
+
+      <EditPackageModal
+        pkg={editingPackage}
+        isOpen={Boolean(editingPackage)}
+        onClose={() => setEditingPackage(null)}
+        onSave={handleSaveModal}
+        onDelete={(pkg) => setDeletingPackage(pkg)}
       />
 
       <PackageDetailsModal
@@ -814,6 +817,7 @@ export default function PackageCatalogSection({
         isOpen={Boolean(viewingPackage)}
         onClose={() => setViewingPackage(null)}
         onEdit={(pkg) => setEditingPackage(pkg)}
+        onToast={onToast}
       />
 
       <DeletePackageModal

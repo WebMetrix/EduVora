@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import CommissionTransactionDetailsModal from './CommissionTransactionDetailsModal';
+import BulkVerifyCommissionsModal from './BulkVerifyCommissionsModal';
 import {
   Coins,
   Check,
@@ -908,151 +909,20 @@ export default function CommissionTransactionsSection({ onToast, onOpenVerificat
       </div>
 
       {/* Commission Transaction Detail Modal */}
-      {selectedTxn &&
-        createPortal(
-          <div className="fixed inset-0 z-[10020] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 backdrop-blur-[3px] animate-fade-in">
-            <div className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-indigo-100 p-5 flex flex-col gap-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                    <ShieldCheck className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className="text-[15.5px] font-black text-slate-900">
-                      Commission Transaction Details
-                    </h4>
-                    <p className="text-[12px] font-bold text-indigo-600">{selectedTxn.id}</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedTxn(null)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 text-[12.5px] bg-slate-50/90 rounded-xl p-3.5 border border-slate-100">
-                <div>
-                  <p className="text-slate-400 font-medium">Beneficiary Member</p>
-                  <p className="font-bold text-slate-900">{selectedTxn.memberName}</p>
-                  <p className="text-[11px] text-slate-500">{selectedTxn.userId}</p>
-                </div>
-                <div>
-                  <p className="text-slate-400 font-medium">Referred Buyer / Sponsor</p>
-                  <p className="font-bold text-slate-900">{selectedTxn.sponsorName}</p>
-                  <p className="text-[11px] text-slate-500">{selectedTxn.sponsorId}</p>
-                </div>
-                <div>
-                  <p className="text-slate-400 font-medium">Purchase Order</p>
-                  <p className="font-bold text-slate-900">{selectedTxn.orderId}</p>
-                  <p className="text-[11px] text-slate-500">{selectedTxn.pkg}</p>
-                </div>
-                <div>
-                  <p className="text-slate-400 font-medium">Commission ({selectedTxn.level})</p>
-                  <p className="font-black text-emerald-700 text-[15px]">{selectedTxn.amount}</p>
-                </div>
-                <div className="col-span-2 pt-2 border-t border-slate-200/70 flex items-center justify-between text-[11.5px]">
-                  <span className="text-slate-500">Credited On: {selectedTxn.creditedOn}</span>
-                  <span className="font-bold text-slate-800">Status: {selectedTxn.status}</span>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap justify-end gap-2">
-                {selectedTxn.status === 'Pending' && (
-                  <button
-                    type="button"
-                    onClick={() => handleVerifySingle(selectedTxn.id)}
-                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[12.5px] font-bold cursor-pointer"
-                  >
-                    Verify & Mark Paid
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setSelectedTxn(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-[12.5px] font-bold cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+      <CommissionTransactionDetailsModal
+        transaction={selectedTxn}
+        onClose={() => setSelectedTxn(null)}
+        onVerifySingle={handleVerifySingle}
+      />
 
       {/* Bulk Verify Modal */}
-      {bulkVerifyOpen &&
-        createPortal(
-          <div className="fixed inset-0 z-[10020] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 backdrop-blur-[3px] animate-fade-in">
-            <div className="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-indigo-100 p-5 flex flex-col gap-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                    <ShieldCheck className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className="text-[15.5px] font-black text-slate-900">
-                      Bulk Verify Commissions
-                    </h4>
-                    <p className="text-[12px] text-slate-500">
-                      {pendingRows.length} pending transaction(s) in current queue
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setBulkVerifyOpen(false)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              {pendingRows.length > 0 ? (
-                <div className="max-h-48 overflow-y-auto divide-y divide-slate-100 rounded-xl border border-slate-200/80 bg-slate-50/70">
-                  {pendingRows.map((p) => (
-                    <div key={p.id} className="px-3.5 py-2.5 flex items-center justify-between text-[12px]">
-                      <div>
-                        <p className="font-bold text-indigo-600">{p.id}</p>
-                        <p className="text-slate-600">{p.member}</p>
-                      </div>
-                      <span className="font-black text-slate-900">{p.amount}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-[12.5px] text-slate-600 bg-slate-50 rounded-xl p-3.5 border border-slate-100">
-                  All listed commission transactions are already verified. Open Verification Queue for full audit controls.
-                </p>
-              )}
-
-              <div className="flex flex-wrap justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setBulkVerifyOpen(false);
-                    onOpenVerification?.();
-                  }}
-                  className="px-3.5 py-2 rounded-xl border border-indigo-200 text-indigo-700 text-[12px] font-bold cursor-pointer"
-                >
-                  Open Verification Queue
-                </button>
-                {pendingRows.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleBulkVerifyAll}
-                    className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[12px] font-bold cursor-pointer"
-                  >
-                    Verify All ({pendingRows.length})
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+      <BulkVerifyCommissionsModal
+        isOpen={bulkVerifyOpen}
+        pendingRows={pendingRows}
+        onClose={() => setBulkVerifyOpen(false)}
+        onOpenVerification={onOpenVerification}
+        onBulkVerifyAll={handleBulkVerifyAll}
+      />
     </div>
   );
 }

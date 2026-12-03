@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import { createPortal } from 'react-dom';
+import EditCommissionRuleModal from './EditCommissionRuleModal';
+import CommissionTabTransactionModal from './CommissionTabTransactionModal';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -441,80 +442,12 @@ export function CommissionRulesView({ onToast }) {
         </div>
       </div>
 
-      {editingRule &&
-        createPortal(
-          <div className="fixed inset-0 z-[10020] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 backdrop-blur-[3px] animate-fade-in">
-            <form
-              onSubmit={saveRule}
-              className="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-indigo-100 p-5 flex flex-col gap-4"
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <h4 className="text-[16px] font-black text-slate-900">Edit {editingRule.pkg}</h4>
-                  <p className="text-[12px] text-slate-500">Adjust L1/L2 percentage splits and holding window</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setEditingRule(null)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="flex flex-col gap-1 text-[12px] font-bold text-slate-700">
-                  Level 1 Rate (%)
-                  <input
-                    type="number"
-                    min="1"
-                    max="50"
-                    value={editingRule.l1Rate}
-                    onChange={(e) => setEditingRule({ ...editingRule, l1Rate: Number(e.target.value) })}
-                    className="h-9 px-3 rounded-xl border border-slate-200 focus:outline-none focus:border-indigo-400 text-[13px]"
-                  />
-                </label>
-                <label className="flex flex-col gap-1 text-[12px] font-bold text-slate-700">
-                  Level 2 Rate (%)
-                  <input
-                    type="number"
-                    min="0"
-                    max="30"
-                    value={editingRule.l2Rate}
-                    onChange={(e) => setEditingRule({ ...editingRule, l2Rate: Number(e.target.value) })}
-                    className="h-9 px-3 rounded-xl border border-slate-200 focus:outline-none focus:border-indigo-400 text-[13px]"
-                  />
-                </label>
-              </div>
-              <label className="flex flex-col gap-1 text-[12px] font-bold text-slate-700">
-                Hold Window (Days)
-                <input
-                  type="number"
-                  min="0"
-                  max="30"
-                  value={editingRule.holdDays}
-                  onChange={(e) => setEditingRule({ ...editingRule, holdDays: Number(e.target.value) })}
-                  className="h-9 px-3 rounded-xl border border-slate-200 focus:outline-none focus:border-indigo-400 text-[13px]"
-                />
-              </label>
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setEditingRule(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-[12.5px] font-bold cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[12.5px] font-bold cursor-pointer"
-                >
-                  Save Changes
-                </button>
-              </div>
-            </form>
-          </div>,
-          document.body
-        )}
+      <EditCommissionRuleModal
+        editingRule={editingRule}
+        onChangeRule={setEditingRule}
+        onClose={() => setEditingRule(null)}
+        onSave={saveRule}
+      />
     </div>
   );
 }
@@ -846,74 +779,11 @@ export function CommissionLedgerView({ mode = 'transactions', onToast }) {
         </div>
       </div>
 
-      {selectedTxn &&
-        createPortal(
-          <div className="fixed inset-0 z-[10020] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 backdrop-blur-[3px] animate-fade-in">
-            <div className="w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-indigo-100 p-5 flex flex-col gap-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h4 className="text-[16px] font-black text-slate-900">Commission Entry Details</h4>
-                  <p className="text-[12px] font-semibold text-indigo-600">{selectedTxn.id}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedTxn(null)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="grid grid-cols-2 gap-3 text-[12.5px] bg-slate-50 rounded-xl p-3.5 border border-slate-100">
-                <div>
-                  <p className="text-slate-400 font-medium">Beneficiary</p>
-                  <p className="font-bold text-slate-900">{selectedTxn.member}</p>
-                  <p className="text-[11px] text-slate-500">{selectedTxn.userId}</p>
-                </div>
-                <div>
-                  <p className="text-slate-400 font-medium">Referred Buyer</p>
-                  <p className="font-bold text-slate-900">{selectedTxn.sourceUser}</p>
-                  <p className="text-[11px] text-slate-500">{selectedTxn.orderId}</p>
-                </div>
-                <div>
-                  <p className="text-slate-400 font-medium">Tier & Package</p>
-                  <p className="font-bold text-slate-900">{selectedTxn.level} ({selectedTxn.rate}) · {selectedTxn.pkg}</p>
-                </div>
-                <div>
-                  <p className="text-slate-400 font-medium">Commission Amount</p>
-                  <p className="font-black text-emerald-700 text-[15px]">{selectedTxn.amount}</p>
-                </div>
-              </div>
-              <div className="flex justify-end gap-2">
-                {selectedTxn.status !== 'Verified' && (
-                  <button
-                    type="button"
-                    onClick={() => updateRowStatus(selectedTxn.id, 'Verified')}
-                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[12.5px] font-bold cursor-pointer"
-                  >
-                    Approve & Verify
-                  </button>
-                )}
-                {selectedTxn.status !== 'Flagged' && (
-                  <button
-                    type="button"
-                    onClick={() => updateRowStatus(selectedTxn.id, 'Flagged')}
-                    className="px-4 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[12.5px] font-bold cursor-pointer"
-                  >
-                    Flag for Review
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setSelectedTxn(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-[12.5px] font-bold cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+      <CommissionTabTransactionModal
+        transaction={selectedTxn}
+        onClose={() => setSelectedTxn(null)}
+        onUpdateStatus={updateRowStatus}
+      />
     </div>
   );
 }

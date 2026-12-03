@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { createPortal } from 'react-dom';
+import CommissionOverviewDetailsModal from './CommissionOverviewDetailsModal';
 import {
   Search,
   RotateCcw,
@@ -847,77 +847,11 @@ export default function CommissionOverviewSection({ onViewAll }) {
       </div>
 
       {/* Quick Commission Transaction Modal */}
-      {selectedTxn &&
-        createPortal(
-          <div className="fixed inset-0 z-[10020] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 backdrop-blur-[3px] animate-fade-in">
-            <div className="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-indigo-100 p-5 flex flex-col gap-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                    <Shield className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className="text-[15.5px] font-black text-slate-900">Commission Details</h4>
-                    <p className="text-[12px] font-bold text-indigo-600">{selectedTxn.id}</p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedTxn(null)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 text-[12.5px] bg-slate-50/90 rounded-xl p-3.5 border border-slate-100">
-                <div>
-                  <p className="text-slate-400 font-medium">Member</p>
-                  <p className="font-bold text-slate-900">{selectedTxn.memberName}</p>
-                  <p className="text-[11px] text-slate-500">{selectedTxn.member}</p>
-                </div>
-                <div>
-                  <p className="text-slate-400 font-medium">Source Order</p>
-                  <p className="font-bold text-slate-900">{selectedTxn.sourceOrder}</p>
-                  <p className="text-[11px] text-slate-500">{selectedTxn.pkg}</p>
-                </div>
-                <div>
-                  <p className="text-slate-400 font-medium">Commission Level</p>
-                  <p className="font-bold text-indigo-700">{selectedTxn.level}</p>
-                </div>
-                <div>
-                  <p className="text-slate-400 font-medium">Amount</p>
-                  <p className="font-black text-emerald-700 text-[15px]">{selectedTxn.amount}</p>
-                </div>
-                <div className="col-span-2 pt-1 border-t border-slate-200/70 flex items-center justify-between text-[11.5px]">
-                  <span className="text-slate-500">Recorded At</span>
-                  <span className="font-semibold text-slate-800">{selectedTxn.dateTime}</span>
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedTxn(null);
-                    onViewAll?.();
-                  }}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[12.5px] font-bold cursor-pointer"
-                >
-                  Open in Transactions
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedTxn(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-[12.5px] font-bold cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+      <CommissionOverviewDetailsModal
+        transaction={selectedTxn}
+        onClose={() => setSelectedTxn(null)}
+        onViewAll={onViewAll}
+      />
     </div>
   );
 }

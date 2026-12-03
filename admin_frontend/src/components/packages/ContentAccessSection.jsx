@@ -12,12 +12,11 @@ import {
   Check,
 } from 'lucide-react';
 import CustomSelect from '../common/CustomSelect';
-import {
-  AccessPackageIcon,
-  AccessMappingFormModal,
-  AccessMappingDetailsModal,
-  DeleteAccessMappingModal,
-} from './ContentAccessModals';
+import { AccessPackageIcon } from './contentAccessConfig';
+import CreateAccessMappingModal from './CreateAccessMappingModal';
+import EditAccessMappingModal from './EditAccessMappingModal';
+import AccessMappingDetailsModal from './AccessMappingDetailsModal';
+import DeleteAccessMappingModal from './DeleteAccessMappingModal';
 
 const INITIAL_ACCESS_MAPPINGS = [
   {
@@ -694,13 +693,16 @@ export default function ContentAccessSection({
       )}
 
       {/* Modals */}
-      <AccessMappingFormModal
-        isOpen={Boolean(createOpen || editingMapping)}
-        initialMapping={editingMapping}
-        onClose={() => {
-          setEditingMapping(null);
-          onCloseCreate?.();
-        }}
+      <CreateAccessMappingModal
+        isOpen={Boolean(createOpen)}
+        onClose={() => onCloseCreate?.()}
+        onSave={handleSaveModal}
+      />
+
+      <EditAccessMappingModal
+        mapping={editingMapping}
+        isOpen={Boolean(editingMapping)}
+        onClose={() => setEditingMapping(null)}
         onSave={handleSaveModal}
       />
 

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import DeleteCommissionRuleModal from './DeleteCommissionRuleModal';
 import {
   Users,
   Percent,
@@ -877,43 +877,11 @@ export default function CommissionRulesSection({ onToast }) {
       </div>
 
       {/* Delete Rule Confirmation Modal */}
-      {deleteTarget &&
-        createPortal(
-          <div className="fixed inset-0 z-[10020] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/50 backdrop-blur-[3px] animate-fade-in">
-            <div className="w-full sm:max-w-md bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-indigo-100 p-5 flex flex-col gap-4">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-                  <AlertTriangle className="w-5 h-5" />
-                </div>
-                <div className="flex-1">
-                  <h4 className="text-[15.5px] font-black text-slate-900">Delete Commission Rule</h4>
-                  <p className="text-[12.5px] text-slate-600 mt-1">
-                    Are you sure you want to delete{' '}
-                    <span className="font-bold text-slate-900">{deleteTarget.name}</span>? This
-                    action removes the rule from future commission calculations.
-                  </p>
-                </div>
-              </div>
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setDeleteTarget(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-[12.5px] font-bold cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={handleConfirmDelete}
-                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[12.5px] font-bold cursor-pointer"
-                >
-                  Delete Rule
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body
-        )}
+      <DeleteCommissionRuleModal
+        target={deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </div>
   );
 }

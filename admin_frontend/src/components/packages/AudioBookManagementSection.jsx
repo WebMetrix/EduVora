@@ -15,13 +15,11 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import CustomSelect from '../common/CustomSelect';
-import {
-  AUDIO_CATEGORIES,
-  AudioBookCoverTile,
-  AudioBookFormModal,
-  AudioBookDetailsModal,
-  DeleteAudioBookModal,
-} from './AudioBookModals';
+import { AUDIO_CATEGORIES, AudioBookCoverTile } from './audioBookConfig';
+import CreateAudioBookModal from './CreateAudioBookModal';
+import EditAudioBookModal from './EditAudioBookModal';
+import AudioBookDetailsModal from './AudioBookDetailsModal';
+import DeleteAudioBookModal from './DeleteAudioBookModal';
 
 const INITIAL_AUDIO_BOOKS = [
   {
@@ -862,13 +860,16 @@ export default function AudioBookManagementSection({
       </div>
 
       {/* Modals */}
-      <AudioBookFormModal
-        isOpen={Boolean(createOpen || editingBook)}
-        initialBook={editingBook}
-        onClose={() => {
-          setEditingBook(null);
-          onCloseCreate?.();
-        }}
+      <CreateAudioBookModal
+        isOpen={Boolean(createOpen)}
+        onClose={() => onCloseCreate?.()}
+        onSave={handleSaveModal}
+      />
+
+      <EditAudioBookModal
+        book={editingBook}
+        isOpen={Boolean(editingBook)}
+        onClose={() => setEditingBook(null)}
         onSave={handleSaveModal}
       />
 
