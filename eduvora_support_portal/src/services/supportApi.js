@@ -56,13 +56,19 @@ export async function getTicketConversations(ticketId) {
   return mapZohoConversations(data.messages || []);
 }
 
-export async function sendAgentReply(ticketId, { content, isInternal = false, toEmail = '' }) {
+export async function sendAgentReply(
+  ticketId,
+  { content, isInternal = false, toEmail = '', agentId = '', agentName = '', agentRole = '' }
+) {
   return apiRequest(`/tickets/${ticketId}/agent-reply`, {
     method: 'POST',
     body: JSON.stringify({
       content: content.trim(),
       isInternal,
       toEmail,
+      agentId,
+      agentName,
+      agentRole,
     }),
   });
 }
@@ -72,6 +78,11 @@ export async function updateTicket(ticketId, patch) {
     method: 'PATCH',
     body: JSON.stringify(patch),
   });
+}
+
+export async function getSupportAgents() {
+  const data = await apiRequest('/agents');
+  return Array.isArray(data.agents) ? data.agents : [];
 }
 
 export async function getFaqs() {

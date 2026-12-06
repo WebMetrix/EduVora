@@ -135,19 +135,31 @@ export function useTickets() {
   }, []);
 
   const submitReply = useCallback(
-    async (ticketId, content, isInternal, toEmail) => {
+    async (ticketId, content, isInternal, toEmail, agentMeta = {}) => {
       if (!content.trim()) return;
       setIsSendingReply(true);
       setActionError('');
       try {
-        await sendAgentReply(ticketId, { content, isInternal, toEmail });
+        const created = await sendAgentReply(ticketId, {
+          content,
+          isInternal,
+          toEmail,
+          agentId: agentMeta.agentId || '',
+          agentName: agentMeta.agentName || '',
+          agentRole: agentMeta.agentRole || '',
+        });
+
         const newMsg = {
-          id: `local-${Date.now()}`,
+          id: String(created?.id || `local-${Date.now()}`),
           sender: 'support',
           isInternal,
+          agentId: created?.agentId || agentMeta.agentId || null,
+          agentName: created?.agentName || agentMeta.agentName || '',
+          agentRole: created?.agentRole || agentMeta.agentRole || '',
           text: content.trim(),
           time: t('common.justNow'),
         };
+
         setTickets((prev) =>
           prev.map((ticket) =>
             ticket.id === ticketId
@@ -174,13 +186,32 @@ export function useTickets() {
       setIsUpdatingTicket(true);
       setActionError('');
       try {
-        await updateTicket(ticketId, patch);
+        const updated = await updateTicket(ticketId, patch);
+        const hasAssignmentChange = Object.prototype.hasOwnProperty.call(
+          patch || {},
+          'assigneeId'
+        );
+        const { assigneeName, ...restPatch } = patch || {};
+
         setTickets((prev) =>
-          prev.map((ticket) =>
-            ticket.id === ticketId
-              ? { ...ticket, ...patch, updatedAt: t('common.justNow') }
-              : ticket
-          )
+          prev.map((ticket) => {
+            if (ticket.id !== ticketId) return ticket;
+            return {
+              ...ticket,
+              ...restPatch,
+              ...(hasAssignmentChange
+                ? {
+                    assigneeId:
+                      updated?.portalAssigneeId ?? patch.assigneeId ?? null,
+                    assignee:
+                      updated?.portalAssigneeName ||
+                      assigneeName ||
+                      t('common.unassigned'),
+                  }
+                : {}),
+              updatedAt: t('common.justNow'),
+            };
+          })
         );
       } catch (err) {
         setActionError(err.message || t('errors.updateTicket'));

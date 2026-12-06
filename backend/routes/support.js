@@ -52,6 +52,29 @@ async function getValidZohoFromAddress(departmentId) {
 }
 
 // ============================================================================
+// SUPPORT AGENTS
+// ============================================================================
+
+// GET /support/agents
+router.get('/agents', async (_req, res) => {
+  try {
+    const result = await pool.request().execute('EV_GetSupportAgents');
+    const agents = (result.recordset || []).map((row) => ({
+      agentId: row.AgentId,
+      displayName: row.DisplayName,
+      roleTitle: row.RoleTitle || '',
+      email: row.Email || '',
+      availability: row.Availability || 'online',
+      oooEnabled: Boolean(row.OooEnabled),
+    }));
+    res.json({ agents });
+  } catch (err) {
+    logger.error(`Get support agents error: ${err?.message || err}`);
+    res.status(500).json({ error: 'Failed to load support agents.' });
+  }
+});
+
+// ============================================================================
 // TICKETS
 // ============================================================================
 
@@ -66,8 +89,39 @@ router.get('/tickets', async (req, res) => {
     const data = await zohoRequest(
       `/tickets/search?email=${encodeURIComponent(email)}&limit=25&sortBy=-modifiedTime`
     );
+    const tickets = data?.data || [];
 
-    res.json({ tickets: data?.data || [] });
+    // Merge portal-level EduVora assignments from SQL Server
+    const assignmentMap = new Map();
+    if (tickets.length > 0) {
+      try {
+        const csv = tickets.map((t) => String(t.id)).join(',');
+        const assignRes = await pool
+          .request()
+          .input('TicketIdsCsv', sql.NVarChar(sql.MAX), csv)
+          .execute('EV_GetTicketAssignments');
+
+        for (const row of assignRes.recordset || []) {
+          assignmentMap.set(String(row.ZohoTicketId), {
+            portalAssigneeId: row.AssignedAgentId || null,
+            portalAssigneeName: row.AssignedAgentName || null,
+          });
+        }
+      } catch (dbErr) {
+        logger.error(`Fetch ticket assignments error: ${dbErr?.message || dbErr}`);
+      }
+    }
+
+    const enriched = tickets.map((t) => {
+      const assign = assignmentMap.get(String(t.id));
+      return {
+        ...t,
+        portalAssigneeId: assign?.portalAssigneeId || null,
+        portalAssigneeName: assign?.portalAssigneeName || null,
+      };
+    });
+
+    res.json({ tickets: enriched });
   } catch (err) {
     logger.error(`Zoho get tickets error: ${err?.message || err}`);
     res.status(500).json({ error: err.message });
@@ -129,41 +183,67 @@ router.post('/tickets', async (req, res) => {
   }
 });
 
-// 3. PATCH /support/tickets/:ticketId (Update status, priority, category, assignee)
+// 3. PATCH /support/tickets/:ticketId (Update Zoho fields + SQL Server Assign/Unassign)
 router.patch('/tickets/:ticketId', async (req, res) => {
   try {
     const { ticketId } = req.params;
-    const { status, priority, category, assigneeId } = req.body || {};
+    const { status, priority, category, assigneeId, assigneeName } = req.body || {};
 
-    const payload = {};
-    if (status) payload.status = String(status).trim();
-    if (priority) payload.priority = String(priority).trim();
+    const hasAssignmentChange = Object.prototype.hasOwnProperty.call(
+      req.body || {},
+      'assigneeId'
+    );
+
+    const zohoPayload = {};
+    if (status) zohoPayload.status = String(status).trim();
+    if (priority) zohoPayload.priority = String(priority).trim();
     if (category) {
-      payload.category = String(category).replace(/\s*&\s*/g, ' and ').trim();
+      zohoPayload.category = String(category).replace(/\s*&\s*/g, ' and ').trim();
     }
 
-    // Zoho Desk requires a numeric int64 assigneeId (skip EduVora UUIDs unless mapped)
-    if (assigneeId) {
-      const candidate = /^\d+$/.test(String(assigneeId).trim())
-        ? String(assigneeId).trim()
-        : String(process.env.ZOHO_DEFAULT_AGENT_ID || '').trim();
-      if (/^\d+$/.test(candidate)) {
-        payload.assigneeId = candidate;
-      }
+    let updated = {};
+    if (Object.keys(zohoPayload).length > 0) {
+      updated = await zohoRequest(`/tickets/${ticketId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(zohoPayload),
+      });
     }
 
-    if (Object.keys(payload).length === 0) {
+    // Update EduVora multi-agent assignment in SQL Server (supports assign + unassign)
+    let assignment = null;
+    if (hasAssignmentChange) {
+      const cleanAssigneeId = assigneeId ? String(assigneeId).trim() : null;
+      const cleanAssigneeName = assigneeName ? String(assigneeName).trim() : null;
+      const assignedBy =
+        String(
+          req.user?.agentId || req.user?.id || req.body?.assignedByAgentId || ''
+        ).trim() || null;
+
+      const assignRes = await pool
+        .request()
+        .input('ZohoTicketId', sql.NVarChar(50), String(ticketId))
+        .input('AssignedAgentId', sql.NVarChar(50), cleanAssigneeId)
+        .input('AssignedAgentName', sql.NVarChar(120), cleanAssigneeName)
+        .input('AssignedByAgentId', sql.NVarChar(50), assignedBy)
+        .execute('EV_AssignSupportTicket');
+
+      const row = assignRes.recordset?.[0];
+      assignment = {
+        portalAssigneeId: row?.AssignedAgentId || null,
+        portalAssigneeName: row?.AssignedAgentName || null,
+      };
+    }
+
+    if (Object.keys(zohoPayload).length === 0 && !hasAssignmentChange) {
       return res.json({ skipped: true });
     }
 
-    const updated = await zohoRequest(`/tickets/${ticketId}`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
+    res.json({
+      ...updated,
+      ...(assignment || {}),
     });
-
-    res.json(updated);
   } catch (err) {
-    logger.error(`Zoho update ticket error: ${err?.message || err}`);
+    logger.error(`Update ticket error: ${err?.message || err}`);
     res.status(500).json({ error: err?.message || 'Failed to update ticket.' });
   }
 });
@@ -172,23 +252,45 @@ router.patch('/tickets/:ticketId', async (req, res) => {
 router.get('/tickets/:ticketId/conversations', async (req, res) => {
   try {
     const { ticketId } = req.params;
-    const data = await zohoRequest(
-      `/tickets/${ticketId}/conversations?limit=100`
-    );
+
+    const [data, attrResult] = await Promise.all([
+      zohoRequest(`/tickets/${ticketId}/conversations?limit=100`),
+      pool
+        .request()
+        .input('ZohoTicketId', sql.NVarChar(50), String(ticketId))
+        .execute('EV_GetTicketReplyAttributions')
+        .catch((dbErr) => {
+          logger.error(`Fetch reply attributions error: ${dbErr?.message || dbErr}`);
+          return { recordset: [] };
+        }),
+    ]);
+
+    const attrMap = new Map();
+    for (const row of attrResult?.recordset || []) {
+      attrMap.set(String(row.ZohoMessageId), {
+        agentId: row.AgentId,
+        agentName: row.AgentName,
+        agentRole: row.AgentRole || '',
+      });
+    }
+
     const items = data?.data || [];
 
-    // Hydrate full HTML content for email threads (conversations list only returns truncated summary)
+    // Hydrate full HTML content for email threads and merge agent attribution
     const hydrated = await Promise.all(
       items.map(async (item) => {
+        const attr = item?.id ? attrMap.get(String(item.id)) : null;
+        const enrichedItem = attr ? { ...item, ...attr } : item;
+
         if (String(item?.type || '').toLowerCase() !== 'thread' || !item.id) {
-          return item;
+          return enrichedItem;
         }
         try {
           const thread = await zohoRequest(
             `/tickets/${ticketId}/threads/${item.id}`
           );
           return {
-            ...item,
+            ...enrichedItem,
             content: thread?.content || item.content || item.summary || '',
             contentType: thread?.contentType || item.contentType || 'plainText',
           };
@@ -196,7 +298,7 @@ router.get('/tickets/:ticketId/conversations', async (req, res) => {
           logger.error(
             `Failed to hydrate thread ${item.id}: ${threadErr?.message || threadErr}`
           );
-          return item;
+          return enrichedItem;
         }
       })
     );
@@ -269,12 +371,68 @@ router.post('/tickets/:ticketId/agent-reply', async (req, res) => {
       to,
       toEmail,
       customerEmail,
+      agentId,
+      agentName,
+      agentRole,
     } = req.body || {};
 
     const trimmedContent = String(content || '').trim();
     if (!trimmedContent) {
       return res.status(400).json({ error: 'Reply content is required.' });
     }
+
+    const resolvedAgentId = String(
+      req.user?.agentId ||
+        req.user?.id ||
+        agentId ||
+        process.env.DEFAULT_SUPPORT_AGENT_ID ||
+        ''
+    ).trim();
+    const resolvedAgentName = String(
+      agentName || req.user?.fullName || req.user?.name || 'EduVora Support'
+    ).trim();
+    const resolvedAgentRole = String(agentRole || req.user?.role || '').trim();
+
+    // Enforce: ticket must be assigned to the replying support agent
+    const assignRes = await pool
+      .request()
+      .input('TicketIdsCsv', sql.NVarChar(sql.MAX), String(ticketId))
+      .execute('EV_GetTicketAssignments');
+
+    const currentAssignment = assignRes.recordset?.[0];
+    const assignedAgentId = String(currentAssignment?.AssignedAgentId || '').trim();
+    const assignedAgentName = String(currentAssignment?.AssignedAgentName || '').trim();
+
+    if (!assignedAgentId) {
+      return res.status(403).json({
+        error: 'This ticket is unassigned. Assign it to yourself before replying.',
+      });
+    }
+
+    if (!resolvedAgentId || assignedAgentId !== resolvedAgentId) {
+      return res.status(403).json({
+        error: assignedAgentName
+          ? `This ticket is assigned to ${assignedAgentName}. Reassign it to yourself before replying.`
+          : 'You can only reply to tickets assigned to you.',
+      });
+    }
+
+    const persistAttribution = async (zohoMessageId, messageType) => {
+      if (!zohoMessageId || !resolvedAgentId) return;
+      try {
+        await pool
+          .request()
+          .input('ZohoMessageId', sql.NVarChar(50), String(zohoMessageId))
+          .input('ZohoTicketId', sql.NVarChar(50), String(ticketId))
+          .input('MessageType', sql.NVarChar(20), messageType)
+          .input('AgentId', sql.NVarChar(50), resolvedAgentId)
+          .input('AgentName', sql.NVarChar(120), resolvedAgentName)
+          .input('AgentRole', sql.NVarChar(100), resolvedAgentRole || null)
+          .execute('EV_SaveReplyAttribution');
+      } catch (dbErr) {
+        logger.error(`Save reply attribution error: ${dbErr?.message || dbErr}`);
+      }
+    };
 
     // Internal Note -> Zoho Desk private comment
     if (isInternal) {
@@ -286,7 +444,14 @@ router.post('/tickets/:ticketId/agent-reply', async (req, res) => {
           isPublic: false,
         }),
       });
-      return res.status(201).json(comment);
+
+      await persistAttribution(comment?.id, 'comment');
+      return res.status(201).json({
+        ...comment,
+        agentId: resolvedAgentId,
+        agentName: resolvedAgentName,
+        agentRole: resolvedAgentRole,
+      });
     }
 
     // Public Reply -> resolve ticket department, valid From address, and customer email
@@ -327,7 +492,13 @@ router.post('/tickets/:ticketId/agent-reply', async (req, res) => {
       }),
     });
 
-    res.status(201).json(reply);
+    await persistAttribution(reply?.id, 'thread');
+    res.status(201).json({
+      ...reply,
+      agentId: resolvedAgentId,
+      agentName: resolvedAgentName,
+      agentRole: resolvedAgentRole,
+    });
   } catch (err) {
     logger.error(`Zoho agent reply error: ${err?.message || err}`);
     res.status(500).json({ error: err?.message || 'Failed to send agent reply.' });

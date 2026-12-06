@@ -1,4 +1,12 @@
 {
+  "accessDenied": {
+    "badge": "403 · Session Required",
+    "title": "Access Denied",
+    "description": "No active support session was found. Please sign in through the EduVora portal with an authorized support account to access this workspace.",
+    "loginButton": "Go to Login",
+    "retryButton": "Recheck Session",
+    "footerNote": "If you believe this is an error, contact your EduVora administrator."
+  },
   "brand": {
     "name": "EduVora",
     "portalSubtitle": "Support Portal",
@@ -138,6 +146,16 @@
     "enterToSendHint": "Enter to send · Shift+Enter for new line",
     "ctrlEnterToSendHint": "Ctrl+Enter to send",
     "slashMacrosHint": "Matching saved macros",
+    "assigneeLabel": "Assignee",
+    "assignToMe": "Assign to me",
+    "unassign": "Unassign",
+    "oooShort": "OOO",
+    "filterAllAgents": "All",
+    "filterAssignedToMe": "My Tickets",
+    "filterUnassigned": "Unassigned",
+    "replyBlockedUnassigned": "Assign this ticket to yourself before sending a reply.",
+    "replyBlockedOtherAgent": "Assigned to {{name}}. Reassign this ticket to yourself to reply.",
+    "takeOver": "Take Over",
     "cannedResponses": [
       {
         "label": "Payout Processing (24–48h)",

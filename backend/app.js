@@ -36,7 +36,7 @@ app.use(cors({
     ],
     credentials: true, // This allows the cookies to be sent back and forth
     origin: true, // Automatically reflects the requesting origin
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Cookie']
 }))
 

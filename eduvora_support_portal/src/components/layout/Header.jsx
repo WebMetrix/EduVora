@@ -60,13 +60,15 @@ export default function Header({
   const dotColor =
     settingsMeta.toneStyles?.[currentOpt?.tone]?.dot || '#10b981';
 
+  const primaryActionLabel = isKbPage ? t('kb.addFaq') : t('nav.newTicket');
+
   return (
-    <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur border-b border-[#ECEAF6] px-4 lg:px-6 flex items-center justify-between gap-3">
-      <div className="flex items-center gap-3">
+    <header className="sticky top-0 z-30 h-14 sm:h-16 bg-white/95 backdrop-blur border-b border-[#ECEAF6] px-3 sm:px-4 lg:px-6 flex items-center justify-between gap-2 sm:gap-3">
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
         <button
           type="button"
           onClick={onOpenMobileDrawer}
-          className="lg:hidden p-2 rounded-xl text-slate-700 hover:bg-[#F3EEFF] hover:text-[#5D1CF5] transition-colors"
+          className="lg:hidden p-2 -ml-1 rounded-xl text-slate-700 hover:bg-[#F3EEFF] hover:text-[#5D1CF5] transition-colors shrink-0"
           aria-label={t('nav.aria.openMenu')}
         >
           <Menu className="w-5 h-5" />
@@ -75,24 +77,25 @@ export default function Header({
         <button
           type="button"
           onClick={onToggleDesktopSidebar}
-          className="hidden lg:inline-flex p-2 rounded-xl text-slate-600 hover:bg-[#F3EEFF] hover:text-[#5D1CF5] transition-colors"
+          className="hidden lg:inline-flex p-2 rounded-xl text-slate-600 hover:bg-[#F3EEFF] hover:text-[#5D1CF5] transition-colors shrink-0"
           aria-label={t('nav.aria.toggleSidebar')}
         >
           <Menu className="w-5 h-5" />
         </button>
+
+        <div className="lg:hidden min-w-0 shrink-0">
+          <BrandLogo />
+        </div>
       </div>
 
-      <div className="lg:hidden">
-        <BrandLogo />
-      </div>
-
-      <div className="flex items-center gap-2 sm:gap-3">
+      <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
         <button
           type="button"
           onClick={onRefreshAll}
           disabled={isRefreshing}
-          className="p-2 rounded-xl text-slate-500 hover:bg-[#F3EEFF] hover:text-[#5D1CF5] transition-colors disabled:opacity-50"
+          className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:bg-[#F3EEFF] hover:text-[#5D1CF5] transition-colors disabled:opacity-50 shrink-0"
           title={t('nav.aria.syncBackend')}
+          aria-label={t('nav.aria.syncBackend')}
         >
           <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
         </button>
@@ -100,20 +103,22 @@ export default function Header({
         <button
           type="button"
           onClick={isKbPage ? onNewFaq : onOpenNewTicket}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F3EEFF] hover:bg-purple-100 text-[#5D1CF5] text-xs font-semibold transition-colors"
+          title={primaryActionLabel}
+          aria-label={primaryActionLabel}
+          className="w-9 h-9 sm:w-auto sm:h-9 sm:px-3.5 rounded-xl bg-[#F3EEFF] hover:bg-purple-100 text-[#5D1CF5] text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors shrink-0"
         >
-          <Plus className="w-3.5 h-3.5" />
-          {isKbPage ? t('kb.addFaq') : t('nav.newTicket')}
+          <Plus className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
+          <span className="hidden sm:inline">{primaryActionLabel}</span>
         </button>
 
-        <div className="relative" ref={dropdownRef}>
+        <div className="relative shrink-0" ref={dropdownRef}>
           <button
             type="button"
             onClick={() => setMenuOpen((prev) => !prev)}
-            className="flex items-center gap-2.5 p-1 pr-1.5 rounded-full lg:rounded-xl hover:bg-[#F8F7FC] transition-colors"
+            className="flex items-center gap-2.5 p-0.5 lg:p-1 lg:pr-1.5 rounded-full lg:rounded-xl hover:bg-[#F8F7FC] transition-colors"
           >
             <div className="relative">
-              <div className="w-9 h-9 rounded-full bg-[#F3EEFF] text-[#5D1CF5] font-bold text-xs flex items-center justify-center border border-purple-200/70">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#F3EEFF] text-[#5D1CF5] font-bold text-xs flex items-center justify-center border border-purple-200/70">
                 {initials}
               </div>
               <span

@@ -5,7 +5,8 @@ export function getCachedAgentProfile() {
   try {
     const rawLogin = sessionStorage.getItem('LoginDetail');
     if (rawLogin) {
-      loginUser = JSON.parse(rawLogin)?.user || null;
+      const parsed = JSON.parse(rawLogin);
+      loginUser = parsed?.user || (parsed?.id || parsed?.email ? parsed : null);
     }
   } catch {}
 
@@ -16,25 +17,35 @@ export function getCachedAgentProfile() {
     }
   } catch {}
 
-  const backendId = String(
-    loginUser?.id || import.meta.env.VITE_DEFAULT_AGENT_ID || ''
-  ).trim();
+  // Block access if neither sessionStorage entry exists
+  if (!loginUser && !cachedProfile) {
+    return null;
+  }
 
-  const uiAgentId = String(
-    cachedProfile?.UserID || backendId || ''
+  const backendId = String(loginUser?.id || '').trim();
+  const uiAgentId = String(cachedProfile?.UserID || backendId || '').trim();
+  const displayName = String(
+    loginUser?.name ||
+      cachedProfile?.FullName ||
+      loginUser?.username ||
+      cachedProfile?.Username ||
+      ''
   ).trim();
+  const email = String(
+    loginUser?.email || cachedProfile?.EmailAddress || ''
+  ).trim();
+  const roleTitle = String(cachedProfile?.CurrentRankName || '').trim();
+
+  // Block access if session objects exist but carry no usable identity
+  if (!backendId && !uiAgentId && !email) {
+    return null;
+  }
 
   return {
-    agentId: backendId,           // Sent to backend APIs (UUID)
-    displayAgentId: uiAgentId,    // Shown in UI (USR-2E1B3164)
-    displayName: String(
-      loginUser?.name ||
-        cachedProfile?.FullName ||
-        loginUser?.username ||
-        cachedProfile?.Username ||
-        ''
-    ).trim(),
-    email: String(loginUser?.email || cachedProfile?.EmailAddress || '').trim(),
-    roleTitle: String(cachedProfile?.CurrentRankName || '').trim(),
+    agentId: backendId || uiAgentId, // Sent to backend APIs (UUID)
+    displayAgentId: uiAgentId,       // Shown in UI (USR-2E1B3164)
+    displayName,
+    email,
+    roleTitle,
   };
 }

@@ -17,6 +17,7 @@ import {
   Loader2,
   AlertCircle,
   FileSignature,
+  UserCheck,
 } from 'lucide-react';
 import {
   STATUS_KEYS,
@@ -51,6 +52,7 @@ const getTicketTime = (ticket, preferCreated = false) => {
 export default function TicketsDeskPage({
   tickets = [],
   categories = [],
+  agents = [],
   selectedTicketId,
   isLoading,
   isLoadingMessages,
@@ -70,6 +72,7 @@ export default function TicketsDeskPage({
   const { t, tRaw } = useI18n();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [assigneeFilter, setAssigneeFilter] = useState('all');
   const [replyMode, setReplyMode] = useState('public');
   const [replyText, setReplyText] = useState('');
   const [showCanned, setShowCanned] = useState(false);
@@ -124,6 +127,8 @@ export default function TicketsDeskPage({
     return tickets.filter((tk) => {
       if (customerFilter && tk.customerEmail !== customerFilter) return false;
       if (statusFilter !== 'All' && tk.status !== statusFilter) return false;
+      if (assigneeFilter === 'mine' && tk.assigneeId !== agentSettings?.agentId) return false;
+      if (assigneeFilter === 'unassigned' && tk.assigneeId) return false;
       const q = searchQuery.trim().toLowerCase();
       if (!q) return true;
       return (
@@ -131,10 +136,11 @@ export default function TicketsDeskPage({
         String(tk.subject || '').toLowerCase().includes(q) ||
         String(tk.customerName || '').toLowerCase().includes(q) ||
         String(tk.customerEmail || '').toLowerCase().includes(q) ||
-        String(tk.category || '').toLowerCase().includes(q)
+        String(tk.category || '').toLowerCase().includes(q) ||
+        String(tk.assignee || '').toLowerCase().includes(q)
       );
     });
-  }, [tickets, searchQuery, statusFilter, customerFilter]);
+  }, [tickets, searchQuery, statusFilter, assigneeFilter, customerFilter, agentSettings?.agentId]);
 
   const sortedTickets = useMemo(() => {
     const list = [...filteredTickets];
@@ -197,10 +203,17 @@ export default function TicketsDeskPage({
 
   const hasSignature = Boolean(String(agentSettings.signature || '').trim());
 
+  const currentAgentId = String(agentSettings?.agentId || '').trim();
+  const assignedAgentId = String(activeTicket?.assigneeId || '').trim();
+  const isAssignedToMe = Boolean(
+    currentAgentId && assignedAgentId && assignedAgentId === currentAgentId
+  );
+  const canReply = isAssignedToMe;
+
   const handleSubmitReply = async (e) => {
     e?.preventDefault();
     const cleanBody = replyText.trim();
-    if (!cleanBody || !activeTicket || isSendingReply) return;
+    if (!cleanBody || !activeTicket || isSendingReply || !canReply) return;
 
     const isInternal = replyMode === 'internal';
     const sig = String(agentSettings.signature || '').trim();
@@ -222,20 +235,13 @@ export default function TicketsDeskPage({
         activeTicket.id,
         finalContent,
         isInternal,
-        activeTicket.customerEmail
+        activeTicket.customerEmail,
+        {
+          agentId: agentSettings.agentId || '',
+          agentName: agentSettings.displayName || '',
+          agentRole: agentSettings.roleTitle || '',
+        }
       );
-
-      const isUnassigned = !activeTicket.assigneeId && !activeTicket.assignee;
-      if (
-        agentSettings.autoAssignOnReply &&
-        isUnassigned &&
-        agentSettings.agentId &&
-        onUpdateTicket
-      ) {
-        onUpdateTicket(activeTicket.id, {
-          assigneeId: agentSettings.agentId,
-        }).catch(() => {});
-      }
 
       setReplyText('');
       setShowCanned(false);
@@ -245,7 +251,7 @@ export default function TicketsDeskPage({
   };
 
   const handleComposerKeyDown = (e) => {
-    if (e.key !== 'Enter') return;
+    if (!canReply || e.key !== 'Enter') return;
 
     if (e.ctrlKey || e.metaKey) {
       e.preventDefault();
@@ -265,6 +271,7 @@ export default function TicketsDeskPage({
 
   const renderPropertiesPanel = () => {
     if (!activeTicket) return null;
+
     return (
       <div className="space-y-4">
         <div className="rounded-xl border border-[#ECEAF6] bg-[#FCFBFF] p-3.5 space-y-2.5">
@@ -296,6 +303,65 @@ export default function TicketsDeskPage({
         </div>
 
         <div className="space-y-3">
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+                <UserCheck className="w-3.5 h-3.5" /> {t('ticketsDesk.assigneeLabel')}
+              </label>
+              {currentAgentId &&
+                (isAssignedToMe ? (
+                  <button
+                    type="button"
+                    disabled={isUpdatingTicket}
+                    onClick={() =>
+                      onUpdateTicket(activeTicket.id, {
+                        assigneeId: null,
+                        assigneeName: null,
+                      })
+                    }
+                    className="text-[11px] font-semibold text-rose-600 hover:underline disabled:opacity-50"
+                  >
+                    {t('ticketsDesk.unassign')}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={isUpdatingTicket}
+                    onClick={() =>
+                      onUpdateTicket(activeTicket.id, {
+                        assigneeId: currentAgentId,
+                        assigneeName: agentSettings.displayName || '',
+                      })
+                    }
+                    className="text-[11px] font-semibold text-[#5D1CF5] hover:underline disabled:opacity-50"
+                  >
+                    {t('ticketsDesk.assignToMe')}
+                  </button>
+                ))}
+            </div>
+            <select
+              disabled={isUpdatingTicket}
+              value={activeTicket.assigneeId || ''}
+              onChange={(e) => {
+                const selectedId = e.target.value || null;
+                const picked = agents.find((a) => a.agentId === selectedId);
+                onUpdateTicket(activeTicket.id, {
+                  assigneeId: selectedId,
+                  assigneeName: picked?.displayName || null,
+                });
+              }}
+              className="w-full px-3 py-2 rounded-xl border border-[#ECEAF6] bg-white text-xs font-medium text-slate-800 focus:outline-none focus:border-[#5D1CF5] disabled:opacity-60"
+            >
+              <option value="">{t('common.unassigned')}</option>
+              {agents.map((ag) => (
+                <option key={ag.agentId} value={ag.agentId}>
+                  {ag.displayName}
+                  {ag.oooEnabled ? ` (${t('ticketsDesk.oooShort')})` : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div>
             <label className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-1">
               <CheckCircle2 className="w-3.5 h-3.5" /> {t('ticketsDesk.statusLabel')}
@@ -423,6 +489,27 @@ export default function TicketsDeskPage({
               </button>
             ))}
           </div>
+
+          <div className="grid grid-cols-3 gap-1 p-0.5 rounded-xl bg-[#F8F7FC] border border-[#ECEAF6]">
+            {[
+              { id: 'all', label: t('ticketsDesk.filterAllAgents') },
+              { id: 'mine', label: t('ticketsDesk.filterAssignedToMe') },
+              { id: 'unassigned', label: t('ticketsDesk.filterUnassigned') },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setAssigneeFilter(tab.id)}
+                className={`px-2 py-1 rounded-lg text-[10px] font-semibold transition-colors truncate ${
+                  assigneeFilter === tab.id
+                    ? 'bg-white text-[#5D1CF5] shadow-2xs'
+                    : 'text-slate-500 hover:text-slate-700'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
@@ -486,6 +573,12 @@ export default function TicketsDeskPage({
                       }`}
                     >
                       {t(`priorities.${ticket.priority}`) || ticket.priority}
+                    </span>
+                  </div>
+                  <div className="mt-1 flex items-center gap-1 text-[10px] text-slate-400">
+                    <UserCheck className="w-3 h-3 shrink-0" />
+                    <span className="truncate">
+                      {ticket.assigneeId ? ticket.assignee : t('common.unassigned')}
                     </span>
                   </div>
                 </button>
@@ -583,7 +676,11 @@ export default function TicketsDeskPage({
                       <div key={msg.id} className="flex flex-col items-end">
                         <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs sm:text-sm text-amber-950">
                           <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700 mb-1">
-                            <Lock className="w-3 h-3" /> {t('ticketsDesk.internalNoteBadge')}
+                            <Lock className="w-3 h-3" />
+                            <span>
+                              {t('ticketsDesk.internalNoteBadge')}
+                              {msg.agentName ? ` · ${msg.agentName}` : ''}
+                            </span>
                           </div>
                           <p className="whitespace-pre-wrap break-words">{msg.text}</p>
                         </div>
@@ -597,6 +694,11 @@ export default function TicketsDeskPage({
                       key={msg.id}
                       className={`flex flex-col ${isSupport ? 'items-end' : 'items-start'}`}
                     >
+                      {isSupport && (
+                        <span className="text-[11px] font-semibold text-slate-500 mb-1 pr-11">
+                          {msg.agentName || t('brand.supportAgentAlt')}
+                        </span>
+                      )}
                       <div
                         className={`flex items-end gap-2.5 max-w-[85%] ${
                           isSupport ? 'flex-row-reverse' : 'flex-row'
@@ -604,7 +706,11 @@ export default function TicketsDeskPage({
                       >
                         <img
                           src={isSupport ? supportAvatar : customerAvatar}
-                          alt={isSupport ? t('brand.supportAgentAlt') : activeTicket.customerName}
+                          alt={
+                            isSupport
+                              ? msg.agentName || t('brand.supportAgentAlt')
+                              : activeTicket.customerName
+                          }
                           className={`w-8 h-8 rounded-full shrink-0 border border-slate-200 bg-white shadow-xs ${
                             isSupport ? 'object-contain p-0.5' : 'object-cover'
                           }`}
@@ -646,12 +752,45 @@ export default function TicketsDeskPage({
             </div>
 
             <div className="bg-white border-t border-[#ECEAF6] p-3.5 space-y-2.5">
+              {!canReply && (
+                <div className="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Lock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                    <span>
+                      {assignedAgentId
+                        ? t('ticketsDesk.replyBlockedOtherAgent', {
+                            name: activeTicket.assignee,
+                          })
+                        : t('ticketsDesk.replyBlockedUnassigned')}
+                    </span>
+                  </div>
+                  {currentAgentId && (
+                    <button
+                      type="button"
+                      disabled={isUpdatingTicket}
+                      onClick={() =>
+                        onUpdateTicket(activeTicket.id, {
+                          assigneeId: currentAgentId,
+                          assigneeName: agentSettings.displayName || '',
+                        })
+                      }
+                      className="px-2.5 py-1 rounded-lg bg-[#5D1CF5] hover:bg-[#4B14CC] text-white text-[11px] font-semibold transition-colors disabled:opacity-50 shrink-0"
+                    >
+                      {assignedAgentId
+                        ? t('ticketsDesk.takeOver')
+                        : t('ticketsDesk.assignToMe')}
+                    </button>
+                  )}
+                </div>
+              )}
+
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="inline-flex rounded-xl bg-[#F8F7FC] p-0.5 border border-[#ECEAF6]">
                   <button
                     type="button"
+                    disabled={!canReply}
                     onClick={() => setReplyMode('public')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                       replyMode === 'public'
                         ? 'bg-[#5D1CF5] text-white'
                         : 'text-slate-600 hover:text-[#5D1CF5]'
@@ -661,8 +800,9 @@ export default function TicketsDeskPage({
                   </button>
                   <button
                     type="button"
+                    disabled={!canReply}
                     onClick={() => setReplyMode('internal')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                       replyMode === 'internal'
                         ? 'bg-amber-500 text-white'
                         : 'text-slate-600 hover:text-amber-700'
@@ -676,9 +816,10 @@ export default function TicketsDeskPage({
                   {replyMode === 'public' && hasSignature && (
                     <button
                       type="button"
+                      disabled={!canReply}
                       onClick={() => setAttachSignature((prev) => !prev)}
                       title={t('ticketsDesk.signaturePreviewTitle')}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                         attachSignature
                           ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                           : 'bg-white text-slate-500 border-[#ECEAF6] hover:text-slate-700'
@@ -691,15 +832,16 @@ export default function TicketsDeskPage({
 
                   <button
                     type="button"
+                    disabled={!canReply}
                     onClick={() => setShowCanned((prev) => !prev)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-[#5D1CF5] bg-[#F3EEFF] hover:bg-purple-100"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-[#5D1CF5] bg-[#F3EEFF] hover:bg-purple-100 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Sparkles className="w-3.5 h-3.5" /> {t('ticketsDesk.cannedButton')}
                   </button>
                 </div>
               </div>
 
-              {showCanned && (
+              {canReply && showCanned && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 p-2 rounded-xl bg-[#F8F7FC] border border-[#ECEAF6] max-h-40 overflow-y-auto">
                   {macroOptions.map((m) => (
                     <button
@@ -722,7 +864,7 @@ export default function TicketsDeskPage({
                 </div>
               )}
 
-              {!showCanned && slashMatches.length > 0 && (
+              {canReply && !showCanned && slashMatches.length > 0 && (
                 <div className="p-2 rounded-xl bg-[#FCFBFF] border border-purple-200 space-y-1">
                   <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 px-1">
                     {t('ticketsDesk.slashMacrosHint')}
@@ -752,13 +894,13 @@ export default function TicketsDeskPage({
                     value={replyText}
                     onChange={(e) => setReplyText(e.target.value)}
                     onKeyDown={handleComposerKeyDown}
-                    disabled={!activeTicket || isSendingReply}
+                    disabled={!activeTicket || isSendingReply || !canReply}
                     placeholder={
                       replyMode === 'internal'
                         ? t('ticketsDesk.placeholderInternal')
                         : t('ticketsDesk.placeholderPublic')
                     }
-                    className={`flex-1 px-3.5 py-2 rounded-xl border text-xs sm:text-sm focus:outline-none resize-none disabled:opacity-50 ${
+                    className={`flex-1 px-3.5 py-2 rounded-xl border text-xs sm:text-sm focus:outline-none resize-none disabled:opacity-50 disabled:cursor-not-allowed ${
                       replyMode === 'internal'
                         ? 'border-amber-200 bg-amber-50/40 focus:border-amber-400'
                         : 'border-[#ECEAF6] bg-[#F8F7FC] focus:bg-white focus:border-[#5D1CF5]'
@@ -766,8 +908,8 @@ export default function TicketsDeskPage({
                   />
                   <button
                     type="submit"
-                    disabled={!activeTicket || isSendingReply || !replyText.trim()}
-                    className={`p-2.5 rounded-xl text-white transition-colors disabled:opacity-50 shrink-0 ${
+                    disabled={!activeTicket || isSendingReply || !canReply || !replyText.trim()}
+                    className={`p-2.5 rounded-xl text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0 ${
                       replyMode === 'internal'
                         ? 'bg-amber-500 hover:bg-amber-600'
                         : 'bg-[#5D1CF5] hover:bg-[#4B14CC]'

@@ -9,28 +9,39 @@ import TicketsDeskPage from './pages/TicketsDeskPage';
 import KnowledgeBasePage from './pages/KnowledgeBasePage';
 import CustomersPage from './pages/CustomersPage';
 import SettingsPage from './pages/SettingsPage';
+import AccessDeniedPage from './pages/AccessDeniedPage';
 import { useTickets } from './hooks/useTickets';
 import { useFaqs } from './hooks/useFaqs';
 import { useAgentSettings } from './hooks/useAgentSettings';
+import { getSupportAgents } from './services/supportApi';
 import { getCachedAgentProfile } from './utils/sessionProfile';
 import { useI18n } from './i18n/I18nContext';
 import { useSupportNotifications } from './hooks/useSupportNotifications';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import OooHandoverBanner from './components/OooHandoverBanner';
 
-export default function App() {
+function SupportPortalShell({ sessionProfile }) {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [customerFilter, setCustomerFilter] = useState('');
   const [showNewTicketModal, setShowNewTicketModal] = useState(false);
   const [addFaqTrigger, setAddFaqTrigger] = useState(0);
+  const [supportAgents, setSupportAgents] = useState([]);
 
   const ticketsState = useTickets();
   const faqsState = useFaqs();
-
-  const sessionProfile = useMemo(() => getCachedAgentProfile(), []);
   const agentSettingsState = useAgentSettings(sessionProfile);
+
+  const loadSupportAgents = useCallback(() => {
+    getSupportAgents()
+      .then((list) => setSupportAgents(Array.isArray(list) ? list : []))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    loadSupportAgents();
+  }, [loadSupportAgents]);
 
   const handleSelectTicket = useCallback(
     (ticket) => {
@@ -44,7 +55,17 @@ export default function App() {
     ticketsState.refreshTickets();
     faqsState.refreshFaqs();
     agentSettingsState.refreshSettings();
-  }, [ticketsState, faqsState, agentSettingsState]);
+    loadSupportAgents();
+  }, [ticketsState, faqsState, agentSettingsState, loadSupportAgents]);
+
+  const handleSaveSettings = useCallback(
+    async (nextSettings) => {
+      const saved = await agentSettingsState.saveSettings(nextSettings);
+      loadSupportAgents();
+      return saved;
+    },
+    [agentSettingsState, loadSupportAgents]
+  );
 
   useKeyboardShortcuts({
     enabled: true,
@@ -149,7 +170,7 @@ export default function App() {
           settingsMeta={agentSettingsState.meta}
         />
 
-        <main className="flex-1 p-4 lg:p-6 pb-24 lg:pb-8 max-w-[1440px] w-full mx-auto">
+        <main className="flex-1 p-4 lg:p-6 pb-20 lg:pb-8 max-w-[1440px] w-full mx-auto">
           {activeTab !== 'settings' && (
             <OooHandoverBanner
               enabled={Boolean(currentSettings.oooEnabled)}
@@ -159,7 +180,7 @@ export default function App() {
               onDisableOoo={
                 agentSettingsState.saveSettings
                   ? () =>
-                      agentSettingsState.saveSettings({
+                      handleSaveSettings({
                         ...currentSettings,
                         oooEnabled: false,
                       })
@@ -187,6 +208,7 @@ export default function App() {
             <TicketsDeskPage
               tickets={ticketsState.tickets}
               categories={activeCategoryNames}
+              agents={supportAgents}
               selectedTicketId={ticketsState.selectedTicketId}
               isLoading={ticketsState.isLoading}
               isLoadingMessages={ticketsState.isLoadingMessages}
@@ -251,7 +273,7 @@ export default function App() {
                 isLoading={agentSettingsState.isLoading}
                 isSaving={agentSettingsState.isSaving}
                 error={agentSettingsState.error}
-                onSaveSettings={agentSettingsState.saveSettings}
+                onSaveSettings={handleSaveSettings}
               />
               <Footer onSelectTab={setActiveTab} />
             </>
@@ -274,4 +296,18 @@ export default function App() {
       )}
     </div>
   );
+}
+
+export default function App() {
+  const [sessionProfile, setSessionProfile] = useState(() => getCachedAgentProfile());
+
+  const recheckSession = useCallback(() => {
+    setSessionProfile(getCachedAgentProfile());
+  }, []);
+
+  if (!sessionProfile) {
+    return <AccessDeniedPage onRetry={recheckSession} />;
+  }
+
+  return <SupportPortalShell sessionProfile={sessionProfile} />;
 }

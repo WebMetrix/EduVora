@@ -32,11 +32,6 @@ export function mapZohoTicket(t) {
     .join(' ')
     .trim();
 
-  const assigneeName = [t.assignee?.firstName, t.assignee?.lastName]
-    .filter(Boolean)
-    .join(' ')
-    .trim();
-
   return {
     id: String(t.id),
     displayId: formatDisplayId(t.ticketNumber, t.id),
@@ -47,7 +42,8 @@ export function mapZohoTicket(t) {
     channel: t.channel || translate('common.web'),
     customerName: contactFullName || t.contactName || translate('common.customer'),
     customerEmail: t.email || t.contact?.email || '',
-    assignee: assigneeName || translate('common.unassigned'),
+    assigneeId: t.portalAssigneeId || null,
+    assignee: t.portalAssigneeName || translate('common.unassigned'),
     slaDue: t.dueDate ? formatDateTime(t.dueDate) : translate('common.noSla'),
     updatedAt: formatDateTime(t.modifiedTime || t.createdTime),
     createdAt: formatDateTime(t.createdTime),
@@ -84,6 +80,9 @@ export function mapZohoConversations(items = []) {
         id: String(item.id || `msg-${idx}`),
         sender: isSupport ? 'support' : 'user',
         isInternal,
+        agentId: item.agentId || null,
+        agentName: item.agentName || '',
+        agentRole: item.agentRole || '',
         text,
         time: formatDateTime(item.createdTime || item.commentedTime),
       };
