@@ -160,3 +160,19 @@ export function getCachedAgentProfile() {
     roleLevel: typeof loginUser?.role === 'number' ? loginUser.role : null,
   };
 }
+
+export function getMainAppLoginUrl() {
+  return String(import.meta.env.VITE_LOGIN_URL || '/').trim();
+}
+
+export function logoutSupportPortal() {
+  try {
+    sessionStorage.clear();
+  } catch {
+    clearSupportSession();
+  }
+
+  if (typeof window !== 'undefined') {
+    window.location.replace(getMainAppLoginUrl());
+  }
+}

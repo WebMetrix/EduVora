@@ -4,6 +4,8 @@ import {
   Clock,
   CheckCircle2,
   AlertTriangle,
+  UserCheck,
+  UserX,
   Plus,
   ShieldCheck,
   ArrowRight,
@@ -16,38 +18,75 @@ import { AGENT_PROFILE, STATUS_STYLES, PRIORITY_STYLES } from '../config/env';
 import { useI18n } from '../i18n/I18nContext';
 
 export default function DashboardPage({
-  tickets,
+  tickets = [],
+  currentAgentId = '',
+  agentName = '',
   isLoading,
   error,
   onSelectTicket,
   onNavigate,
+  onOpenFilteredQueue,
   onOpenNewTicket,
   onRefresh,
 }) {
   const { t, tRaw } = useI18n();
   const [recentPage, setRecentPage] = useState(1);
 
+  const cleanAgentId = String(currentAgentId || '').trim();
+  const greetingName = String(agentName || AGENT_PROFILE.name || '').trim();
+
   const stats = useMemo(() => {
-    const open = tickets.filter((tk) => tk.status === 'Open').length;
-    const inProgress = tickets.filter(
-      (tk) => tk.status === 'In Progress' || tk.status === 'On Hold'
-    ).length;
-    const escalated = tickets.filter((tk) => tk.status === 'Escalated').length;
-    const resolved = tickets.filter(
-      (tk) => tk.status === 'Resolved' || tk.status === 'Closed'
-    ).length;
+    let open = 0;
+    let inProgress = 0;
+    let escalated = 0;
+    let resolved = 0;
+    let myAssigned = 0;
+    let myAssignedActive = 0;
+    let unassigned = 0;
+    let unassignedActive = 0;
+
+    for (const tk of tickets) {
+      const isClosed = tk.status === 'Resolved' || tk.status === 'Closed';
+
+      if (tk.status === 'Open') open += 1;
+      else if (tk.status === 'In Progress' || tk.status === 'On Hold') inProgress += 1;
+      else if (tk.status === 'Escalated') escalated += 1;
+      else if (isClosed) resolved += 1;
+
+      const tkAssigneeId = String(tk.assigneeId || '').trim();
+      if (!tkAssigneeId) {
+        unassigned += 1;
+        if (!isClosed) unassignedActive += 1;
+      } else if (cleanAgentId && tkAssigneeId === cleanAgentId) {
+        myAssigned += 1;
+        if (!isClosed) myAssignedActive += 1;
+      }
+    }
+
     const active = open + inProgress + escalated;
     const resolutionRate = tickets.length
       ? `${Math.round((resolved / tickets.length) * 100)}%`
       : t('common.dash');
-    return { open, inProgress, escalated, resolved, active, resolutionRate };
-  }, [tickets, t]);
+
+    return {
+      open,
+      inProgress,
+      escalated,
+      resolved,
+      active,
+      resolutionRate,
+      myAssigned,
+      myAssignedActive,
+      unassigned,
+      unassignedActive,
+    };
+  }, [tickets, cleanAgentId, t]);
 
   const highPriorityTickets = useMemo(() => {
     return [...tickets]
       .sort((a, b) => {
-        const order = { High: 0, Medium: 1, Low: 2 };
-        return (order[a.priority] ?? 1) - (order[b.priority] ?? 1);
+        const order = { Urgent: 0, High: 1, Medium: 2, Low: 3 };
+        return (order[a.priority] ?? 2) - (order[b.priority] ?? 2);
       })
       .slice(0, 4);
   }, [tickets]);
@@ -57,15 +96,45 @@ export default function DashboardPage({
   const recentTickets = tickets.slice((recentPage - 1) * perPage, recentPage * perPage);
   const workflowTips = tRaw('dashboard.workflowTips') || [];
 
+  const handleOpenAssigneeQueue = (filterKey) => {
+    if (typeof onOpenFilteredQueue === 'function') {
+      onOpenFilteredQueue(filterKey);
+    } else {
+      onNavigate('tickets');
+    }
+  };
+
   const kpiCards = [
     {
+      id: 'myAssigned',
+      label: t('dashboard.kpi.myAssigned'),
+      value: stats.myAssigned,
+      subtext: t('dashboard.kpi.activeCount', { count: stats.myAssignedActive }),
+      icon: UserCheck,
+      bg: 'bg-[#F3EEFF]',
+      color: 'text-[#5D1CF5]',
+      onClick: () => handleOpenAssigneeQueue('mine'),
+    },
+    {
+      id: 'unassigned',
+      label: t('dashboard.kpi.unassigned'),
+      value: stats.unassigned,
+      subtext: t('dashboard.kpi.awaitingOwner', { count: stats.unassignedActive }),
+      icon: UserX,
+      bg: stats.unassigned > 0 ? 'bg-rose-50' : 'bg-slate-100',
+      color: stats.unassigned > 0 ? 'text-rose-600' : 'text-slate-500',
+      onClick: () => handleOpenAssigneeQueue('unassigned'),
+    },
+    {
+      id: 'open',
       label: t('dashboard.kpi.open'),
       value: stats.open,
       icon: Ticket,
-      bg: 'bg-[#F3EEFF]',
-      color: 'text-[#5D1CF5]',
+      bg: 'bg-blue-50',
+      color: 'text-blue-600',
     },
     {
+      id: 'inProgress',
       label: t('dashboard.kpi.inProgress'),
       value: stats.inProgress,
       icon: Clock,
@@ -73,6 +142,7 @@ export default function DashboardPage({
       color: 'text-amber-600',
     },
     {
+      id: 'escalated',
       label: t('dashboard.kpi.escalated'),
       value: stats.escalated,
       icon: AlertTriangle,
@@ -80,6 +150,7 @@ export default function DashboardPage({
       color: 'text-red-500',
     },
     {
+      id: 'resolved',
       label: t('dashboard.kpi.resolved'),
       value: stats.resolved,
       icon: CheckCircle2,
@@ -111,7 +182,7 @@ export default function DashboardPage({
           <div className="min-w-0">
             <p className="text-xs font-medium text-slate-500">{t('dashboard.welcomeBack')}</p>
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5 truncate">
-              {t('dashboard.welcomeGreeting', { name: AGENT_PROFILE.name })}
+              {t('dashboard.welcomeGreeting', { name: greetingName })}
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 mt-1.5">{t('dashboard.subtitle')}</p>
           </div>
@@ -160,13 +231,19 @@ export default function DashboardPage({
           <span className="text-xs font-medium text-slate-500">{t('dashboard.liveTag')}</span>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
           {kpiCards.map((item) => {
             const Icon = item.icon;
+            const Wrapper = item.onClick ? 'button' : 'div';
             return (
-              <div
-                key={item.label}
-                className="rounded-2xl border border-[#ECEAF6] bg-[#FCFBFF] p-4 flex flex-col sm:flex-row items-center text-center sm:text-left gap-3"
+              <Wrapper
+                key={item.id}
+                {...(item.onClick ? { type: 'button', onClick: item.onClick } : {})}
+                className={`rounded-2xl border border-[#ECEAF6] bg-[#FCFBFF] p-4 flex flex-col sm:flex-row items-center text-center sm:text-left gap-3 ${
+                  item.onClick
+                    ? 'hover:border-[#5D1CF5] hover:bg-[#F3EEFF]/30 transition-colors cursor-pointer'
+                    : ''
+                }`}
               >
                 <div
                   className={`w-11 h-11 rounded-full ${item.bg} ${item.color} flex items-center justify-center shrink-0`}
@@ -177,9 +254,14 @@ export default function DashboardPage({
                   <div className="text-xl font-bold text-slate-900">
                     {isLoading ? t('common.dash') : item.value}
                   </div>
-                  <div className="text-xs text-slate-500 truncate">{item.label}</div>
+                  <div className="text-xs font-medium text-slate-600 truncate">{item.label}</div>
+                  {item.subtext && !isLoading && (
+                    <div className="text-[11px] text-slate-400 truncate mt-0.5">
+                      {item.subtext}
+                    </div>
+                  )}
                 </div>
-              </div>
+              </Wrapper>
             );
           })}
         </div>

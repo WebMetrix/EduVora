@@ -14,13 +14,14 @@ import { useTickets } from './hooks/useTickets';
 import { useFaqs } from './hooks/useFaqs';
 import { useAgentSettings } from './hooks/useAgentSettings';
 import { getSupportAgents } from './services/supportApi';
-import { getCachedAgentProfile } from './utils/sessionProfile';
+import { getCachedAgentProfile, logoutSupportPortal } from './utils/sessionProfile';
 import { useI18n } from './i18n/I18nContext';
 import { useSupportNotifications } from './hooks/useSupportNotifications';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import OooHandoverBanner from './components/OooHandoverBanner';
+import { Loader2 } from 'lucide-react';
 
-function SupportPortalShell({ sessionProfile }) {
+function SupportPortalShell({ sessionProfile, onLogout }) {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
@@ -28,6 +29,7 @@ function SupportPortalShell({ sessionProfile }) {
   const [showNewTicketModal, setShowNewTicketModal] = useState(false);
   const [addFaqTrigger, setAddFaqTrigger] = useState(0);
   const [supportAgents, setSupportAgents] = useState([]);
+
 
   const ticketsState = useTickets();
   const faqsState = useFaqs();
@@ -159,6 +161,7 @@ function SupportPortalShell({ sessionProfile }) {
           onSelectTab={setActiveTab}
           onOpenNewTicket={() => setShowNewTicketModal(true)}
           onRefreshAll={handleRefreshAll}
+          onLogout={onLogout}
           isRefreshing={
             ticketsState.isLoading ||
             faqsState.isLoading ||
@@ -194,6 +197,7 @@ function SupportPortalShell({ sessionProfile }) {
               <DashboardPage
                 tickets={ticketsState.tickets}
                 isLoading={ticketsState.isLoading}
+                currentAgentId={agentSettingsState.settings?.agentId || ''}
                 error={ticketsState.error}
                 onSelectTicket={handleSelectTicket}
                 onNavigate={setActiveTab}
@@ -299,20 +303,45 @@ function SupportPortalShell({ sessionProfile }) {
 }
 
 export default function App() {
+  const { t } = useI18n();
   const [sessionProfile, setSessionProfile] = useState(() => getCachedAgentProfile());
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const recheckSession = useCallback(() => {
     setSessionProfile(getCachedAgentProfile());
   }, []);
 
+  const handleLogout = useCallback(() => {
+    setIsLoggingOut(true);
+  }, []);
+
   useEffect(() => {
-    window.addEventListener('eduvora:unauthorized', recheckSession);
-    return () => window.removeEventListener('eduvora:unauthorized', recheckSession);
-  }, [recheckSession]);
+    if (!isLoggingOut) return;
+    const timer = setTimeout(() => {
+      logoutSupportPortal();
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [isLoggingOut]);
+
+  if (isLoggingOut) {
+    return (
+      <div className="min-h-screen bg-[#F8F7FC] flex items-center justify-center p-4">
+        <div className="flex items-center gap-2.5 text-sm font-medium text-slate-600">
+          <Loader2 className="w-4 h-4 animate-spin text-[#5D1CF5]" />
+          <span>{t('nav.signingOut')}</span>
+        </div>
+      </div>
+    );
+  }
 
   if (!sessionProfile) {
     return <AccessDeniedPage onRetry={recheckSession} />;
   }
 
-  return <SupportPortalShell sessionProfile={sessionProfile} />;
+  return (
+    <SupportPortalShell
+      sessionProfile={sessionProfile}
+      onLogout={handleLogout}
+    />
+  );
 }

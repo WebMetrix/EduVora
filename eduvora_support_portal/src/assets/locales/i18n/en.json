@@ -49,6 +49,7 @@
     "portalSettings": "Portal Settings",
     "customerDirectory": "Customer Directory",
     "logout": "Logout",
+    "signingOut": "Signing out...",
     "aria": {
       "openMenu": "Open menu",
       "closeNav": "Close navigation",
@@ -92,14 +93,22 @@
     "openDesk": "Open Desk",
     "activeQueueTitle": "Active Support Queue",
     "activeUnit": "active",
-    "totalSynced": "{{count}} total tickets synced from Express",
+    "totalSynced": "{{count}} total tickets synced from Eduvora Support Desk",
     "overviewTitle": "Support Overview",
+    "myAssigned": "My Assigned",
+    "unassigned": "Unassigned",
+    "activeCount": "{{count}} active",
+    "needsOwner": "{{count}} awaiting owner",
     "liveTag": "Live",
     "kpi": {
       "open": "Open Tickets",
       "inProgress": "In Progress",
       "escalated": "Escalated",
-      "resolved": "Resolved / Closed"
+      "resolved": "Resolved / Closed",
+      "myAssigned": "My Assigned",
+      "unassigned": "Unassigned",
+      "activeCount": "{{count}} active",
+      "awaitingOwner": "{{count}} awaiting owner"
     },
     "priorityTickets": "Priority Tickets",
     "recentTickets": "Recent Tickets",
