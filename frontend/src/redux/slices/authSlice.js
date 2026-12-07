@@ -2,6 +2,10 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../https/axios';
 import { toast } from 'react-toastify';
 import { t } from '../../hooks/useTranslation';
+import {
+    persistLoginSession,
+    clearLoginSession,
+} from '../../utils/authSession';
 
 // Auth Thunks
 export const loginUser = createAsyncThunk(
@@ -52,10 +56,11 @@ export const logoutUser = createAsyncThunk(
             const response = await api.post('/auth/logout', {
                 sessionId: sessionStorage.getItem('sessionid')
             });
-            sessionStorage.removeItem('sessionid'); // Clear session storage on logout
             return response.data;
         } catch (error) {
             return rejectWithValue(error.response?.data?.message || t('toast.auth.logoutFailedBackup'));
+        } finally {
+            clearLoginSession();
         }
     }
 );
@@ -124,8 +129,7 @@ const authSlice = createSlice({
         logout: (state) => {
             state.user = null;
             state.isAuthenticated = false;
-            // Clear session storage on manual reducer logout
-            // sessionStorage.removeItem('sessionid');
+            clearLoginSession();
         }
     },
     extraReducers: (builder) => {
@@ -137,13 +141,18 @@ const authSlice = createSlice({
             })
             .addCase(loginUser.fulfilled, (state, action) => {
                 state.loading = false;
+
+                // STORE JWT TOKEN, SESSION ID & LoginDetail IN SESSION STORAGE
+                if (!persistLoginSession(action.payload)) {
+                    state.user = null;
+                    state.isAuthenticated = false;
+                    state.error = 'Unauthorized access: missing authentication token';
+                    toast.error('Unauthorized access');
+                    return;
+                }
+
                 state.user = action.payload.user;
                 state.isAuthenticated = true;
-
-                // STORE TOKEN IN SESSION STORAGE
-                if (action.payload.token) {
-                    sessionStorage.setItem('sessionid', action.payload.sessionId);
-                }
                 state.error = null;
                 toast.success(t('toast.auth.loginSuccess'));
             })
@@ -161,11 +170,11 @@ const authSlice = createSlice({
             .addCase(registerUser.fulfilled, (state, action) => {
                 state.loading = false;
 
-                //STORE TOKEN IN SESSION STORAGE (Since backend sends token on register)
-                if (action.payload.token) {
-                    sessionStorage.setItem('sessionid', action.payload.sessionId);
+                // STORE TOKEN & LoginDetail IN SESSION STORAGE when returned
+                if (action.payload?.token) {
+                    persistLoginSession(action.payload);
                 }
-                state.user = action.payload.user;
+                state.user = action.payload?.user || null;
                 toast.success(action.payload.message || t('toast.auth.registerSuccess'));
             })
             .addCase(registerUser.rejected, (state, action) => {
@@ -181,13 +190,18 @@ const authSlice = createSlice({
             })
             .addCase(googleAuthUser.fulfilled, (state, action) => {
                 state.loading = false;
+
+                // STORE JWT TOKEN, SESSION ID & LoginDetail IN SESSION STORAGE
+                if (!persistLoginSession(action.payload)) {
+                    state.user = null;
+                    state.isAuthenticated = false;
+                    state.error = 'Unauthorized access: missing authentication token';
+                    toast.error('Unauthorized access');
+                    return;
+                }
+
                 state.user = action.payload.user;
                 state.isAuthenticated = true;
-
-                //STORE TOKEN IN SESSION STORAGE
-                if (action.payload.token) {
-                    sessionStorage.setItem('sessionid', action.payload.sessionId);
-                }
                 state.error = null;
                 toast.success(t('toast.auth.googleSuccess'));
             })
@@ -201,9 +215,7 @@ const authSlice = createSlice({
             .addCase(logoutUser.fulfilled, (state) => {
                 state.user = null;
                 state.isAuthenticated = false;
-
-                //REMOVE TOKEN FROM SESSION STORAGE ON LOGOUT
-                // sessionStorage.removeItem('sessionid');
+                clearLoginSession();
 
                 toast.success(t('toast.auth.logoutSuccess'));
             })

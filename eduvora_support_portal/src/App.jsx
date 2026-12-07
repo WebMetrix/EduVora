@@ -305,6 +305,11 @@ export default function App() {
     setSessionProfile(getCachedAgentProfile());
   }, []);
 
+  useEffect(() => {
+    window.addEventListener('eduvora:unauthorized', recheckSession);
+    return () => window.removeEventListener('eduvora:unauthorized', recheckSession);
+  }, [recheckSession]);
+
   if (!sessionProfile) {
     return <AccessDeniedPage onRetry={recheckSession} />;
   }

@@ -1,11 +1,29 @@
 import { useState, useRef, useEffect } from 'react';
 import { Menu, ChevronDown, User, Settings, HelpCircle, LogOut, Shield } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useDispatch, useSelector } from 'react-redux';
+import { logoutAdmin } from '../../redux/slices/authSlice';
+import { getAdminUserFromSession, getAdminAvatarUrl } from '../../utils/adminSession';
 import logoImg from '../../assets/images/Eduvora.png';
 
 export default function Header({ toggleSidebar }) {
+  const dispatch = useDispatch();
+  const { adminUser } = useSelector((state) => state.auth || {});
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const profileRef = useRef(null);
+
+  const sessionFallback = adminUser || getAdminUserFromSession();
+  const displayName = sessionFallback?.name || 'Admin User';
+  const displayRole = sessionFallback?.role || 'Administrator';
+  const displayEmail = sessionFallback?.email || '';
+  const avatarUrl = getAdminAvatarUrl(sessionFallback?.avatarPath, displayName);
+  const fallbackAvatar = getAdminAvatarUrl('', displayName);
+
+  const handleSignOut = async () => {
+    setIsProfileOpen(false);
+    await dispatch(logoutAdmin());
+    window.location.href = (import.meta.env.VITE_LOGIN_URL || '/').trim();
+  };
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -57,12 +75,12 @@ export default function Header({ toggleSidebar }) {
             {/* Avatar */}
             <div className="w-8 h-8 lg:w-9 lg:h-9 rounded-full bg-slate-900 text-white overflow-hidden shrink-0 border border-slate-200 flex items-center justify-center font-bold text-[12px] shadow-xs">
               <img
-                src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"
-                alt="Admin User"
+                src={avatarUrl}
+                alt={displayName}
                 className="w-full h-full object-cover"
                 onError={(e) => {
                   e.currentTarget.onerror = null;
-                  e.currentTarget.src = "https://ui-avatars.com/api/?name=Admin+User&background=4f46e5&color=fff";
+                  e.currentTarget.src = fallbackAvatar;
                 }}
               />
             </div>
@@ -70,10 +88,10 @@ export default function Header({ toggleSidebar }) {
             {/* User Name & Role */}
             <div className="hidden sm:flex flex-col text-left">
               <h4 className="text-[13px] font-extrabold text-slate-900 leading-tight group-hover:text-indigo-600 transition-colors">
-                Admin User
+                {displayName}
               </h4>
               <p className="text-[11px] font-medium text-slate-500 mt-0.5 tracking-wide">
-                Super Admin
+                {displayRole}
               </p>
             </div>
 
@@ -97,8 +115,10 @@ export default function Header({ toggleSidebar }) {
                 className="absolute right-0 top-full mt-2 w-48 bg-white rounded-2xl shadow-[0_10px_40px_rgb(0,0,0,0.12)] border border-slate-100 overflow-hidden z-50 origin-top-right p-1.5"
               >
                 <div className="px-3 py-2 border-b border-slate-100 mb-1">
-                  <p className="text-[12.5px] font-bold text-slate-900">Admin User</p>
-                  <p className="text-[11px] text-indigo-600 font-semibold">admin@eduvora.com</p>
+                  <p className="text-[12.5px] font-bold text-slate-900 truncate">{displayName}</p>
+                  {displayEmail && (
+                    <p className="text-[11px] text-indigo-600 font-semibold truncate">{displayEmail}</p>
+                  )}
                 </div>
 
                 <div className="flex flex-col gap-0.5">
@@ -118,7 +138,7 @@ export default function Header({ toggleSidebar }) {
                   <div className="h-px bg-slate-100 my-1" />
 
                   <button
-                    onClick={() => setIsProfileOpen(false)}
+                    onClick={handleSignOut}
                     className="flex items-center gap-2.5 px-3 py-2 hover:bg-rose-50 rounded-xl transition-colors w-full text-left group cursor-pointer"
                   >
                     <LogOut className="w-4 h-4 text-rose-500 group-hover:text-rose-600 transition-colors" />

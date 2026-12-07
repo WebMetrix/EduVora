@@ -4,12 +4,12 @@ import { X, AlertCircle, Plus } from 'lucide-react';
 import CustomSelect from '../common/CustomSelect';
 
 export function CreateAdjustmentModal({ isOpen, onClose, onCreate }) {
-  const [memberName, setMemberName] = useState('Priya Sharma');
-  const [userId, setUserId] = useState('USR100234');
-  const [relatedTxn, setRelatedTxn] = useState('COM202610280546');
+  const [memberName, setMemberName] = useState('');
+  const [userId, setUserId] = useState('');
+  const [relatedTxn, setRelatedTxn] = useState('');
   const [type, setType] = useState('Credit');
   const [level, setLevel] = useState('L1');
-  const [amount, setAmount] = useState('499.00');
+  const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
 
@@ -33,19 +33,20 @@ export function CreateAdjustmentModal({ isOpen, onClose, onCreate }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!memberName.trim() || !userId.trim() || !amount.trim() || !reason.trim()) {
-      setError('Member name, User ID, Amount, and Reason are required.');
+    if (!userId.trim() || !amount.trim() || !reason.trim()) {
+      setError('User ID, Amount, and Reason are required.');
       return;
     }
     setError('');
     const numeric = amount.replace(/[^0-9.]/g, '') || '0.00';
     const prefix = type === 'Credit' ? '+₹' : '-₹';
     onCreate?.({
-      memberName: memberName.trim(),
+      memberName: memberName.trim() || userId.trim(),
       userId: userId.trim(),
       relatedTxn: relatedTxn.trim() || '-',
       type,
       level,
+      amount: numeric,
       amountSigned: `${prefix}${numeric}`,
       reason: reason.trim(),
     });

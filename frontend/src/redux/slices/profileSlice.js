@@ -17,10 +17,20 @@ export const fetchUserProfile = createAsyncThunk(
     }
 );
 
+const getInitialCachedProfile = () => {
+    try {
+        const raw = sessionStorage.getItem('cachedProfile');
+        return raw ? JSON.parse(raw) : null;
+    } catch {
+        sessionStorage.removeItem('cachedProfile');
+        return null;
+    }
+};
+
 const profileSlice = createSlice({
     name: 'profile',
     initialState: {
-        data: sessionStorage.getItem('cachedProfile') ? JSON.parse(sessionStorage.getItem('cachedProfile')) : null,
+        data: getInitialCachedProfile(),
         loading: false,
         error: null,
     },

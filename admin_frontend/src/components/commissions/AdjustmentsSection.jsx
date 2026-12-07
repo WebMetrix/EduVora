@@ -1,33 +1,23 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import {
+  fetchCommissionAdjustments,
+  createCommissionAdjustment,
+} from '../../redux/slices/commissionSlice';
 import {
   SlidersHorizontal, Check, Clock, XCircle, Search, RotateCcw, Layers, Plus, Download,
   Eye, ArrowUp, ArrowDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight
 } from 'lucide-react';
 import CustomSelect from '../common/CustomSelect';
 import DateRangePicker from '../common/DateRangePicker';
-import { isDateWithinRange } from '../../utils/dateFilterUtils';
 import AdjustmentDetailsModal from './AdjustmentDetailsModal';
 import CreateAdjustmentModal from './CreateAdjustmentModal';
 
-const INITIAL_ADJUSTMENTS = [
-  { id: 'ADJ202610280134', memberName: 'Priya Sharma', userId: 'USR100234', relatedTxn: 'COM202610280546', type: 'Credit', level: 'L1', amountSigned: '+₹999.00', reason: 'Missed commission (eligibility confirmed)', requestedBy: 'Admin User', status: 'Approved', date: '28 Oct 2026' },
-  { id: 'ADJ202610280133', memberName: 'Rahul Verma', userId: 'USR100233', relatedTxn: 'COM202610280545', type: 'Debit', level: 'L2', amountSigned: '-₹349.65', reason: 'Duplicate commission (system correction)', requestedBy: 'Admin User', status: 'Approved', date: '27 Oct 2026' },
-  { id: 'ADJ202610280132', memberName: 'Neha Singh', userId: 'USR100232', relatedTxn: 'COM202610280544', type: 'Credit', level: 'L1', amountSigned: '+₹799.00', reason: 'Commission recalculation (after package change)', requestedBy: 'Admin User', status: 'Pending', date: '27 Oct 2026' },
-  { id: 'ADJ202610280131', memberName: 'Vikram Das', userId: 'USR100231', relatedTxn: '-', type: 'Credit', level: 'L2', amountSigned: '+₹279.65', reason: 'Manual commission credit (special case)', requestedBy: 'Admin User', status: 'Approved', date: '26 Oct 2026' },
-  { id: 'ADJ202610280130', memberName: 'Suman Roy', userId: 'USR100230', relatedTxn: 'COM202610280542', type: 'Reversal', level: 'L1', amountSigned: '-₹999.00', reason: 'Order cancelled & commission reversed', requestedBy: 'Admin User', status: 'Approved', date: '25 Oct 2026' },
-  { id: 'ADJ202610280129', memberName: 'Anjali Mehta', userId: 'USR100229', relatedTxn: '-', type: 'Credit', level: 'L2', amountSigned: '+₹349.65', reason: 'Manual adjustment (as per approval)', requestedBy: 'Admin User', status: 'Rejected', date: '24 Oct 2026' },
-  { id: 'ADJ202610280128', memberName: 'Rohit Kumar', userId: 'USR100228', relatedTxn: 'COM202610280540', type: 'Debit', level: 'L1', amountSigned: '-₹799.00', reason: 'Incorrect level credit (verification result)', requestedBy: 'Admin User', status: 'Approved', date: '23 Oct 2026' },
-  { id: 'ADJ202610280127', memberName: 'Ishita Sen', userId: 'USR100227', relatedTxn: '-', type: 'Credit', level: 'L2', amountSigned: '+₹279.65', reason: 'Commission adjustment (as per support ticket)', requestedBy: 'Admin User', status: 'Pending', date: '22 Oct 2026' },
-  { id: 'ADJ202610280126', memberName: 'Arjun Nair', userId: 'USR100226', relatedTxn: 'COM202610280538', type: 'Reversal', level: 'L1', amountSigned: '-₹699.00', reason: 'Fraudulent purchase (reversed)', requestedBy: 'Admin User', status: 'Approved', date: '21 Oct 2026' },
-  { id: 'ADJ202610280125', memberName: 'Pooja Das', userId: 'USR100225', relatedTxn: '-', type: 'Credit', level: 'L2', amountSigned: '+₹399.00', reason: 'Commission restored (after dispute review)', requestedBy: 'Admin User', status: 'Approved', date: '20 Oct 2026' },
-  { id: 'ADJ202610280124', memberName: 'Karan Mehta', userId: 'USR100224', relatedTxn: 'COM202610280536', type: 'Credit', level: 'L1', amountSigned: '+₹599.00', reason: 'Bonus commission adjustment (approved)', requestedBy: 'Admin User', status: 'Approved', date: '19 Oct 2026' },
-];
-
 const DEFAULT_DATE_RANGE = {
-  preset: 'this_month',
-  label: 'This Month',
-  startDate: new Date(2026, 9, 1),
-  endDate: new Date(2026, 9, 31),
+  preset: 'all',
+  label: 'All Time',
+  startDate: null,
+  endDate: null,
 };
 
 const TYPE_STYLES = {
@@ -43,7 +33,9 @@ const STATUS_STYLES = {
 };
 
 export default function AdjustmentsSection({ onToast }) {
-  const [adjustments, setAdjustments] = useState(INITIAL_ADJUSTMENTS);
+  const dispatch = useDispatch();
+  const { items: adjustments, stats, pagination } = useSelector((state) => state.commission.adjustments);
+
   const [draftFilters, setDraftFilters] = useState({
     dateRange: DEFAULT_DATE_RANGE,
     type: 'all',
@@ -56,33 +48,14 @@ export default function AdjustmentsSection({ onToast }) {
   const [viewingAdjustment, setViewingAdjustment] = useState(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
-  const filteredRows = useMemo(() => {
-    const q = appliedFilters.search.trim().toLowerCase();
-    return adjustments.filter((row) => {
-      if (appliedFilters.type !== 'all' && row.type !== appliedFilters.type) return false;
-      if (appliedFilters.status !== 'all' && row.status !== appliedFilters.status) return false;
-      if (q) {
-        const match =
-          row.id.toLowerCase().includes(q) ||
-          row.memberName.toLowerCase().includes(q) ||
-          row.userId.toLowerCase().includes(q) ||
-          row.relatedTxn.toLowerCase().includes(q) ||
-          row.reason.toLowerCase().includes(q);
-        if (!match) return false;
-      }
-      if (
-        appliedFilters.dateRange?.preset !== 'this_month' &&
-        !isDateWithinRange(row.date, appliedFilters.dateRange)
-      ) {
-        return false;
-      }
-      return true;
-    });
-  }, [adjustments, appliedFilters]);
+  useEffect(() => {
+    dispatch(fetchCommissionAdjustments({ ...appliedFilters, page, limit: pageSize }));
+  }, [dispatch, appliedFilters, page]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+  const filteredRows = adjustments || [];
+  const totalPages = Math.max(1, Number(pagination?.totalPages || 1));
   const safePage = Math.min(page, totalPages);
-  const pagedRows = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const pagedRows = filteredRows;
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -102,24 +75,28 @@ export default function AdjustmentsSection({ onToast }) {
     setPage(1);
   };
 
-  const handleStatusUpdate = (id, status, adminRemarks) => {
-    setAdjustments((prev) =>
-      prev.map((row) => (row.id === id ? { ...row, status, adminRemarks } : row))
-    );
-    onToast?.('success', `Adjustment ${id} marked as ${status}.`);
+  const handleStatusUpdate = (id, status) => {
+    onToast?.('info', `Adjustment ${id} is already finalized (${status}).`);
   };
 
-  const handleCreateAdjustment = (payload) => {
-    const nextRow = {
-      id: `ADJ20261028${Math.floor(1000 + Math.random() * 8999)}`,
-      ...payload,
-      requestedBy: 'Admin User',
-      status: 'Pending',
-      date: '28 Oct 2026',
-    };
-    setAdjustments((prev) => [nextRow, ...prev]);
-    setPage(1);
-    onToast?.('success', `Adjustment ${nextRow.id} created and queued for review.`);
+  const handleCreateAdjustment = async (payload) => {
+    const resAction = await dispatch(
+      createCommissionAdjustment({
+        userId: payload.userId,
+        relatedTxn: payload.relatedTxn,
+        type: payload.type,
+        level: payload.level,
+        amount: payload.amount || payload.amountSigned,
+        reason: payload.reason,
+      })
+    );
+    if (createCommissionAdjustment.fulfilled.match(resAction)) {
+      setPage(1);
+      dispatch(fetchCommissionAdjustments({ ...appliedFilters, page: 1, limit: pageSize }));
+      onToast?.('success', resAction.payload?.message || 'Adjustment applied successfully.');
+    } else {
+      onToast?.('info', resAction.payload || 'Failed to create adjustment.');
+    }
   };
 
   const handleExport = (fmt = 'CSV') => {
@@ -152,11 +129,17 @@ export default function AdjustmentsSection({ onToast }) {
     onToast?.('success', `Exported ${filteredRows.length} adjustment record(s).`);
   };
 
+  const totalAdj = Number(stats?.totalAdjustments || 0);
+  const approvedAdj = Number(stats?.approvedCount || 0);
+  const pendingAdj = Number(stats?.pendingCount || 0);
+  const rejectedAdj = Number(stats?.rejectedCount || 0);
+  const pctOf = (part) => (totalAdj > 0 ? `(${((part / totalAdj) * 100).toFixed(1)}%)` : '(0.0%)');
+
   const kpiCards = [
     {
       id: 'total',
       title: 'Total Adjustments',
-      value: '128',
+      value: String(totalAdj),
       icon: SlidersHorizontal,
       iconBg: 'bg-indigo-50',
       iconColor: 'text-indigo-600',
@@ -165,8 +148,8 @@ export default function AdjustmentsSection({ onToast }) {
     {
       id: 'approved',
       title: 'Approved',
-      value: '96',
-      pct: '(75.0%)',
+      value: String(approvedAdj),
+      pct: pctOf(approvedAdj),
       icon: Check,
       iconBg: 'bg-emerald-50',
       iconColor: 'text-emerald-600',
@@ -175,8 +158,8 @@ export default function AdjustmentsSection({ onToast }) {
     {
       id: 'pending',
       title: 'Pending',
-      value: '18',
-      pct: '(14.1%)',
+      value: String(pendingAdj),
+      pct: pctOf(pendingAdj),
       icon: Clock,
       iconBg: 'bg-amber-50',
       iconColor: 'text-amber-600',
@@ -185,8 +168,8 @@ export default function AdjustmentsSection({ onToast }) {
     {
       id: 'rejected',
       title: 'Rejected',
-      value: '14',
-      pct: '(10.9%)',
+      value: String(rejectedAdj),
+      pct: pctOf(rejectedAdj),
       icon: XCircle,
       iconBg: 'bg-rose-50',
       iconColor: 'text-rose-500',
@@ -194,10 +177,7 @@ export default function AdjustmentsSection({ onToast }) {
     },
   ];
 
-  const totalCountLabel =
-    filteredRows.length === adjustments.length && adjustments.length === INITIAL_ADJUSTMENTS.length
-      ? '128'
-      : String(filteredRows.length);
+  const totalCountLabel = String(Number(pagination?.total || 0));
   const showingFrom = pagedRows.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
   const showingTo = (safePage - 1) * pageSize + pagedRows.length;
 
@@ -255,8 +235,7 @@ export default function AdjustmentsSection({ onToast }) {
               onChange={(val) =>
                 setDraftFilters((prev) => ({ ...prev, dateRange: val }))
               }
-              placeholder="01 Oct 2026 - 31 Oct 2026"
-              initialMonth={new Date(2026, 9, 1)}
+              placeholder="All Time"
               className="w-full"
             />
           </div>

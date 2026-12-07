@@ -244,22 +244,24 @@ export function AdjustmentDetailsModal({
             Close
           </button>
 
-          <div className="grid grid-cols-2 sm:flex items-center gap-2 order-1 sm:order-2">
-            <button
-              type="button"
-              onClick={() => handleDecision('Rejected')}
-              className="px-4 py-2 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-[12px] font-bold cursor-pointer transition-colors"
-            >
-              Reject
-            </button>
-            <button
-              type="button"
-              onClick={() => handleDecision('Approved')}
-              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[12px] font-bold shadow-xs cursor-pointer transition-colors"
-            >
-              Approve Adjustment
-            </button>
-          </div>
+          {adjustment.status === 'Pending' && (
+            <div className="grid grid-cols-2 sm:flex items-center gap-2 order-1 sm:order-2">
+              <button
+                type="button"
+                onClick={() => handleDecision('Rejected')}
+                className="px-4 py-2 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-[12px] font-bold cursor-pointer transition-colors"
+              >
+                Reject
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDecision('Approved')}
+                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[12px] font-bold shadow-xs cursor-pointer transition-colors"
+              >
+                Approve Adjustment
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>,

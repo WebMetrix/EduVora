@@ -1,4 +1,10 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import {
+  fetchCommissionRules,
+  saveCommissionRule,
+  deleteCommissionRule,
+} from '../../redux/slices/commissionSlice';
 import DeleteCommissionRuleModal from './DeleteCommissionRuleModal';
 import {
   Users,
@@ -14,46 +20,28 @@ import {
   Edit2,
   Trash2,
   ChevronDown,
-  AlertTriangle,
 } from 'lucide-react';
 
-const ALL_PACKAGES = [
-  {
-    id: 'Starter Package',
-    short: 'Starter',
-    pillClass: 'bg-indigo-50 text-indigo-700 border-indigo-200/70',
-  },
-  {
-    id: 'Growth Package',
-    short: 'Growth',
-    pillClass: 'bg-sky-50 text-sky-700 border-sky-200/70',
-  },
-  {
-    id: 'Pro Package',
-    short: 'Pro',
-    pillClass: 'bg-amber-50 text-amber-700 border-amber-200/70',
-  },
-  {
-    id: 'Elite Package',
-    short: 'Elite',
-    pillClass: 'bg-violet-50 text-violet-700 border-violet-200/70',
-  },
+const PILL_STYLES = [
+  'bg-indigo-50 text-indigo-700 border-indigo-200/70',
+  'bg-sky-50 text-sky-700 border-sky-200/70',
+  'bg-amber-50 text-amber-700 border-amber-200/70',
+  'bg-violet-50 text-violet-700 border-violet-200/70',
 ];
 
-const INITIAL_RULES = [
-  {
-    id: 'rule-1',
-    name: 'Default Referral Commission',
-    active: true,
-    commissionType: 'percentage', // 'percentage' | 'fixed'
-    level1: '10.00',
-    level2: '5.00',
-    packages: ['Starter Package', 'Growth Package', 'Pro Package', 'Elite Package'],
-    description: 'Default 2-level referral commission rule for all active packages.',
-    updatedOn: '28 Oct 2026, 11:20 AM',
-    updatedBy: 'Admin User',
-  },
-];
+const EMPTY_DRAFT = {
+  id: 'new',
+  name: '',
+  active: true,
+  commissionType: 'percentage',
+  level1: '50.00',
+  level2: '10.00',
+  packageIds: [],
+  packages: [],
+  description: '',
+  updatedOn: '-',
+  updatedBy: 'Admin',
+};
 
 const formatValueDisplay = (val, type) => {
   const num = Number(val);
@@ -61,32 +49,46 @@ const formatValueDisplay = (val, type) => {
   return type === 'percentage' ? `${formatted}%` : `₹${formatted}`;
 };
 
-const formatNowLabel = () => {
-  const now = new Date();
-  const datePart = now.toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
-  const timePart = now.toLocaleTimeString('en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true,
-  });
-  return `${datePart}, ${timePart}`;
-};
-
 export default function CommissionRulesSection({ onToast }) {
-  const [rules, setRules] = useState(INITIAL_RULES);
-  const [editingId, setEditingId] = useState(INITIAL_RULES[0].id);
+  const dispatch = useDispatch();
+  const { items: rules, loading, saving } = useSelector((state) => state.commission.rules);
+  const packagesCatalog = useSelector((state) => state.commission.packages);
+
+  const ALL_PACKAGES = useMemo(
+    () =>
+      (packagesCatalog || []).map((p, idx) => ({
+        packageId: p.packageId,
+        id: p.packageName,
+        short: p.packageName.replace(' Package', ''),
+        pillClass: PILL_STYLES[idx % PILL_STYLES.length],
+      })),
+    [packagesCatalog]
+  );
+
+  const [editingId, setEditingId] = useState(null);
   const [isCreating, setIsCreating] = useState(false);
-  const [draft, setDraft] = useState(() => ({ ...INITIAL_RULES[0] }));
+  const [draft, setDraft] = useState(EMPTY_DRAFT);
   const [errorMsg, setErrorMsg] = useState('');
   const [pkgMenuOpen, setPkgMenuOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
   const pkgDropdownRef = useRef(null);
   const formCardRef = useRef(null);
+
+  useEffect(() => {
+    dispatch(fetchCommissionRules());
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (!isCreating && rules.length > 0 && (!editingId || !rules.some((r) => r.id === editingId))) {
+      setEditingId(rules[0].id);
+      setDraft({
+        ...rules[0],
+        packageIds: [...(rules[0].packageIds || [])],
+        packages: [...(rules[0].packages || [])],
+      });
+    }
+  }, [rules, editingId, isCreating]);
 
   useEffect(() => {
     const close = (e) => {
@@ -102,19 +104,29 @@ export default function CommissionRulesSection({ onToast }) {
 
   const handleTogglePackage = (pkgName) => {
     setErrorMsg('');
+    const pkgEntry = ALL_PACKAGES.find((p) => p.id === pkgName);
     setDraft((prev) => {
       const exists = prev.packages.includes(pkgName);
-      const next = exists
+      const nextNames = exists
         ? prev.packages.filter((p) => p !== pkgName)
         : [...prev.packages, pkgName];
-      return { ...prev, packages: next };
+      const nextIds = pkgEntry
+        ? exists
+          ? (prev.packageIds || []).filter((pid) => pid !== pkgEntry.packageId)
+          : [...(prev.packageIds || []), pkgEntry.packageId]
+        : prev.packageIds || [];
+      return { ...prev, packages: nextNames, packageIds: nextIds };
     });
   };
 
   const handleSelectRuleToEdit = (rule) => {
     setIsCreating(false);
     setEditingId(rule.id);
-    setDraft({ ...rule, packages: [...rule.packages] });
+    setDraft({
+      ...rule,
+      packageIds: [...(rule.packageIds || [])],
+      packages: [...(rule.packages || [])],
+    });
     setErrorMsg('');
     formCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   };
@@ -128,12 +140,13 @@ export default function CommissionRulesSection({ onToast }) {
       name: '',
       active: true,
       commissionType: 'percentage',
-      level1: '10.00',
-      level2: '5.00',
-      packages: ['Starter Package', 'Growth Package', 'Pro Package', 'Elite Package'],
+      level1: '50.00',
+      level2: '10.00',
+      packageIds: ALL_PACKAGES.map((p) => p.packageId),
+      packages: ALL_PACKAGES.map((p) => p.id),
       description: '',
-      updatedOn: formatNowLabel(),
-      updatedBy: 'Admin User',
+      updatedOn: 'Now',
+      updatedBy: 'Admin',
     });
     formCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   };
@@ -145,17 +158,16 @@ export default function CommissionRulesSection({ onToast }) {
     const fallback = currentSavedRule || rules[0];
     if (fallback) {
       setEditingId(fallback.id);
-      setDraft({ ...fallback, packages: [...fallback.packages] });
+      setDraft({
+        ...fallback,
+        packageIds: [...(fallback.packageIds || [])],
+        packages: [...(fallback.packages || [])],
+      });
     }
   };
 
-  const handleSaveRule = (e) => {
+  const handleSaveRule = async (e) => {
     e.preventDefault();
-    const trimmedName = draft.name.trim();
-    if (!trimmedName) {
-      setErrorMsg('Please enter a rule name.');
-      return;
-    }
     const l1 = Number(draft.level1);
     const l2 = Number(draft.level2);
     if (!Number.isFinite(l1) || l1 < 0 || !Number.isFinite(l2) || l2 < 0) {
@@ -166,50 +178,56 @@ export default function CommissionRulesSection({ onToast }) {
       setErrorMsg('Combined Level 1 + Level 2 percentage cannot exceed 100%.');
       return;
     }
-    if (draft.packages.length === 0) {
+    const targetIds = (draft.packageIds && draft.packageIds.length > 0)
+      ? draft.packageIds
+      : ALL_PACKAGES.filter((p) => draft.packages.includes(p.id)).map((p) => p.packageId);
+
+    if (targetIds.length === 0) {
       setErrorMsg('Select at least one applicable package.');
       return;
     }
 
-    const saved = {
-      ...draft,
-      name: trimmedName,
-      level1: l1.toFixed(2),
-      level2: l2.toFixed(2),
-      description: draft.description.trim(),
-      updatedOn: formatNowLabel(),
-      updatedBy: 'Admin User',
-    };
+    const resultAction = await dispatch(
+      saveCommissionRule({
+        packageIds: targetIds,
+        commissionType: draft.commissionType,
+        level1: l1,
+        level2: l2,
+        active: draft.active,
+      })
+    );
 
-    if (isCreating) {
-      setRules((prev) => [...prev, saved]);
+    if (saveCommissionRule.fulfilled.match(resultAction)) {
       setIsCreating(false);
-      setEditingId(saved.id);
-      setDraft(saved);
-      onToast?.('success', `Rule "${saved.name}" created successfully.`);
+      setErrorMsg('');
+      const updatedList = resultAction.payload?.rules || [];
+      if (updatedList[0]) {
+        setEditingId(updatedList[0].id);
+        setDraft({
+          ...updatedList[0],
+          packageIds: [...(updatedList[0].packageIds || [])],
+          packages: [...(updatedList[0].packages || [])],
+        });
+      }
+      onToast?.('success', resultAction.payload?.message || 'Commission rule saved successfully.');
     } else {
-      setRules((prev) => prev.map((r) => (r.id === saved.id ? saved : r)));
-      setDraft(saved);
-      onToast?.('success', `Rule "${saved.name}" updated successfully.`);
+      setErrorMsg(resultAction.payload || 'Failed to save rule.');
     }
-    setErrorMsg('');
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
     if (rules.length <= 1) {
       onToast?.('info', 'At least one commission rule must remain active in the system.');
       setDeleteTarget(null);
       return;
     }
-    const nextRules = rules.filter((r) => r.id !== deleteTarget.id);
-    setRules(nextRules);
-    if (editingId === deleteTarget.id && nextRules[0]) {
-      setEditingId(nextRules[0].id);
-      setDraft({ ...nextRules[0], packages: [...nextRules[0].packages] });
-      setIsCreating(false);
+    const resultAction = await dispatch(deleteCommissionRule(deleteTarget.packageIds || []));
+    if (deleteCommissionRule.fulfilled.match(resultAction)) {
+      onToast?.('success', resultAction.payload?.message || `Updated rule "${deleteTarget.name}".`);
+    } else {
+      onToast?.('info', resultAction.payload || 'Could not deactivate rule.');
     }
-    onToast?.('success', `Deleted rule "${deleteTarget.name}".`);
     setDeleteTarget(null);
   };
 
@@ -567,10 +585,11 @@ export default function CommissionRulesSection({ onToast }) {
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[12.5px] font-bold shadow-xs shadow-indigo-600/20 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                disabled={saving || loading}
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-[12.5px] font-bold shadow-xs shadow-indigo-600/20 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <Save className="w-3.5 h-3.5" />
-                <span>{isCreating ? 'Create Rule' : 'Update Rule'}</span>
+                <span>{saving ? 'Saving...' : isCreating ? 'Create Rule' : 'Update Rule'}</span>
               </button>
             </div>
           </div>

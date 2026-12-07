@@ -23,22 +23,33 @@ import orderRoutes from './routes/orderRoutes.js';
 import rankRoutes from './routes/rankRoutes.js';
 import courseRoutes from './routes/courseRoutes.js';
 import supportRoutes from './routes/support.js';
+import adminCommissionRoutes from './routes/admin/commissionRoutes.js';
 
 
+
+const allowedOrigins = [
+    process.env.FRONTEND_URL,
+    process.env.ADMIN_PORTAL_URL,
+    process.env.SUPPORT_PORTAL_URL,
+    "http://localhost:5173",
+    "http://localhost:5174",
+    "http://localhost:5175",
+    "http://15.252.27.77:2000",
+    "https://eduvoraqa.eduvora.co.in",
+].filter(Boolean);
 
 // Cors configuration
 app.use(cors({
-    origin: [
-        "http://localhost:5173",
-        "http://15.252.27.77:2000",
-        "https://eduvoraqa.eduvora.co.in",
-        "http://localhost:5174"
-    ],
+    origin: (origin, callback) => {
+        if (!origin || allowedOrigins.includes(origin)) {
+            return callback(null, true);
+        }
+        return callback(new Error('Not allowed by CORS'));
+    },
     credentials: true, // This allows the cookies to be sent back and forth
-    origin: true, // Automatically reflects the requesting origin
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Cookie']
-}))
+}));
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -75,6 +86,7 @@ app.use('/orders', orderRoutes);
 app.use('/ranks', rankRoutes);
 app.use('/courses', courseRoutes);
 app.use('/support', supportRoutes);
+app.use('/admin/commissions', adminCommissionRoutes);
 
 const userDataPath = process.env.USER_DATA_PATH;
 app.use('/UserData', express.static(userDataPath));

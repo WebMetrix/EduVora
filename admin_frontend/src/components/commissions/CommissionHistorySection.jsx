@@ -1,4 +1,9 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import {
+  fetchCommissionHistory,
+  fetchCommissionRules,
+} from '../../redux/slices/commissionSlice';
 import CommissionHistoryDetailsModal from './CommissionHistoryDetailsModal';
 import CommissionAuditEventModal from './CommissionAuditEventModal';
 import {
@@ -18,255 +23,18 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  ShieldCheck,
-  FileText,
 } from 'lucide-react';
 import CustomSelect from '../common/CustomSelect';
 import DateRangePicker from '../common/DateRangePicker';
-import { isDateWithinRange } from '../../utils/dateFilterUtils';
 
 const DEFAULT_DATE_RANGE = {
-  preset: 'this_month',
-  label: 'This Month',
-  startDate: new Date(2026, 9, 1),
-  endDate: new Date(2026, 9, 31),
+  preset: 'all',
+  label: 'All Time',
+  startDate: null,
+  endDate: null,
 };
 
-const HISTORY_RECORDS = [
-  {
-    id: 'COM202610280546',
-    date: '28 Oct 2026',
-    dateTime: '28 Oct 2026, 10:12 AM',
-    memberName: 'Priya Sharma',
-    userId: 'USR100234',
-    sourceOrder: 'ORD-202610280954',
-    pkg: 'Elite Package',
-    type: 'Earning',
-    level: 'L1',
-    amount: '₹999.00',
-    negative: false,
-    status: 'Paid',
-    remarks: 'Commission for package purchase',
-  },
-  {
-    id: 'COM202610280545',
-    date: '28 Oct 2026',
-    dateTime: '28 Oct 2026, 10:11 AM',
-    memberName: 'Rahul Verma',
-    userId: 'USR100233',
-    sourceOrder: 'ORD-202610280952',
-    pkg: 'Pro Package',
-    type: 'Earning',
-    level: 'L2',
-    amount: '₹349.65',
-    negative: false,
-    status: 'Paid',
-    remarks: 'Level 2 referral commission',
-  },
-  {
-    id: 'COM202610280544',
-    date: '28 Oct 2026',
-    dateTime: '28 Oct 2026, 09:56 AM',
-    memberName: 'Neha Singh',
-    userId: 'USR100232',
-    sourceOrder: 'ORD-202610280949',
-    pkg: 'Growth Package',
-    type: 'Earning',
-    level: 'L1',
-    amount: '₹799.00',
-    negative: false,
-    status: 'Paid',
-    remarks: 'Commission for package purchase',
-  },
-  {
-    id: 'COM202610280543',
-    date: '28 Oct 2026',
-    dateTime: '28 Oct 2026, 09:40 AM',
-    memberName: 'Vikram Das',
-    userId: 'USR100231',
-    sourceOrder: 'ORD-202610280948',
-    pkg: 'Starter Package',
-    type: 'Adjustment',
-    level: 'L2',
-    amount: '₹279.65',
-    negative: false,
-    status: 'Paid',
-    remarks: 'Manual commission credit',
-  },
-  {
-    id: 'COM202610280542',
-    date: '28 Oct 2026',
-    dateTime: '28 Oct 2026, 09:15 AM',
-    memberName: 'Suman Roy',
-    userId: 'USR100230',
-    sourceOrder: 'ORD-202610280946',
-    pkg: 'Elite Package',
-    type: 'Reversal',
-    level: 'L1',
-    amount: '-₹999.00',
-    negative: true,
-    status: 'Reversed',
-    remarks: 'Order cancelled & commission reversed',
-  },
-  {
-    id: 'COM202610280541',
-    date: '27 Oct 2026',
-    dateTime: '27 Oct 2026, 06:58 PM',
-    memberName: 'Anjali Mehta',
-    userId: 'USR100229',
-    sourceOrder: 'ORD-202610280945',
-    pkg: 'Pro Package',
-    type: 'Earning',
-    level: 'L2',
-    amount: '₹349.65',
-    negative: false,
-    status: 'Paid',
-    remarks: 'Level 2 referral commission',
-  },
-  {
-    id: 'COM202610280540',
-    date: '27 Oct 2026',
-    dateTime: '27 Oct 2026, 05:21 PM',
-    memberName: 'Rohit Kumar',
-    userId: 'USR100228',
-    sourceOrder: 'ORD-202610280943',
-    pkg: 'Growth Package',
-    type: 'Adjustment',
-    level: 'L1',
-    amount: '₹799.00',
-    negative: false,
-    status: 'Paid',
-    remarks: 'Commission recalculation (after package change)',
-  },
-  {
-    id: 'COM202610280539',
-    date: '27 Oct 2026',
-    dateTime: '27 Oct 2026, 04:10 PM',
-    memberName: 'Ishita Sen',
-    userId: 'USR100227',
-    sourceOrder: 'ORD-202610280942',
-    pkg: 'Starter Package',
-    type: 'Earning',
-    level: 'L2',
-    amount: '₹279.65',
-    negative: false,
-    status: 'Pending',
-    remarks: 'Awaiting verification',
-  },
-  {
-    id: 'COM202610280538',
-    date: '27 Oct 2026',
-    dateTime: '27 Oct 2026, 03:36 PM',
-    memberName: 'Arjun Nair',
-    userId: 'USR100226',
-    sourceOrder: 'ORD-202610280940',
-    pkg: 'Pro Package',
-    type: 'Reversal',
-    level: 'L1',
-    amount: '-₹699.00',
-    negative: true,
-    status: 'Reversed',
-    remarks: 'Fraudulent purchase (reversed)',
-  },
-  {
-    id: 'COM202610280537',
-    date: '27 Oct 2026',
-    dateTime: '27 Oct 2026, 02:58 PM',
-    memberName: 'Pooja Das',
-    userId: 'USR100225',
-    sourceOrder: 'ORD-202610280939',
-    pkg: 'Growth Package',
-    type: 'Earning',
-    level: 'L2',
-    amount: '₹399.00',
-    negative: false,
-    status: 'Paid',
-    remarks: 'Commission restored (after dispute review)',
-  },
-  {
-    id: 'COM202610280536',
-    date: '26 Oct 2026',
-    dateTime: '26 Oct 2026, 04:12 PM',
-    memberName: 'Karan Mehta',
-    userId: 'USR100224',
-    sourceOrder: 'ORD-202610280935',
-    pkg: 'Elite Package',
-    type: 'Earning',
-    level: 'L1',
-    amount: '₹999.00',
-    negative: false,
-    status: 'Paid',
-    remarks: 'Commission for package purchase',
-  },
-  {
-    id: 'COM202610280535',
-    date: '25 Oct 2026',
-    dateTime: '25 Oct 2026, 01:45 PM',
-    memberName: 'Meera Iyer',
-    userId: 'USR100223',
-    sourceOrder: 'ORD-202610280932',
-    pkg: 'Starter Package',
-    type: 'Earning',
-    level: 'L1',
-    amount: '₹199.00',
-    negative: false,
-    status: 'Failed',
-    remarks: 'Beneficiary KYC verification expired',
-  },
-];
-
-const AUDIT_TRAIL_LOGS = [
-  {
-    id: 'AUD-20261028-91',
-    timestamp: '28 Oct 2026, 11:42 AM',
-    actor: 'Admin User',
-    role: 'Super Admin',
-    category: 'Adjustment',
-    targetId: 'COM202610280543',
-    summary: 'Approved manual L2 credit (₹279.65) for Vikram Das (USR100231)',
-    ip: '103.42.188.14',
-  },
-  {
-    id: 'AUD-20261028-88',
-    timestamp: '28 Oct 2026, 10:15 AM',
-    actor: 'Finance Ops',
-    role: 'Reviewer',
-    category: 'Payout',
-    targetId: 'COM202610280546',
-    summary: 'Released ₹999.00 L1 payout to USR100234 after Razorpay verification',
-    ip: '103.42.188.29',
-  },
-  {
-    id: 'AUD-20261028-83',
-    timestamp: '28 Oct 2026, 09:18 AM',
-    actor: 'Admin User',
-    role: 'Super Admin',
-    category: 'Adjustment',
-    targetId: 'COM202610280542',
-    summary: 'Reversed ₹999.00 L1 commission following order ORD-202610280946 cancellation',
-    ip: '103.42.188.14',
-  },
-  {
-    id: 'AUD-20261027-74',
-    timestamp: '27 Oct 2026, 05:25 PM',
-    actor: 'Admin User',
-    role: 'Super Admin',
-    category: 'Rule Update',
-    targetId: 'RULE-GROWTH',
-    summary: 'Updated Growth Package hold period to 5 days for L1/L2 payouts',
-    ip: '103.42.188.14',
-  },
-  {
-    id: 'AUD-20261027-69',
-    timestamp: '27 Oct 2026, 03:38 PM',
-    actor: 'Compliance Bot',
-    role: 'System',
-    category: 'Verification',
-    targetId: 'COM202610280538',
-    summary: 'Auto-reversed ₹699.00 commission on flagged purchase ORD-202610280940',
-    ip: '127.0.0.1',
-  },
-];
+const formatINR = (num) => `₹${Math.round(Number(num || 0)).toLocaleString('en-IN')}`;
 
 const TYPE_STYLES = {
   Earning: {
@@ -303,10 +71,14 @@ const STATUS_STYLES = {
 };
 
 export default function CommissionHistorySection({ onToast }) {
+  const dispatch = useDispatch();
+  const { items: historyItems, auditLogs, stats, pagination } = useSelector((state) => state.commission.history);
+  const packages = useSelector((state) => state.commission.packages);
+
   const [subTab, setSubTab] = useState('history'); // 'history' | 'audit'
   const [draftFilters, setDraftFilters] = useState({
     dateRange: DEFAULT_DATE_RANGE,
-    packageName: 'all',
+    packageId: 'all',
     type: 'all',
     level: 'all',
     status: 'all',
@@ -324,6 +96,16 @@ export default function CommissionHistorySection({ onToast }) {
   const [selectedAudit, setSelectedAudit] = useState(null);
 
   useEffect(() => {
+    if (!packages || packages.length === 0) {
+      dispatch(fetchCommissionRules());
+    }
+  }, [dispatch, packages]);
+
+  useEffect(() => {
+    dispatch(fetchCommissionHistory({ ...appliedFilters, page, limit: pageSize }));
+  }, [dispatch, appliedFilters, page]);
+
+  useEffect(() => {
     const close = (e) => {
       if (exportRef.current && !exportRef.current.contains(e.target)) {
         setExportOpen(false);
@@ -333,50 +115,18 @@ export default function CommissionHistorySection({ onToast }) {
     return () => document.removeEventListener('mousedown', close);
   }, []);
 
-  const hasActiveFilters = useMemo(() => {
-    return (
-      appliedFilters.packageName !== 'all' ||
-      appliedFilters.type !== 'all' ||
-      appliedFilters.level !== 'all' ||
-      appliedFilters.status !== 'all' ||
-      appliedFilters.dateRange?.preset !== 'this_month'
-    );
-  }, [appliedFilters]);
-
-  const filteredHistory = useMemo(() => {
-    return HISTORY_RECORDS.filter((row) => {
-      if (appliedFilters.packageName !== 'all' && row.pkg !== appliedFilters.packageName) return false;
-      if (appliedFilters.type !== 'all' && row.type !== appliedFilters.type) return false;
-      if (appliedFilters.level !== 'all' && row.level !== appliedFilters.level) return false;
-      if (appliedFilters.status !== 'all' && row.status !== appliedFilters.status) return false;
-      if (
-        appliedFilters.dateRange?.preset !== 'this_month' &&
-        !isDateWithinRange(row.date, appliedFilters.dateRange)
-      ) {
-        return false;
-      }
-      return true;
-    });
-  }, [appliedFilters]);
-
-  const totalPages = hasActiveFilters
-    ? Math.max(1, Math.ceil(filteredHistory.length / pageSize))
-    : 67;
+  const filteredHistory = historyItems || [];
+  const totalPages = Math.max(1, Number(pagination?.totalPages || 1));
   const safePage = Math.min(page, totalPages);
-  const pagedHistory = hasActiveFilters
-    ? filteredHistory.slice((safePage - 1) * pageSize, safePage * pageSize)
-    : filteredHistory.slice(((safePage - 1) % 2) * pageSize, ((safePage - 1) % 2) * pageSize + pageSize);
+  const pagedHistory = filteredHistory;
 
-  const totalCountLabel = hasActiveFilters ? filteredHistory.length : 670;
-  const showingFrom = filteredHistory.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
-  const showingTo =
-    filteredHistory.length === 0
-      ? 0
-      : Math.min(safePage * pageSize, hasActiveFilters ? filteredHistory.length : 670);
+  const totalCountLabel = Number(pagination?.total || 0);
+  const showingFrom = pagedHistory.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
+  const showingTo = (safePage - 1) * pageSize + pagedHistory.length;
 
   const filteredAudit = useMemo(() => {
     const q = auditQuery.trim().toLowerCase();
-    return AUDIT_TRAIL_LOGS.filter((item) => {
+    return (auditLogs || []).filter((item) => {
       if (auditCategory !== 'all' && item.category !== auditCategory) return false;
       if (!q) return true;
       return (
@@ -386,7 +136,7 @@ export default function CommissionHistorySection({ onToast }) {
         item.summary.toLowerCase().includes(q)
       );
     });
-  }, [auditQuery, auditCategory]);
+  }, [auditLogs, auditQuery, auditCategory]);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -397,7 +147,7 @@ export default function CommissionHistorySection({ onToast }) {
   const handleReset = () => {
     const reset = {
       dateRange: DEFAULT_DATE_RANGE,
-      packageName: 'all',
+      packageId: 'all',
       type: 'all',
       level: 'all',
       status: 'all',
@@ -454,11 +204,17 @@ export default function CommissionHistorySection({ onToast }) {
     onToast?.('success', `Exported ${filteredHistory.length} history records as ${ext.toUpperCase()}.`);
   };
 
+  const totalComm = Number(stats?.totalCommission || 0);
+  const paidComm = Number(stats?.paidCommission || 0);
+  const pendingComm = Number(stats?.pendingCommission || 0);
+  const reversedComm = Number(stats?.reversedFailedCommission || 0);
+  const pctOf = (part) => (totalComm > 0 ? `(${((part / totalComm) * 100).toFixed(1)}%)` : '(0.0%)');
+
   const kpiCards = [
     {
       id: 'total-comm',
       title: 'Total Commission',
-      value: '₹4,86,750',
+      value: formatINR(totalComm),
       pct: null,
       icon: Coins,
       iconBg: 'bg-indigo-100/80',
@@ -468,8 +224,8 @@ export default function CommissionHistorySection({ onToast }) {
     {
       id: 'paid-comm',
       title: 'Paid',
-      value: '₹3,72,600',
-      pct: '(76.6%)',
+      value: formatINR(paidComm),
+      pct: pctOf(paidComm),
       icon: Check,
       iconBg: 'bg-emerald-100/80',
       iconColor: 'text-emerald-600',
@@ -478,8 +234,8 @@ export default function CommissionHistorySection({ onToast }) {
     {
       id: 'pending-comm',
       title: 'Pending',
-      value: '₹92,350',
-      pct: '(19.0%)',
+      value: formatINR(pendingComm),
+      pct: pctOf(pendingComm),
       icon: Clock,
       iconBg: 'bg-amber-100/80',
       iconColor: 'text-amber-600',
@@ -488,14 +244,22 @@ export default function CommissionHistorySection({ onToast }) {
     {
       id: 'failed-reversed',
       title: 'Failed / Reversed',
-      value: '₹21,800',
-      pct: '(4.5%)',
+      value: formatINR(reversedComm),
+      pct: pctOf(reversedComm),
       icon: X,
       iconBg: 'bg-rose-100/80',
       iconColor: 'text-rose-500',
       flareColor: 'bg-rose-400/12',
     },
   ];
+
+  const packageOptions = useMemo(
+    () => [
+      { label: 'All Packages', value: 'all' },
+      ...(packages || []).map((p) => ({ label: p.packageName, value: p.packageId })),
+    ],
+    [packages]
+  );
 
   const pageNumbers = useMemo(() => {
     if (totalPages <= 5) {
@@ -590,8 +354,7 @@ export default function CommissionHistorySection({ onToast }) {
                   variant="modal"
                   value={draftFilters.dateRange}
                   onChange={(val) => setDraftFilters((prev) => ({ ...prev, dateRange: val }))}
-                  placeholder="01 Oct 2026 - 31 Oct 2026"
-                  initialMonth={new Date(2026, 9, 1)}
+                  placeholder="All Time"
                   className="w-full"
                 />
               </div>
@@ -601,15 +364,9 @@ export default function CommissionHistorySection({ onToast }) {
                   Package
                 </label>
                 <CustomSelect
-                  options={[
-                    { label: 'All Packages', value: 'all' },
-                    { label: 'Elite Package', value: 'Elite Package' },
-                    { label: 'Pro Package', value: 'Pro Package' },
-                    { label: 'Growth Package', value: 'Growth Package' },
-                    { label: 'Starter Package', value: 'Starter Package' },
-                  ]}
-                  value={draftFilters.packageName}
-                  onChange={(val) => setDraftFilters((prev) => ({ ...prev, packageName: val }))}
+                  options={packageOptions}
+                  value={draftFilters.packageId}
+                  onChange={(val) => setDraftFilters((prev) => ({ ...prev, packageId: val }))}
                   buttonClassName="w-full h-10 flex items-center justify-between gap-2 px-3 bg-white/85 hover:bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl shadow-2xs transition-all"
                   textClassName="text-[12px] font-bold text-slate-700"
                   iconClassName="w-3.5 h-3.5 text-slate-400"

@@ -1,4 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { fetchCommissionOverview } from '../../redux/slices/commissionSlice';
 import CommissionOverviewDetailsModal from './CommissionOverviewDetailsModal';
 import {
   Search,
@@ -15,8 +17,6 @@ import {
   Crown,
   Star,
   Gem,
-  Shield,
-  X,
 } from 'lucide-react';
 import {
   AreaChart,
@@ -32,148 +32,28 @@ import {
 } from 'recharts';
 import CustomSelect from '../common/CustomSelect';
 import DateRangePicker from '../common/DateRangePicker';
-import { isDateWithinRange } from '../../utils/dateFilterUtils';
 
 const DEFAULT_DATE_RANGE = {
-  preset: 'this_month',
-  label: 'This Month',
-  startDate: new Date(2026, 9, 1),
-  endDate: new Date(2026, 9, 31),
+  preset: 'all',
+  label: 'All Time',
+  startDate: null,
+  endDate: null,
 };
 
-const TREND_SERIES = [
-  { date: '01 Oct', l1: 18500, l2: 8800 },
-  { date: '02 Oct', l1: 24200, l2: 10900 },
-  { date: '04 Oct', l1: 33800, l2: 14600 },
-  { date: '05 Oct', l1: 34900, l2: 14200 },
-  { date: '07 Oct', l1: 34600, l2: 13800 },
-  { date: '08 Oct', l1: 42100, l2: 16900 },
-  { date: '10 Oct', l1: 36800, l2: 15200 },
-  { date: '11 Oct', l1: 44600, l2: 18100 },
-  { date: '13 Oct', l1: 44900, l2: 17600 },
-  { date: '14 Oct', l1: 37900, l2: 18500 },
-  { date: '16 Oct', l1: 43200, l2: 20400 },
-  { date: '17 Oct', l1: 50600, l2: 22900 },
-  { date: '19 Oct', l1: 59100, l2: 26300 },
-  { date: '21 Oct', l1: 55400, l2: 24100 },
-  { date: '22 Oct', l1: 53200, l2: 22600 },
-  { date: '24 Oct', l1: 66800, l2: 27900 },
-  { date: '25 Oct', l1: 72400, l2: 30600 },
-  { date: '27 Oct', l1: 64200, l2: 26800 },
-  { date: '28 Oct', l1: 68500, l2: 28400 },
-  { date: '30 Oct', l1: 78900, l2: 32900 },
-  { date: '31 Oct', l1: 81600, l2: 33400 },
+const PACKAGE_VISUALS = [
+  { Icon: Crown, badgeClass: 'bg-rose-50 text-rose-500 border-rose-200/70' },
+  { Icon: Star, badgeClass: 'bg-indigo-50 text-indigo-600 border-indigo-200/70' },
+  { Icon: Gem, badgeClass: 'bg-amber-50 text-amber-500 border-amber-200/70' },
+  { Icon: Layers, badgeClass: 'bg-violet-50 text-violet-600 border-violet-200/70' },
 ];
 
-const PACKAGE_ROWS = [
-  {
-    name: 'Starter Package',
-    salesCount: 312,
-    commission: 93600,
-    pct: '19.2%',
-    share: 0.192,
-    Icon: Crown,
-    badgeClass: 'bg-rose-50 text-rose-500 border-rose-200/70',
-  },
-  {
-    name: 'Growth Package',
-    salesCount: 184,
-    commission: 110400,
-    pct: '22.7%',
-    share: 0.227,
-    Icon: Star,
-    badgeClass: 'bg-indigo-50 text-indigo-600 border-indigo-200/70',
-  },
-  {
-    name: 'Pro Package',
-    salesCount: 98,
-    commission: 132300,
-    pct: '27.2%',
-    share: 0.272,
-    Icon: Gem,
-    badgeClass: 'bg-amber-50 text-amber-500 border-amber-200/70',
-  },
-  {
-    name: 'Elite Package',
-    salesCount: 76,
-    commission: 150450,
-    pct: '30.9%',
-    share: 0.309,
-    Icon: Layers,
-    badgeClass: 'bg-violet-50 text-violet-600 border-violet-200/70',
-  },
-];
-
-const RECENT_TRANSACTIONS = [
-  {
-    id: 'COM202610280546',
-    member: 'USR100234',
-    memberName: 'Priya Sharma',
-    level: 'L1',
-    pkg: 'Elite Package',
-    sourceOrder: 'ORD-202610280954',
-    amount: '₹999.00',
-    status: 'Paid',
-    date: '28 Oct 2026',
-    dateTime: '28 Oct 2026, 10:12 AM',
-  },
-  {
-    id: 'COM202610280545',
-    member: 'USR100233',
-    memberName: 'Rahul Verma',
-    level: 'L2',
-    pkg: 'Pro Package',
-    sourceOrder: 'ORD-202610280952',
-    amount: '₹349.65',
-    status: 'Paid',
-    date: '28 Oct 2026',
-    dateTime: '28 Oct 2026, 10:11 AM',
-  },
-  {
-    id: 'COM202610280544',
-    member: 'USR100232',
-    memberName: 'Neha Singh',
-    level: 'L1',
-    pkg: 'Growth Package',
-    sourceOrder: 'ORD-202610280949',
-    amount: '₹799.00',
-    status: 'Paid',
-    date: '28 Oct 2026',
-    dateTime: '28 Oct 2026, 09:56 AM',
-  },
-  {
-    id: 'COM202610280543',
-    member: 'USR100231',
-    memberName: 'Vikram Das',
-    level: 'L2',
-    pkg: 'Starter Package',
-    sourceOrder: 'ORD-202610280948',
-    amount: '₹279.65',
-    status: 'Pending',
-    date: '28 Oct 2026',
-    dateTime: '28 Oct 2026, 09:41 AM',
-  },
-  {
-    id: 'COM202610280542',
-    member: 'USR100230',
-    memberName: 'Suman Roy',
-    level: 'L1',
-    pkg: 'Elite Package',
-    sourceOrder: 'ORD-202610280946',
-    amount: '₹999.00',
-    status: 'Paid',
-    date: '28 Oct 2026',
-    dateTime: '28 Oct 2026, 09:30 AM',
-  },
-];
-
-const formatINR = (num) => `₹${Math.round(num).toLocaleString('en-IN')}`;
+const formatINR = (num) => `₹${Math.round(Number(num || 0)).toLocaleString('en-IN')}`;
 
 const CustomCommissionTooltip = ({ active, payload, label }) => {
   if (!active || !payload || !payload.length) return null;
   return (
     <div className="bg-slate-900 text-white px-3 py-2.5 rounded-xl shadow-xl border border-slate-700/60 space-y-1">
-      <p className="text-[10.5px] font-semibold text-slate-300">{label} 2026</p>
+      <p className="text-[10.5px] font-semibold text-slate-300">{label}</p>
       {payload.map((entry) => (
         <div key={entry.dataKey} className="flex items-center justify-between gap-3 text-[12px]">
           <span className="flex items-center gap-1.5 text-slate-200 font-medium">
@@ -193,13 +73,20 @@ const CustomCommissionTooltip = ({ active, payload, label }) => {
 };
 
 export default function CommissionOverviewSection({ onViewAll }) {
+  const dispatch = useDispatch();
+  const { overview, packages } = useSelector((state) => state.commission);
+
   const [draftFilters, setDraftFilters] = useState({
     dateRange: DEFAULT_DATE_RANGE,
-    packageName: 'all',
+    packageId: 'all',
     level: 'all',
   });
   const [appliedFilters, setAppliedFilters] = useState(draftFilters);
   const [selectedTxn, setSelectedTxn] = useState(null);
+
+  useEffect(() => {
+    dispatch(fetchCommissionOverview(appliedFilters));
+  }, [dispatch, appliedFilters]);
 
   const handleApply = (e) => {
     e.preventDefault();
@@ -209,7 +96,7 @@ export default function CommissionOverviewSection({ onViewAll }) {
   const handleReset = () => {
     const reset = {
       dateRange: DEFAULT_DATE_RANGE,
-      packageName: 'all',
+      packageId: 'all',
       level: 'all',
     };
     setDraftFilters(reset);
@@ -217,51 +104,21 @@ export default function CommissionOverviewSection({ onViewAll }) {
   };
 
   const { kpis, trendData, donutData, totalCommission, packageRows, recentTxns } = useMemo(() => {
-    const selectedPkg = PACKAGE_ROWS.find((p) => p.name === appliedFilters.packageName);
-    const pkgScale = selectedPkg ? selectedPkg.share : 1;
-    const levelScale =
-      appliedFilters.level === 'L1' ? 0.6506 : appliedFilters.level === 'L2' ? 0.3494 : 1;
-    const scale = pkgScale * levelScale;
+    const rawKpis = overview.kpis || {};
+    const total = Number(rawKpis.totalCommission || 0);
+    const paid = Number(rawKpis.paidCommission || 0);
+    const pending = Number(rawKpis.pendingCommission || 0);
+    const adjusted = Number(rawKpis.adjustedCommission || 0);
 
-    const total = Math.round(486750 * scale);
-    const paid = Math.round(372600 * scale);
-    const pending = Math.round(92350 * scale);
-    const adjusted = Math.round(21800 * scale);
+    const l1Total = Number(overview.levelSummary?.l1Total || 0);
+    const l2Total = Number(overview.levelSummary?.l2Total || 0);
+    const l1Pct = overview.levelSummary?.l1Pct || '0.0';
+    const l2Pct = overview.levelSummary?.l2Pct || '0.0';
 
-    const l1Total = appliedFilters.level === 'L2' ? 0 : Math.round(316680 * pkgScale);
-    const l2Total = appliedFilters.level === 'L1' ? 0 : Math.round(170070 * pkgScale);
-    const levelSum = Math.max(1, l1Total + l2Total);
-    const l1Pct = ((l1Total / levelSum) * 100).toFixed(1);
-    const l2Pct = ((l2Total / levelSum) * 100).toFixed(1);
-
-    const scaledTrend = TREND_SERIES.map((pt) => ({
-      date: pt.date,
-      l1: appliedFilters.level === 'L2' ? 0 : Math.round(pt.l1 * pkgScale),
-      l2: appliedFilters.level === 'L1' ? 0 : Math.round(pt.l2 * pkgScale),
+    const mappedPackages = (overview.packageBreakdown || []).map((row, idx) => ({
+      ...row,
+      ...(PACKAGE_VISUALS[idx % PACKAGE_VISUALS.length]),
     }));
-
-    const scaledPackages = (selectedPkg ? [selectedPkg] : PACKAGE_ROWS).map((row) => {
-      const scaledComm = Math.round(row.commission * levelScale);
-      const scaledSales = Math.max(1, Math.round(row.salesCount * levelScale));
-      return {
-        ...row,
-        salesCount: scaledSales,
-        commission: scaledComm,
-        pct: selectedPkg ? '100.0%' : row.pct,
-      };
-    });
-
-    const filteredTxns = RECENT_TRANSACTIONS.filter((tx) => {
-      if (appliedFilters.packageName !== 'all' && tx.pkg !== appliedFilters.packageName) return false;
-      if (appliedFilters.level !== 'all' && tx.level !== appliedFilters.level) return false;
-      if (
-        appliedFilters.dateRange?.preset !== 'this_month' &&
-        !isDateWithinRange(tx.date, appliedFilters.dateRange)
-      ) {
-        return false;
-      }
-      return true;
-    });
 
     return {
       totalCommission: total,
@@ -270,9 +127,9 @@ export default function CommissionOverviewSection({ onViewAll }) {
           id: 'total-generated',
           title: 'Total Commission Generated',
           value: formatINR(total),
-          delta: '▲ +12.8%',
-          deltaSub: 'vs. previous period',
-          deltaColor: 'text-emerald-600',
+          delta: overview.loading ? 'Loading...' : 'Live',
+          deltaSub: 'across filtered orders',
+          deltaColor: 'text-indigo-600',
           icon: Coins,
           iconBg: 'bg-indigo-100/80',
           iconColor: 'text-indigo-600',
@@ -282,8 +139,8 @@ export default function CommissionOverviewSection({ onViewAll }) {
           id: 'commission-paid',
           title: 'Commission Paid',
           value: formatINR(paid),
-          delta: '▲ +10.4%',
-          deltaSub: 'vs. previous period',
+          delta: total > 0 ? `${((paid / total) * 100).toFixed(1)}%` : '0.0%',
+          deltaSub: 'credited / verified',
           deltaColor: 'text-emerald-600',
           icon: Banknote,
           iconBg: 'bg-emerald-100/80',
@@ -294,8 +151,8 @@ export default function CommissionOverviewSection({ onViewAll }) {
           id: 'pending-payout',
           title: 'Pending Payout',
           value: formatINR(pending),
-          delta: '▲ +18.6%',
-          deltaSub: 'vs. previous period',
+          delta: total > 0 ? `${((pending / total) * 100).toFixed(1)}%` : '0.0%',
+          deltaSub: 'awaiting verification',
           deltaColor: 'text-amber-600',
           icon: Clock,
           iconBg: 'bg-amber-100/80',
@@ -304,10 +161,10 @@ export default function CommissionOverviewSection({ onViewAll }) {
         },
         {
           id: 'adjusted-commission',
-          title: 'Adjusted Commission',
+          title: 'Adjusted / Flagged',
           value: formatINR(adjusted),
-          delta: '▲ +5.2%',
-          deltaSub: 'vs. previous period',
+          delta: total > 0 ? `${((adjusted / total) * 100).toFixed(1)}%` : '0.0%',
+          deltaSub: 'flagged / reversed / adjusted',
           deltaColor: 'text-rose-600',
           icon: RefreshCw,
           iconBg: 'bg-rose-100/80',
@@ -315,15 +172,26 @@ export default function CommissionOverviewSection({ onViewAll }) {
           flareColor: 'bg-rose-400/12',
         },
       ],
-      trendData: scaledTrend,
+      trendData: overview.trendData || [],
       donutData: [
         { name: 'Level 1 Commission', value: l1Total, pct: `${l1Pct}%`, amount: formatINR(l1Total), color: '#4F46E5' },
         { name: 'Level 2 Commission', value: l2Total, pct: `${l2Pct}%`, amount: formatINR(l2Total), color: '#C4B5FD' },
       ].filter((d) => d.value > 0),
-      packageRows: scaledPackages,
-      recentTxns: filteredTxns,
+      packageRows: mappedPackages,
+      recentTxns: overview.recentTransactions || [],
     };
-  }, [appliedFilters]);
+  }, [overview]);
+
+  const packageOptions = useMemo(
+    () => [
+      { value: 'all', label: 'All Packages' },
+      ...(packages || []).map((p) => ({
+        value: p.packageId,
+        label: p.packageName,
+      })),
+    ],
+    [packages]
+  );
 
   const totalPkgSales = packageRows.reduce((acc, r) => acc + r.salesCount, 0);
   const totalPkgCommission = packageRows.reduce((acc, r) => acc + r.commission, 0);
@@ -343,8 +211,7 @@ export default function CommissionOverviewSection({ onViewAll }) {
             variant="modal"
             value={draftFilters.dateRange}
             onChange={(val) => setDraftFilters((prev) => ({ ...prev, dateRange: val }))}
-            placeholder="01 Oct 2026 - 31 Oct 2026"
-            initialMonth={new Date(2026, 9, 1)}
+            placeholder="All Time"
             className="w-full"
           />
         </div>
@@ -354,15 +221,9 @@ export default function CommissionOverviewSection({ onViewAll }) {
             Package
           </label>
           <CustomSelect
-            value={draftFilters.packageName}
-            onChange={(val) => setDraftFilters((prev) => ({ ...prev, packageName: val }))}
-            options={[
-              { value: 'all', label: 'All Packages' },
-              { value: 'Starter Package', label: 'Starter Package' },
-              { value: 'Growth Package', label: 'Growth Package' },
-              { value: 'Pro Package', label: 'Pro Package' },
-              { value: 'Elite Package', label: 'Elite Package' },
-            ]}
+            value={draftFilters.packageId}
+            onChange={(val) => setDraftFilters((prev) => ({ ...prev, packageId: val }))}
+            options={packageOptions}
             buttonClassName="w-full h-10 flex items-center justify-between gap-2 px-3 bg-white/85 hover:bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl shadow-2xs transition-all"
             textClassName="text-[12px] font-bold text-slate-700"
             iconClassName="w-3.5 h-3.5 text-slate-400"
@@ -499,9 +360,7 @@ export default function CommissionOverviewSection({ onViewAll }) {
                 <YAxis
                   tickLine={false}
                   axisLine={false}
-                  domain={[0, 100000]}
-                  ticks={[0, 20000, 40000, 60000, 80000, 100000]}
-                  tickFormatter={(v) => (v === 0 ? '₹0' : v.toLocaleString('en-IN'))}
+                  tickFormatter={(v) => (v === 0 ? '₹0' : `₹${Number(v).toLocaleString('en-IN')}`)}
                   tick={{ fill: '#64748B', fontSize: 10, fontWeight: 600 }}
                 />
                 <Tooltip content={<CustomCommissionTooltip />} />

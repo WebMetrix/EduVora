@@ -1,4 +1,7 @@
+import { useState, useEffect, useCallback } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
+import { ShieldAlert, LogIn } from 'lucide-react';
+import { getAuthorizedAdminSession } from './utils/adminSession';
 import GlobalLayout from './components/layout/GlobalLayout';
 import Dashboard from './pages/Dashboard';
 import AddUser from './pages/AddUser';
@@ -17,6 +20,42 @@ import CommissionManagement from './pages/commissions/CommissionManagement';
 import PackageManagement from './pages/packages/PackageManagement';
 
 export default function App() {
+  const [adminSession, setAdminSession] = useState(() => getAuthorizedAdminSession());
+
+  const recheckSession = useCallback(() => {
+    setAdminSession(getAuthorizedAdminSession());
+  }, []);
+
+  useEffect(() => {
+    window.addEventListener('eduvora:unauthorized', recheckSession);
+    return () => window.removeEventListener('eduvora:unauthorized', recheckSession);
+  }, [recheckSession]);
+
+  if (!adminSession) {
+    const loginUrl = (import.meta.env.VITE_LOGIN_URL || '/').trim();
+    return (
+      <div className="min-h-screen bg-[#F8F7FC] flex flex-col items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-md bg-white rounded-3xl border border-[#ECEAF6] shadow-sm p-6 sm:p-8 text-center">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center mb-4">
+            <ShieldAlert className="w-7 h-7" />
+          </div>
+          <h1 className="text-xl font-bold text-slate-900 mb-2">Unauthorized Access</h1>
+          <p className="text-sm text-slate-600 mb-6">
+            Your session is missing, expired, or does not have Admin access permissions. Please sign in through the main EduVora portal.
+          </p>
+          <button
+            type="button"
+            onClick={() => { window.location.href = loginUrl; }}
+            className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition-colors cursor-pointer"
+          >
+            <LogIn className="w-4 h-4" />
+            Go to Login
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <GlobalLayout>
       <Routes>

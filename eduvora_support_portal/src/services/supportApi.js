@@ -1,16 +1,26 @@
 import { SUPPORT_API_URL, MIN_WITHDRAWAL_AMOUNT } from '../config/env';
 import { mapZohoTicket, mapZohoConversations } from '../utils/zohoCleaner';
 import { translate } from '../i18n/I18nContext';
+import { getStoredJwtToken, clearSupportSession } from '../utils/sessionProfile';
 
 async function apiRequest(path, options = {}) {
+  const token = getStoredJwtToken();
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(options.headers || {}),
+  };
+
   const res = await fetch(`${SUPPORT_API_URL}${path}`, {
     credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options.headers || {}),
-    },
     ...options,
+    headers,
   });
+
+  if (res.status === 401) {
+    clearSupportSession();
+    window.dispatchEvent(new Event('eduvora:unauthorized'));
+  }
 
   const text = await res.text();
   let data = {};

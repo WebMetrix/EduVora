@@ -1,4 +1,10 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import {
+  fetchCommissionVerification,
+  fetchCommissionRules,
+  updateCommissionVerificationStatus,
+} from '../../redux/slices/commissionSlice';
 import CommissionAuditModal from './CommissionAuditModal';
 import DisputeCommissionModal from './DisputeCommissionModal';
 import {
@@ -20,233 +26,13 @@ import {
 } from 'lucide-react';
 import CustomSelect from '../common/CustomSelect';
 import DateRangePicker from '../common/DateRangePicker';
-import { isDateWithinRange } from '../../utils/dateFilterUtils';
 
 const DEFAULT_DATE_RANGE = {
-  preset: 'this_month',
-  label: 'This Month',
-  startDate: new Date(2026, 9, 1),
-  endDate: new Date(2026, 9, 31),
+  preset: 'all',
+  label: 'All Time',
+  startDate: null,
+  endDate: null,
 };
-
-const INITIAL_VERIFICATION_RECORDS = [
-  {
-    id: 'COM202610280546',
-    orderId: 'ORD-202610280954',
-    buyer: 'Priya Sharma (USR100234)',
-    buyerName: 'Priya Sharma',
-    buyerId: 'USR100234',
-    sponsor: 'Amit Verma (USR100045)',
-    sponsorName: 'Amit Verma',
-    sponsorId: 'USR100045',
-    pkg: 'Elite Package',
-    level: 'L1',
-    commission: '₹999.00',
-    calculated: '₹999.00',
-    status: 'Pending',
-    verifiedAt: '-',
-    date: '28 Oct 2026',
-    notes: 'Order settled cleanly; awaiting final rule compliance approval.',
-  },
-  {
-    id: 'COM202610280545',
-    orderId: 'ORD-202610280952',
-    buyer: 'Rahul Verma (USR100233)',
-    buyerName: 'Rahul Verma',
-    buyerId: 'USR100233',
-    sponsor: 'Priya Sharma (USR100234)',
-    sponsorName: 'Priya Sharma',
-    sponsorId: 'USR100234',
-    pkg: 'Pro Package',
-    level: 'L2',
-    commission: '₹349.65',
-    calculated: '₹349.65',
-    status: 'Verified',
-    verifiedAt: '28 Oct 2026, 10:42 AM',
-    date: '28 Oct 2026',
-    notes: 'Verified L2 tier percentage (5.00%) against net order value.',
-  },
-  {
-    id: 'COM202610280544',
-    orderId: 'ORD-202610280949',
-    buyer: 'Neha Singh (USR100232)',
-    buyerName: 'Neha Singh',
-    buyerId: 'USR100232',
-    sponsor: 'Amit Verma (USR100045)',
-    sponsorName: 'Amit Verma',
-    sponsorId: 'USR100045',
-    pkg: 'Growth Package',
-    level: 'L1',
-    commission: '₹799.00',
-    calculated: '₹799.00',
-    status: 'Verified',
-    verifiedAt: '28 Oct 2026, 10:36 AM',
-    date: '28 Oct 2026',
-    notes: 'Automated KYC & sponsor eligibility check passed.',
-  },
-  {
-    id: 'COM202610280543',
-    orderId: 'ORD-202610280948',
-    buyer: 'Vikram Das (USR100231)',
-    buyerName: 'Vikram Das',
-    buyerId: 'USR100231',
-    sponsor: 'Neha Singh (USR100232)',
-    sponsorName: 'Neha Singh',
-    sponsorId: 'USR100232',
-    pkg: 'Starter Package',
-    level: 'L2',
-    commission: '₹279.65',
-    calculated: '₹279.65',
-    status: 'Flagged',
-    verifiedAt: '-',
-    date: '28 Oct 2026',
-    notes: 'Shared IP/device detected between buyer and sponsor; held for review.',
-  },
-  {
-    id: 'COM202610280542',
-    orderId: 'ORD-202610280946',
-    buyer: 'Suman Roy (USR100230)',
-    buyerName: 'Suman Roy',
-    buyerId: 'USR100230',
-    sponsor: 'Amit Verma (USR100045)',
-    sponsorName: 'Amit Verma',
-    sponsorId: 'USR100045',
-    pkg: 'Elite Package',
-    level: 'L1',
-    commission: '₹999.00',
-    calculated: '₹999.00',
-    status: 'Verified',
-    verifiedAt: '28 Oct 2026, 10:12 AM',
-    date: '28 Oct 2026',
-    notes: 'Verified and cleared for payout.',
-  },
-  {
-    id: 'COM202610280541',
-    orderId: 'ORD-202610280945',
-    buyer: 'Anjali Mehta (USR100229)',
-    buyerName: 'Anjali Mehta',
-    buyerId: 'USR100229',
-    sponsor: 'Priya Sharma (USR100234)',
-    sponsorName: 'Priya Sharma',
-    sponsorId: 'USR100234',
-    pkg: 'Pro Package',
-    level: 'L2',
-    commission: '₹349.65',
-    calculated: '₹349.65',
-    status: 'Pending',
-    verifiedAt: '-',
-    date: '28 Oct 2026',
-    notes: 'Pending sponsor active-plan revalidation.',
-  },
-  {
-    id: 'COM202610280540',
-    orderId: 'ORD-202610280943',
-    buyer: 'Rohit Kumar (USR100228)',
-    buyerName: 'Rohit Kumar',
-    buyerId: 'USR100228',
-    sponsor: 'Vikram Das (USR100231)',
-    sponsorName: 'Vikram Das',
-    sponsorId: 'USR100231',
-    pkg: 'Growth Package',
-    level: 'L1',
-    commission: '₹799.00',
-    calculated: '₹799.00',
-    status: 'Verified',
-    verifiedAt: '27 Oct 2026, 06:58 PM',
-    date: '27 Oct 2026',
-    notes: 'Calculated value matches L1 configured rule.',
-  },
-  {
-    id: 'COM202610280539',
-    orderId: 'ORD-202610280942',
-    buyer: 'Ishita Sen (USR100227)',
-    buyerName: 'Ishita Sen',
-    buyerId: 'USR100227',
-    sponsor: 'Amit Verma (USR100045)',
-    sponsorName: 'Amit Verma',
-    sponsorId: 'USR100045',
-    pkg: 'Starter Package',
-    level: 'L2',
-    commission: '₹279.65',
-    calculated: '₹279.65',
-    status: 'Pending',
-    verifiedAt: '-',
-    date: '27 Oct 2026',
-    notes: 'Awaiting settlement cooling window check.',
-  },
-  {
-    id: 'COM202610280538',
-    orderId: 'ORD-202610280940',
-    buyer: 'Arjun Nair (USR100226)',
-    buyerName: 'Arjun Nair',
-    buyerId: 'USR100226',
-    sponsor: 'Rahul Verma (USR100233)',
-    sponsorName: 'Rahul Verma',
-    sponsorId: 'USR100233',
-    pkg: 'Pro Package',
-    level: 'L1',
-    commission: '₹699.00',
-    calculated: '₹699.00',
-    status: 'Flagged',
-    verifiedAt: '-',
-    date: '27 Oct 2026',
-    notes: 'Order flagged for payment velocity anomaly check.',
-  },
-  {
-    id: 'COM202610280537',
-    orderId: 'ORD-202610280939',
-    buyer: 'Pooja Das (USR100225)',
-    buyerName: 'Pooja Das',
-    buyerId: 'USR100225',
-    sponsor: 'Neha Singh (USR100232)',
-    sponsorName: 'Neha Singh',
-    sponsorId: 'USR100232',
-    pkg: 'Growth Package',
-    level: 'L2',
-    commission: '₹399.00',
-    calculated: '₹399.00',
-    status: 'Verified',
-    verifiedAt: '27 Oct 2026, 05:21 PM',
-    date: '27 Oct 2026',
-    notes: 'Dispute cleared; amount verified against L2 ledger.',
-  },
-  {
-    id: 'COM202610280536',
-    orderId: 'ORD-202610280935',
-    buyer: 'Karan Mehta (USR100224)',
-    buyerName: 'Karan Mehta',
-    buyerId: 'USR100224',
-    sponsor: 'Amit Verma (USR100045)',
-    sponsorName: 'Amit Verma',
-    sponsorId: 'USR100045',
-    pkg: 'Elite Package',
-    level: 'L1',
-    commission: '₹999.00',
-    calculated: '₹999.00',
-    status: 'Pending',
-    verifiedAt: '-',
-    date: '26 Oct 2026',
-    notes: 'Awaiting manual verification sign-off.',
-  },
-  {
-    id: 'COM202610280535',
-    orderId: 'ORD-202610280932',
-    buyer: 'Meera Iyer (USR100223)',
-    buyerName: 'Meera Iyer',
-    buyerId: 'USR100223',
-    sponsor: 'Priya Sharma (USR100234)',
-    sponsorName: 'Priya Sharma',
-    sponsorId: 'USR100234',
-    pkg: 'Starter Package',
-    level: 'L2',
-    commission: '₹199.00',
-    calculated: '₹199.00',
-    status: 'Verified',
-    verifiedAt: '25 Oct 2026, 03:10 PM',
-    date: '25 Oct 2026',
-    notes: 'Verified automatically.',
-  },
-];
 
 const STATUS_STYLES = {
   Pending: {
@@ -263,26 +49,14 @@ const STATUS_STYLES = {
   },
 };
 
-const formatNowTimestamp = () => {
-  const now = new Date();
-  const datePart = now.toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
-  const timePart = now.toLocaleTimeString('en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true,
-  });
-  return `${datePart}, ${timePart}`;
-};
-
 export default function CommissionVerificationSection({ onToast }) {
-  const [rows, setRows] = useState(INITIAL_VERIFICATION_RECORDS);
+  const dispatch = useDispatch();
+  const { items: rows, stats, pagination } = useSelector((state) => state.commission.verification);
+  const packages = useSelector((state) => state.commission.packages);
+
   const [draftFilters, setDraftFilters] = useState({
     dateRange: DEFAULT_DATE_RANGE,
-    packageName: 'all',
+    packageId: 'all',
     level: 'all',
     status: 'all',
     search: '',
@@ -294,9 +68,19 @@ export default function CommissionVerificationSection({ onToast }) {
   const [exportOpen, setExportOpen] = useState(false);
   const exportRef = useRef(null);
   const [inspectRow, setInspectRow] = useState(null);
-  const [disputeModalTarget, setDisputeModalTarget] = useState(null); // null | { ids: string[], label: string }
+  const [disputeModalTarget, setDisputeModalTarget] = useState(null);
   const [disputeReason, setDisputeReason] = useState('');
   const [disputeError, setDisputeError] = useState('');
+
+  useEffect(() => {
+    if (!packages || packages.length === 0) {
+      dispatch(fetchCommissionRules());
+    }
+  }, [dispatch, packages]);
+
+  useEffect(() => {
+    dispatch(fetchCommissionVerification({ ...appliedFilters, page, limit: pageSize }));
+  }, [dispatch, appliedFilters, page]);
 
   useEffect(() => {
     const close = (e) => {
@@ -308,54 +92,14 @@ export default function CommissionVerificationSection({ onToast }) {
     return () => document.removeEventListener('mousedown', close);
   }, []);
 
-  const hasActiveFilters = useMemo(() => {
-    return (
-      appliedFilters.packageName !== 'all' ||
-      appliedFilters.level !== 'all' ||
-      appliedFilters.status !== 'all' ||
-      appliedFilters.search.trim() !== '' ||
-      appliedFilters.dateRange?.preset !== 'this_month'
-    );
-  }, [appliedFilters]);
-
-  const filteredRows = useMemo(() => {
-    const q = appliedFilters.search.trim().toLowerCase();
-    return rows.filter((row) => {
-      if (appliedFilters.packageName !== 'all' && row.pkg !== appliedFilters.packageName) return false;
-      if (appliedFilters.level !== 'all' && row.level !== appliedFilters.level) return false;
-      if (appliedFilters.status !== 'all' && row.status !== appliedFilters.status) return false;
-      if (q) {
-        const hit =
-          row.id.toLowerCase().includes(q) ||
-          row.orderId.toLowerCase().includes(q) ||
-          row.buyer.toLowerCase().includes(q) ||
-          row.sponsor.toLowerCase().includes(q);
-        if (!hit) return false;
-      }
-      if (
-        appliedFilters.dateRange?.preset !== 'this_month' &&
-        !isDateWithinRange(row.date, appliedFilters.dateRange)
-      ) {
-        return false;
-      }
-      return true;
-    });
-  }, [rows, appliedFilters]);
-
-  const totalPages = hasActiveFilters
-    ? Math.max(1, Math.ceil(filteredRows.length / pageSize))
-    : 15;
+  const filteredRows = rows || [];
+  const totalPages = Math.max(1, Number(pagination?.totalPages || 1));
   const safePage = Math.min(page, totalPages);
-  const pagedRows = hasActiveFilters
-    ? filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize)
-    : filteredRows.slice(((safePage - 1) % 2) * pageSize, ((safePage - 1) % 2) * pageSize + pageSize);
+  const pagedRows = filteredRows;
 
-  const totalCountLabel = hasActiveFilters ? filteredRows.length : 142;
-  const showingFrom = filteredRows.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
-  const showingTo =
-    filteredRows.length === 0
-      ? 0
-      : Math.min(safePage * pageSize, hasActiveFilters ? filteredRows.length : 142);
+  const totalCountLabel = Number(pagination?.total || 0);
+  const showingFrom = pagedRows.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
+  const showingTo = (safePage - 1) * pageSize + pagedRows.length;
 
   const allPageSelected =
     pagedRows.length > 0 && pagedRows.every((r) => selectedIds.includes(r.id));
@@ -376,19 +120,21 @@ export default function CommissionVerificationSection({ onToast }) {
     );
   };
 
-  const applyVerifiedStatus = (targetIds, toastMsg) => {
-    const stamp = formatNowTimestamp();
-    const idSet = new Set(targetIds);
-    setRows((prev) =>
-      prev.map((row) =>
-        idSet.has(row.id) ? { ...row, status: 'Verified', verifiedAt: stamp } : row
-      )
+  const applyVerifiedStatus = async (targetIds, toastMsg) => {
+    const resAction = await dispatch(
+      updateCommissionVerificationStatus({ ids: targetIds, action: 'verify', remarks: 'Verified by Admin' })
     );
-    if (inspectRow && idSet.has(inspectRow.id)) {
-      setInspectRow((prev) => (prev ? { ...prev, status: 'Verified', verifiedAt: stamp } : prev));
+    if (updateCommissionVerificationStatus.fulfilled.match(resAction)) {
+      const idSet = new Set(targetIds);
+      if (inspectRow && idSet.has(inspectRow.id)) {
+        setInspectRow((prev) => (prev ? { ...prev, status: 'Verified' } : prev));
+      }
+      setSelectedIds((prev) => prev.filter((id) => !idSet.has(id)));
+      dispatch(fetchCommissionVerification({ ...appliedFilters, page, limit: pageSize }));
+      onToast?.('success', toastMsg);
+    } else {
+      onToast?.('info', resAction.payload || 'Failed to verify commission records.');
     }
-    setSelectedIds((prev) => prev.filter((id) => !idSet.has(id)));
-    onToast?.('success', toastMsg);
   };
 
   const handleBulkVerify = () => {
@@ -431,32 +177,37 @@ export default function CommissionVerificationSection({ onToast }) {
     setDisputeModalTarget({ ids: targetIds, label });
   };
 
-  const submitDispute = (e) => {
+  const submitDispute = async (e) => {
     e.preventDefault();
     const trimmed = disputeReason.trim();
     if (!trimmed) {
       setDisputeError('Please enter a reason before marking as Disputed / Flagged.');
       return;
     }
-    const idSet = new Set(disputeModalTarget.ids);
-    setRows((prev) =>
-      prev.map((row) =>
-        idSet.has(row.id)
-          ? { ...row, status: 'Flagged', verifiedAt: '-', notes: trimmed }
-          : row
-      )
+    const resAction = await dispatch(
+      updateCommissionVerificationStatus({
+        ids: disputeModalTarget.ids,
+        action: 'flag',
+        remarks: trimmed,
+      })
     );
-    if (inspectRow && idSet.has(inspectRow.id)) {
-      setInspectRow((prev) =>
-        prev ? { ...prev, status: 'Flagged', verifiedAt: '-', notes: trimmed } : prev
+    if (updateCommissionVerificationStatus.fulfilled.match(resAction)) {
+      const idSet = new Set(disputeModalTarget.ids);
+      if (inspectRow && idSet.has(inspectRow.id)) {
+        setInspectRow((prev) =>
+          prev ? { ...prev, status: 'Flagged', verifiedAt: '-', notes: trimmed } : prev
+        );
+      }
+      setSelectedIds((prev) => prev.filter((id) => !idSet.has(id)));
+      dispatch(fetchCommissionVerification({ ...appliedFilters, page, limit: pageSize }));
+      onToast?.(
+        'info',
+        `Flagged ${disputeModalTarget.ids.length} commission record(s) as Disputed.`
       );
+      setDisputeModalTarget(null);
+    } else {
+      setDisputeError(resAction.payload || 'Failed to flag records.');
     }
-    setSelectedIds((prev) => prev.filter((id) => !idSet.has(id)));
-    onToast?.(
-      'info',
-      `Flagged ${disputeModalTarget.ids.length} commission record(s) as Disputed.`
-    );
-    setDisputeModalTarget(null);
   };
 
   const handleSearch = (e) => {
@@ -468,7 +219,7 @@ export default function CommissionVerificationSection({ onToast }) {
   const handleReset = () => {
     const reset = {
       dateRange: DEFAULT_DATE_RANGE,
-      packageName: 'all',
+      packageId: 'all',
       level: 'all',
       status: 'all',
       search: '',
@@ -524,11 +275,17 @@ export default function CommissionVerificationSection({ onToast }) {
     onToast?.('success', `Exported ${filteredRows.length} verification records as ${ext.toUpperCase()}.`);
   };
 
+  const totalCount = Number(stats?.totalRecords || 0);
+  const pendingCount = Number(stats?.pendingCount || 0);
+  const verifiedCount = Number(stats?.verifiedCount || 0);
+  const flaggedCount = Number(stats?.flaggedCount || 0);
+  const pctOf = (part) => (totalCount > 0 ? `(${((part / totalCount) * 100).toFixed(1)}%)` : '(0.0%)');
+
   const kpiCards = [
     {
       id: 'total-comm',
       title: 'Total Commissions',
-      value: '₹4,86,750',
+      value: String(totalCount),
       pct: null,
       icon: Search,
       iconBg: 'bg-indigo-100/80',
@@ -538,8 +295,8 @@ export default function CommissionVerificationSection({ onToast }) {
     {
       id: 'pending-verification',
       title: 'Pending Verification',
-      value: '₹92,350',
-      pct: '(19.0%)',
+      value: String(pendingCount),
+      pct: pctOf(pendingCount),
       icon: Clock,
       iconBg: 'bg-amber-100/80',
       iconColor: 'text-amber-600',
@@ -548,8 +305,8 @@ export default function CommissionVerificationSection({ onToast }) {
     {
       id: 'verified',
       title: 'Verified',
-      value: '₹3,72,600',
-      pct: '(76.6%)',
+      value: String(verifiedCount),
+      pct: pctOf(verifiedCount),
       icon: Check,
       iconBg: 'bg-emerald-100/80',
       iconColor: 'text-emerald-600',
@@ -558,14 +315,22 @@ export default function CommissionVerificationSection({ onToast }) {
     {
       id: 'flagged-disputed',
       title: 'Flagged / Disputed',
-      value: '₹21,800',
-      pct: '(4.5%)',
+      value: String(flaggedCount),
+      pct: pctOf(flaggedCount),
       icon: AlertTriangle,
       iconBg: 'bg-rose-100/80',
       iconColor: 'text-rose-500',
       flareColor: 'bg-rose-400/12',
     },
   ];
+
+  const packageOptions = useMemo(
+    () => [
+      { label: 'All Packages', value: 'all' },
+      ...(packages || []).map((p) => ({ label: p.packageName, value: p.packageId })),
+    ],
+    [packages]
+  );
 
   const pageNumbers = useMemo(() => {
     if (totalPages <= 5) {
@@ -627,8 +392,7 @@ export default function CommissionVerificationSection({ onToast }) {
               variant="modal"
               value={draftFilters.dateRange}
               onChange={(val) => setDraftFilters((prev) => ({ ...prev, dateRange: val }))}
-              placeholder="01 Oct 2026 - 31 Oct 2026"
-              initialMonth={new Date(2026, 9, 1)}
+              placeholder="All Time"
               className="w-full"
             />
           </div>
@@ -638,15 +402,9 @@ export default function CommissionVerificationSection({ onToast }) {
               Package
             </label>
             <CustomSelect
-              options={[
-                { label: 'All Packages', value: 'all' },
-                { label: 'Elite Package', value: 'Elite Package' },
-                { label: 'Pro Package', value: 'Pro Package' },
-                { label: 'Growth Package', value: 'Growth Package' },
-                { label: 'Starter Package', value: 'Starter Package' },
-              ]}
-              value={draftFilters.packageName}
-              onChange={(val) => setDraftFilters((prev) => ({ ...prev, packageName: val }))}
+              options={packageOptions}
+              value={draftFilters.packageId}
+              onChange={(val) => setDraftFilters((prev) => ({ ...prev, packageId: val }))}
               buttonClassName="w-full h-10 flex items-center justify-between gap-2 px-3 bg-white/85 hover:bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl shadow-2xs transition-all"
               textClassName="text-[12px] font-bold text-slate-700"
               iconClassName="w-3.5 h-3.5 text-slate-400"

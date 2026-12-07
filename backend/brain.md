@@ -139,12 +139,12 @@ Master table for referral statuses.
 | IsActive    | bit         | No          |             |
 
 ### 12. `Tb_RoleTypeDesc`
-Master table for user roles.
-| Column Name | Data Type   | Allow Nulls | Notes       |
-|-------------|-------------|-------------|-------------|
-| RoleID      | int         | No          | Primary Key |
-| RoleName    | varchar(50) | No          |             |
-| IsActive    | bit         | Yes         |             |
+Master table for user roles (`1: Admin`, `2: Support`, `3: User`).
+| Column Name | Data Type   | Allow Nulls | Notes                                       |
+|-------------|-------------|-------------|---------------------------------------------|
+| RoleID      | int         | No          | Primary Key (1: Admin, 2: Support, 3: User) |
+| RoleName    | varchar(50) | No          |                                             |
+| IsActive    | bit         | Yes         |                                             |
 
 ### 13. `Tb_SignUpMethodMaster`
 Master table for signup methods (e.g., standard, Google).
@@ -698,14 +698,96 @@ Updates the profile picture path for a specific user instantly.
 - **Updates**: Updates `ProfilePicturePath` in `Tb_UserDesc`.
 
 ### `EV_ProcessCashfreePayment`
-Processes both the initialization and the webhook response of a Cashfree payment. Includes fallback logic to extract `GatewayOrderId` (cf_payment_id) from the `GatewayResponse` JSON if Node.js passes 'undefined' or NULL.
-- **Inputs**: `@ActionType INT` (1 = INITIATE, 2 = WEBHOOK), `@UUID VARCHAR(36)`, `@PackageId INT`, `@Amount DECIMAL(18,2)`, `@OrderNumber VARCHAR(50)`, `@GatewayOrderId VARCHAR(100)`, `@PaymentStatus VARCHAR(50)`, `@PaymentMethod VARCHAR(50)`, `@GatewayResponse NVARCHAR(MAX)`
-- **Outputs**: 
-  - For INITIATE: Returns generated `OrderNumber`.
-  - For WEBHOOK: Returns `@Success INT` (1 = Success, 0 = Order not found).
-- **Updates**: 
-  - For INITIATE: Inserts initial Pending (1) records into `Tb_Order`, `Tb_OrderItem`, and `Tb_Payment`.
-  - For WEBHOOK: Updates `OrderStatusId` and `PaymentStatusId` to 2 (Success) or 3 (Failed), and updates `TransactionId` using the extracted or provided Gateway ID. Automatically inserts into `Tb_UserPackage` if the payment was a SUCCESS.
+Processes both the initialization and the webhook response of a Cashfree payment. Includes fallback logic to extract `GatewayOrderId` (`cf_payment_id`) from the `GatewayResponse` JSON if Node.js passes `'undefined'` or `NULL`, and runs an isolated inner `TRY/CATCH` block on verified payment success to distribute 2-level referral commissions without disrupting the core payment/package flow.
+- **Inputs**:
+  - `@ActionType INT` (1 = INITIATE, 2 = WEBHOOK)
+  - `@UUID VARCHAR(36)` (Buyer's UUID)
+  - `@PackageId INT` (Purchased package ID)
+  - `@Amount DECIMAL(18,2)` (Order/payment amount)
+  - `@OrderNumber VARCHAR(50)` (Generated or existing order reference)
+  - `@GatewayOrderId VARCHAR(100)` (Cashfree payment/order ID)
+  - `@PaymentStatus VARCHAR(50)` (`'SUCCESS'`, `'FAILED'`, etc.)
+  - `@PaymentMethod VARCHAR(50)` (Payment method from gateway)
+  - `@GatewayResponse NVARCHAR(MAX)` (Raw gateway webhook JSON)
+- **Outputs**:
+  - **ActionType 1 (INITIATE)**:
+    1. **Result Set 1 (Initiation)**: `OrderNumber`
+  - **ActionType 2 (WEBHOOK)**:
+    1. **Result Set 1 (Webhook Result)**: `Success` (`1` = Success, `0` = Order not found), `L1CommissionAmount`, `L1CommissionStatus`, `L2CommissionAmount`
+- **Updates**:
+  - **ActionType 1 (INITIATE)**: Inserts initial Pending (`1`) records into `Tb_Order`, `Tb_OrderItem`, and `Tb_Payment`.
+  - **ActionType 2 (WEBHOOK)**: Updates `OrderStatusId` and `PaymentStatusId` to `2` (Success) or `3` (Failed) and updates `TransactionId` using the extracted or provided Gateway ID. On `SUCCESS`, inserts into `Tb_UserPackage`, then resolves the buyer's L1 and L2 sponsor chain via `Tb_UserRelationship`, calculates commissions from `Tb_CommissionRuleMaster` (`Tb_Package.Price * CommissionPercentage / 100` or `CommissionFlatAmount`), credits `Tb_Wallet` and inserts `Tb_WalletTransaction` when sponsor `IsActive = 1 AND IsKYCVerified = 2` (initializing missing `Tb_Wallet` rows as `EV_WLT_XX_DDMMYYYY`), or holds with `LedgerStatusId = 1` (Pending) otherwise, and logs `[VERIFIED]` / Pending remarks to `Tb_CommissionLedger` and `Tb_CommissionStatusHistory`.
+
+### `EV_AdminManageCommissionRules`
+Manages 2-level referral commission rules in `Tb_CommissionRuleMaster` joined with `Tb_Package` for the Admin Commission Rules & Configuration tab dynamically.
+- **Inputs**:
+  - `@ActionType INT = 1` (1 = Get Rules & Packages, 2 = Upsert Rule for Packages, 3 = Deactivate Rules)
+  - `@PackageIds VARCHAR(MAX) = NULL` (Comma-separated list of target `PackageId` values)
+  - `@CommissionType VARCHAR(20) = 'percentage'` (`'percentage'` or `'flat'`)
+  - `@Level1Value DECIMAL(18,2) = NULL` (Level 1 percentage or flat amount)
+  - `@Level2Value DECIMAL(18,2) = NULL` (Level 2 percentage or flat amount)
+  - `@IsActive BIT = 1` (Active flag for rule upsert)
+- **Outputs**:
+  - **ActionType 1 (Get Rules & Packages)**:
+    1. **Result Set 1 (Per-Package Rules)**: `RuleId`, `PackageId`, `PackageName`, `PackagePrice`, `LevelNumber`, `CommissionPercentage`, `CommissionFlatAmount`, `IsActive`, `CreatedDate`
+    2. **Result Set 2 (Active Packages)**: `PackageId`, `PackageName`, `Price`, `IsActive`
+  - **ActionType 2 (Upsert Rule for Packages)**:
+    1. **Result Set 1 (Execution Status)**: `Success`, `Message`
+  - **ActionType 3 (Deactivate Rules)**:
+    1. **Result Set 1 (Execution Status)**: `Success`, `Message`
+- **Updates**:
+  - **ActionType 2**: Upserts `LevelNumber = 1` and `LevelNumber = 2` rows in `Tb_CommissionRuleMaster` for the selected `@PackageIds` (converting percentage vs. flat values).
+  - **ActionType 3**: Sets `IsActive = 0` for the selected rules while guarding that at least one active rule remains in `Tb_CommissionRuleMaster`.
+
+### `EV_AdminManageCommissions`
+Retrieves Commission Overview analytics, filtered Transactions, Verification Queue, Adjustments, History & Audit Trail, and executes commission verification, flagging, and manual wallet adjustments for the Admin Commission Management module dynamically. Uses existing `Tb_CommissionLedgerStatusMaster` IDs (`1 = Pending`, `2 = Credited`, `3 = Withdrawn`) and stores verification, flag, adjustment, and reversal labels (`[VERIFIED]`, `[FLAGGED]`, `[ADJUSTED]`, `[REVERSED]`) in `Tb_CommissionStatusHistory.Remarks` and `[ADJ|Type|Level...]` tags in `Tb_WalletTransaction.Description`.
+- **Inputs**:
+  - `@ActionType INT = 1` (1 = Overview, 2 = Transactions, 3 = Verification Queue, 4 = Verify/Flag Action, 5 = Adjustments List, 6 = Create Adjustment, 7 = History & Audit Trail)
+  - `@StartDate DATETIME = NULL` (Optional start date filter)
+  - `@EndDate DATETIME = NULL` (Optional end date filter)
+  - `@PackageId INT = NULL` (Optional `PackageId` filter)
+  - `@LevelNumber INT = NULL` (Optional referral level filter: `1` or `2`)
+  - `@StatusFilter VARCHAR(50) = NULL` (Status filter string: `'all'`, `'credited'`, `'pending'`, `'verified'`, `'flagged'`, etc.)
+  - `@TypeFilter VARCHAR(50) = NULL` (Adjustment/record type filter)
+  - `@SearchQuery NVARCHAR(150) = NULL` (Free-text search by order, user ID, member name, or remarks)
+  - `@PageNumber INT = 1`
+  - `@PageSize INT = 10`
+  - `@LedgerIds VARCHAR(MAX) = NULL` (Comma-separated `LedgerId` list for ActionType = 4)
+  - `@TargetStatusId INT = NULL` (Target ledger status ID for ActionType = 4: `2` = Verify/Credit, `1` = Flag/Hold)
+  - `@Remarks NVARCHAR(255) = NULL` (Admin verification or adjustment remarks)
+  - `@AdminUUID VARCHAR(36) = NULL` (Acting admin UUID for audit history)
+  - `@UserIdentifier VARCHAR(100) = NULL` (Target `UserID`, `UUID`, or email for ActionType = 6)
+  - `@LedgerId INT = NULL` (Optional linked commission `LedgerId` for reversal/adjustment)
+  - `@AdjustmentType VARCHAR(20) = NULL` (`'Credit'` or `'Debit'`/`'Reversal'`)
+  - `@Amount DECIMAL(18,2) = NULL` (Adjustment amount for ActionType = 6)
+- **Outputs**:
+  - **ActionType 1 (Overview)**:
+    1. **Result Set 1 (KPIs)**: `TotalCommission`, `PaidCommission`, `PendingCommission`, `AdjustedCommission`
+    2. **Result Set 2 (Daily Trend)**: `RawDate`, `DateLabel`, `L1Amount`, `L2Amount`
+    3. **Result Set 3 (Level Split)**: `L1Total`, `L2Total`
+    4. **Result Set 4 (Package Breakdown)**: `PackageId`, `PackageName`, `SalesCount`, `TotalCommission`
+    5. **Result Set 5 (Recent 5 Commissions)**: `LedgerId`, `OrderNumber`, `SponsorUserId`, `SponsorName`, `BuyerUserId`, `BuyerName`, `PackageName`, `LevelNumber`, `CommissionAmount`, `LedgerStatusId`, `StatusName`, `CreatedDate`
+    6. **Result Set 6 (Active Packages)**: `PackageId`, `PackageName`, `Price`
+  - **ActionType 2 (Transactions)**:
+    1. **Result Set 1 (Filtered KPIs)**: `TotalCommission`, `PaidCommission`, `PendingCommission`, `AdjustedCommission`, `TotalCount`
+    2. **Result Set 2 (Paginated Ledger Rows)**: `LedgerId`, `OrderNumber`, `SponsorUserId`, `SponsorName`, `BuyerUserId`, `BuyerName`, `PackageId`, `PackageName`, `LevelNumber`, `CommissionAmount`, `LedgerStatusId`, `StatusName`, `DisplayStatus`, `CreatedDate`
+  - **ActionType 3 (Verification Queue)**:
+    1. **Result Set 1 (Queue Counts)**: `TotalRecords`, `PendingCount`, `VerifiedCount`, `FlaggedCount`
+    2. **Result Set 2 (Paginated Queue Rows)**: `LedgerId`, `OrderNumber`, `BuyerUserId`, `BuyerName`, `SponsorUserId`, `SponsorName`, `PackageId`, `PackageName`, `LevelNumber`, `CommissionAmount`, `CalculatedAmount`, `LedgerStatusId`, `VerificationStatus`, `AuditRemarks`, `VerifiedAt`, `CreatedDate`, `FilteredCount`
+  - **ActionType 4 (Verify/Flag Action)**:
+    1. **Result Set 1 (Execution Status)**: `Success`, `Message`
+  - **ActionType 5 (Adjustments List)**:
+    1. **Result Set 1 (Counts)**: `TotalAdjustments`, `ApprovedCount`, `PendingCount`, `RejectedCount`
+    2. **Result Set 2 (Paginated Adjustments)**: `AdjustmentId`, `UserID`, `MemberName`, `AdjustmentType`, `LevelLabel`, `Amount`, `RawDescription`, `Status`, `CreatedDate`, `FilteredCount`
+  - **ActionType 6 (Create Adjustment)**:
+    1. **Result Set 1 (Execution Status)**: `Success`, `Message`, `AdjustmentId`
+  - **ActionType 7 (History & Audit Trail)**:
+    1. **Result Set 1 (History KPIs)**: `TotalCommission`, `PaidCommission`, `PendingCommission`, `ReversedFailedCommission`
+    2. **Result Set 2 (Paginated History)**: `RecordId`, `RawId`, `SourceOrder`, `MemberUserId`, `MemberName`, `PackageName`, `RecordType`, `LevelNumber`, `SignedAmount`, `AbsAmount`, `LedgerStatusId`, `DisplayStatus`, `Remarks`, `CreatedDate`, `FilteredCount`
+    3. **Result Set 3 (Top 50 Audit Trail Logs)**: `HistoryId`, `AuditId`, `Timestamp`, `Actor`, `ActorRole`, `Category`, `TargetId`, `Summary`
+- **Updates**:
+  - **ActionType 4**: Updates `Tb_CommissionLedger.LedgerStatusId` (`2` for Verify, `1` for Flag), credits `Tb_Wallet` and inserts `Tb_WalletTransaction` when moving `1 -> 2` if not already credited, and inserts `[VERIFIED]` / `[FLAGGED]` entries into `Tb_CommissionStatusHistory`.
+  - **ActionType 6**: Updates `Tb_Wallet`, logs `[ADJ|Type|Level...]` in `Tb_WalletTransaction`, and optionally updates a linked `Tb_CommissionLedger` row while logging `[REVERSED]` / `[ADJUSTED]` in `Tb_CommissionStatusHistory`.
 
 ### `EV_ManageUserKYC`
 Manages KYC operations including retrieving, submitting, and updating the status of a user's KYC application.

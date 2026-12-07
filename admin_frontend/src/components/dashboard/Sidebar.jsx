@@ -139,9 +139,9 @@ export default function Sidebar({ isOpen, setIsOpen }) {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [activeItem, setActiveItem] = useState('network');
-  const [activeSubItem, setActiveSubItem] = useState('genealogy-tree');
-  const [openAccordions, setOpenAccordions] = useState({ network: true, users: true });
+  const [activeItem, setActiveItem] = useState('dashboard');
+  const [activeSubItem, setActiveSubItem] = useState('');
+  const [openAccordions, setOpenAccordions] = useState({});
 
   // Sync active states with route
   useEffect(() => {

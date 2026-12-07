@@ -4,10 +4,12 @@ import { t } from '../utils/translation.js';
 import "dotenv/config";
 
 export const isLoggedIn = (req, res, next) => {
-    // Check if cookie exists and has a token and can be romoved later
-    console.log("Cookies received:", req.cookies);
-
-    let token = req.cookies?.token;
+    const authHeader = req.headers?.authorization || '';
+    const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+    const cookieToken = req.cookies?.token;
+    const token =
+        (cookieToken && cookieToken !== 'null' && cookieToken !== 'undefined' ? cookieToken : null) ||
+        (bearerToken && bearerToken !== 'null' && bearerToken !== 'undefined' ? bearerToken : null);
 
     if (!token) {
         return res.status(401).send({ message: t('api.auth.missingToken') });
@@ -20,4 +22,12 @@ export const isLoggedIn = (req, res, next) => {
     } catch (err) {
         return res.status(401).send({ message: t('api.auth.generalError') });
     }
+};
+
+// Restrict admin routes to RoleID = 1 (Admin)
+export const isAdmin = (req, res, next) => {
+    if (!req.user || Number(req.user.role) !== 1) {
+        return res.status(403).send({ message: 'Forbidden: Admin access required' });
+    }
+    next();
 };

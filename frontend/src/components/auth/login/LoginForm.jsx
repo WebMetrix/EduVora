@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from '../../../hooks/useTranslation';
 import { useDispatch, useSelector } from 'react-redux';
 import { loginUser } from '../../../redux/slices/authSlice';
+import { handlePostLoginRedirect } from '../../../utils/authSession';
 import { toast } from 'react-toastify';
 import CryptoJS from "crypto-js"; // Import CryptoJS for encryption
 
@@ -39,9 +40,13 @@ export default function LoginForm() {
 
     const resultAction = await dispatch(loginUser(payload));
 
-    // Redirect on success
+    // Redirect based on role after persisting LoginDetail, token, and cachedProfile
     if (loginUser.fulfilled.match(resultAction)) {
-      navigate('/dashboard'); // Change this to wherever verified users should land
+      await handlePostLoginRedirect({
+        payload: resultAction.payload,
+        dispatch,
+        navigate,
+      });
     }
   };
 

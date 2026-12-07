@@ -12,6 +12,14 @@ import EmailEvents from '../utils/emailEvents.js';
 import CryptoJS from "crypto-js"; // Import CryptoJS for decryption
 import "dotenv/config"; // Load environment variables from .env file
 
+// Resolve portal redirect URL from env by RoleID (1 = Admin, 2 = Support, 3 = User)
+const getPortalRedirectUrl = (roleId) => {
+    const numericRole = Number(roleId);
+    if (numericRole === 1) return (process.env.ADMIN_PORTAL_URL || '').trim();
+    if (numericRole === 2) return (process.env.SUPPORT_PORTAL_URL || '').trim();
+    return (process.env.FRONTEND_URL || '').trim();
+};
+
 // Initialize the Google Client
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
@@ -65,7 +73,7 @@ export const registerUser = async (req, res) => {
         const hash = await bcrypt.hash(password, salt);
 
         // 3. Pre-sign JWT (since we already generated the UUID)
-        let token = jwt.sign({ id: userUUID, email: emailAddress }, process.env.JWT_SECRET, { expiresIn: '1d' });
+        let token = jwt.sign({ id: userUUID, email: emailAddress, role: 3 }, process.env.JWT_SECRET, { expiresIn: '1d' });
         // let dbSessionId = crypto.randomUUID();
         const sessionId = token.slice(-30);
 
@@ -81,7 +89,7 @@ export const registerUser = async (req, res) => {
         request.input('SignupMethod', sql.VarChar(50), '1');    // 1 = Standard
         request.input('UserID', sql.VarChar(100), derivedUserID);
         request.input('Username', sql.VarChar(50), derivedUsername);
-        request.input('RoleID', sql.Int, 3); // 3 = User
+        request.input('RoleID', sql.Int, 3); // 3 = User (Tb_RoleTypeDesc)
 
         request.output('Result', sql.Int);
 
@@ -208,7 +216,7 @@ export const loginUser = async (req, res) => {
         }
 
         // 4. Sign JWT 
-        let token = jwt.sign({ id: user.UUID, email: user.EmailAddress }, process.env.JWT_SECRET, { expiresIn: '1d' });
+        let token = jwt.sign({ id: user.UUID, email: user.EmailAddress, role: user.RoleID }, process.env.JWT_SECRET, { expiresIn: '1d' });
         const sessionId = token.slice(-30);
         const macId = req.socket.remoteAddress;
         // let dbSessionId = crypto.randomUUID();
@@ -235,8 +243,10 @@ export const loginUser = async (req, res) => {
             maxAge: 24 * 60 * 60 * 1000
         });
 
+        const redirectUrl = getPortalRedirectUrl(user.RoleID);
+
         res.send({
-            message: t('api.auth.loginSuccess'), token, sessionId, user: {
+            message: t('api.auth.loginSuccess'), token, sessionId, redirectUrl, user: {
                 id: user.UUID, name: user.FullName, email: user.EmailAddress, username: user.Username, role: user.RoleID
             }
         });
@@ -300,7 +310,7 @@ export const googleAuthUser = async (req, res) => {
             createReq.input('SignupMethod', sql.VarChar(50), '2'); // 2 = Google
             createReq.input('UserID', sql.VarChar(100), derivedUserID);
             createReq.input('Username', sql.VarChar(50), derivedUsername);
-            createReq.input('RoleID', sql.Int, 3); // 3 = User
+            createReq.input('RoleID', sql.Int, 3); // 3 = User (Tb_RoleTypeDesc)
             createReq.output('Result', sql.Int);
 
             const createResult = await createReq.execute('dbo.EV_CreateUser');
@@ -322,7 +332,7 @@ export const googleAuthUser = async (req, res) => {
         }
 
         // 3. Sign JWT for the user (whether newly created or existing)
-        let token = jwt.sign({ id: user.UUID, email: user.EmailAddress }, process.env.JWT_SECRET, { expiresIn: '1d' });
+        let token = jwt.sign({ id: user.UUID, email: user.EmailAddress, role: user.RoleID }, process.env.JWT_SECRET, { expiresIn: '1d' });
         const sessionId = token.slice(-30);
         const macId = req.socket.remoteAddress;
         console.log(sessionId, macId);
@@ -347,8 +357,10 @@ export const googleAuthUser = async (req, res) => {
             maxAge: 24 * 60 * 60 * 1000
         });
 
+        const redirectUrl = getPortalRedirectUrl(user.RoleID);
+
         res.status(200).send({
-            message: 'Google authentication successful', token, user: {
+            message: 'Google authentication successful', token, sessionId, redirectUrl, user: {
                 id: user.UUID,
                 name: user.FullName,
                 email: user.EmailAddress,

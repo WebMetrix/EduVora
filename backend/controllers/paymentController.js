@@ -152,7 +152,10 @@ export const processWebhook = async (req, res) => {
             hookReq.input('PackageId', sql.Int, parseInt(packageId) || 1);
             hookReq.input('PaymentMethod', sql.VarChar(50), String(paymentMethod).toUpperCase());
 
-            await hookReq.execute('dbo.EV_ProcessCashfreePayment');
+            const hookRes = await hookReq.execute('dbo.EV_ProcessCashfreePayment');
+            const hookSummary = hookRes.recordset?.[0] || {};
+            const l1CommAmount = Number(hookSummary.L1CommissionAmount || 0);
+            const l1CommStatus = hookSummary.L1CommissionStatus || 'Credited';
             logger.info(`Database updated successfully from Webhook for Order: ${orderNumber}`);
 
             // Asynchronously dispatch dynamic email notifications based on payment result
@@ -345,8 +348,8 @@ export const processWebhook = async (req, res) => {
                                             PackageName: packageName,
                                             PurchaseDate: paymentDateStr,
                                             OrderId: orderNumber,
-                                            CommissionAmount: 'Calculated in Wallet',
-                                            CommissionStatus: 'Credited'
+                                            CommissionAmount: l1CommAmount > 0 ? `₹${l1CommAmount.toLocaleString('en-IN')}` : 'Calculated in Wallet',
+                                            CommissionStatus: l1CommAmount > 0 ? l1CommStatus : 'Credited'
                                         }
                                     }).catch(err => logger.error(`Failed to send Referral Purchased Package email to sponsor: ${err.message}`));
                                 }

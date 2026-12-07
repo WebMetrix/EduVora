@@ -2,6 +2,7 @@ import { useTranslation } from '../../../hooks/useTranslation';
 import { GoogleLogin } from '@react-oauth/google';
 import { useDispatch } from 'react-redux';
 import { googleAuthUser } from '../../../redux/slices/authSlice';
+import { handlePostLoginRedirect } from '../../../utils/authSession';
 import { useNavigate } from 'react-router-dom';
 
 export default function SocialButtons({ mode = 'login' }) {
@@ -12,7 +13,15 @@ export default function SocialButtons({ mode = 'login' }) {
   const handleGoogleSuccess = async (credentialResponse) => {
     const resultAction = await dispatch(googleAuthUser(credentialResponse.credential));
     if (googleAuthUser.fulfilled.match(resultAction)) {
-      navigate(mode === 'register' ? '/login' : '/dashboard');
+      if (mode === 'register') {
+        navigate('/login');
+        return;
+      }
+      await handlePostLoginRedirect({
+        payload: resultAction.payload,
+        dispatch,
+        navigate,
+      });
     }
   };
 

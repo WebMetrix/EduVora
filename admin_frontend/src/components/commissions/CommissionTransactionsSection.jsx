@@ -1,4 +1,10 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import {
+  fetchCommissionTransactions,
+  fetchCommissionRules,
+  updateCommissionVerificationStatus,
+} from '../../redux/slices/commissionSlice';
 import CommissionTransactionDetailsModal from './CommissionTransactionDetailsModal';
 import BulkVerifyCommissionsModal from './BulkVerifyCommissionsModal';
 import {
@@ -16,214 +22,18 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  ShieldCheck,
-  X,
 } from 'lucide-react';
 import CustomSelect from '../common/CustomSelect';
 import DateRangePicker from '../common/DateRangePicker';
-import { isDateWithinRange } from '../../utils/dateFilterUtils';
 
 const DEFAULT_DATE_RANGE = {
-  preset: 'this_month',
-  label: 'This Month',
-  startDate: new Date(2026, 9, 1),
-  endDate: new Date(2026, 9, 31),
+  preset: 'all',
+  label: 'All Time',
+  startDate: null,
+  endDate: null,
 };
 
-const INITIAL_TRANSACTIONS = [
-  {
-    id: 'COM202610280546',
-    orderId: 'ORD-202610280954',
-    member: 'Priya Sharma (USR100234)',
-    memberName: 'Priya Sharma',
-    userId: 'USR100234',
-    sponsor: 'Amit Verma (USR100045)',
-    sponsorName: 'Amit Verma',
-    sponsorId: 'USR100045',
-    pkg: 'Elite Package',
-    level: 'L1',
-    amount: '₹999.00',
-    status: 'Paid',
-    date: '28 Oct 2026',
-    creditedOn: '28 Oct 2026, 10:12 AM',
-  },
-  {
-    id: 'COM202610280545',
-    orderId: 'ORD-202610280952',
-    member: 'Rahul Verma (USR100233)',
-    memberName: 'Rahul Verma',
-    userId: 'USR100233',
-    sponsor: 'Priya Sharma (USR100234)',
-    sponsorName: 'Priya Sharma',
-    sponsorId: 'USR100234',
-    pkg: 'Pro Package',
-    level: 'L2',
-    amount: '₹349.65',
-    status: 'Paid',
-    date: '28 Oct 2026',
-    creditedOn: '28 Oct 2026, 10:11 AM',
-  },
-  {
-    id: 'COM202610280544',
-    orderId: 'ORD-202610280949',
-    member: 'Neha Singh (USR100232)',
-    memberName: 'Neha Singh',
-    userId: 'USR100232',
-    sponsor: 'Amit Verma (USR100045)',
-    sponsorName: 'Amit Verma',
-    sponsorId: 'USR100045',
-    pkg: 'Growth Package',
-    level: 'L1',
-    amount: '₹799.00',
-    status: 'Paid',
-    date: '28 Oct 2026',
-    creditedOn: '28 Oct 2026, 09:56 AM',
-  },
-  {
-    id: 'COM202610280543',
-    orderId: 'ORD-202610280948',
-    member: 'Vikram Das (USR100231)',
-    memberName: 'Vikram Das',
-    userId: 'USR100231',
-    sponsor: 'Neha Singh (USR100232)',
-    sponsorName: 'Neha Singh',
-    sponsorId: 'USR100232',
-    pkg: 'Starter Package',
-    level: 'L2',
-    amount: '₹279.65',
-    status: 'Pending',
-    date: '28 Oct 2026',
-    creditedOn: '28 Oct 2026, 09:41 AM',
-  },
-  {
-    id: 'COM202610280542',
-    orderId: 'ORD-202610280946',
-    member: 'Suman Roy (USR100230)',
-    memberName: 'Suman Roy',
-    userId: 'USR100230',
-    sponsor: 'Amit Verma (USR100045)',
-    sponsorName: 'Amit Verma',
-    sponsorId: 'USR100045',
-    pkg: 'Elite Package',
-    level: 'L1',
-    amount: '₹999.00',
-    status: 'Paid',
-    date: '28 Oct 2026',
-    creditedOn: '28 Oct 2026, 09:30 AM',
-  },
-  {
-    id: 'COM202610280541',
-    orderId: 'ORD-202610280945',
-    member: 'Anjali Mehta (USR100229)',
-    memberName: 'Anjali Mehta',
-    userId: 'USR100229',
-    sponsor: 'Priya Sharma (USR100234)',
-    sponsorName: 'Priya Sharma',
-    sponsorId: 'USR100234',
-    pkg: 'Pro Package',
-    level: 'L2',
-    amount: '₹349.65',
-    status: 'Paid',
-    date: '28 Oct 2026',
-    creditedOn: '28 Oct 2026, 09:25 AM',
-  },
-  {
-    id: 'COM202610280540',
-    orderId: 'ORD-202610280943',
-    member: 'Rohit Kumar (USR100228)',
-    memberName: 'Rohit Kumar',
-    userId: 'USR100228',
-    sponsor: 'Vikram Das (USR100231)',
-    sponsorName: 'Vikram Das',
-    sponsorId: 'USR100231',
-    pkg: 'Growth Package',
-    level: 'L1',
-    amount: '₹799.00',
-    status: 'Adjusted',
-    date: '27 Oct 2026',
-    creditedOn: '27 Oct 2026, 06:14 PM',
-  },
-  {
-    id: 'COM202610280539',
-    orderId: 'ORD-202610280942',
-    member: 'Ishita Sen (USR100227)',
-    memberName: 'Ishita Sen',
-    userId: 'USR100227',
-    sponsor: 'Amit Verma (USR100045)',
-    sponsorName: 'Amit Verma',
-    sponsorId: 'USR100045',
-    pkg: 'Starter Package',
-    level: 'L2',
-    amount: '₹279.65',
-    status: 'Paid',
-    date: '27 Oct 2026',
-    creditedOn: '27 Oct 2026, 05:58 PM',
-  },
-  {
-    id: 'COM202610280538',
-    orderId: 'ORD-202610280940',
-    member: 'Arjun Nair (USR100226)',
-    memberName: 'Arjun Nair',
-    userId: 'USR100226',
-    sponsor: 'Rahul Verma (USR100233)',
-    sponsorName: 'Rahul Verma',
-    sponsorId: 'USR100233',
-    pkg: 'Pro Package',
-    level: 'L1',
-    amount: '₹699.00',
-    status: 'Pending',
-    date: '27 Oct 2026',
-    creditedOn: '27 Oct 2026, 05:43 PM',
-  },
-  {
-    id: 'COM202610280537',
-    orderId: 'ORD-202610280939',
-    member: 'Pooja Das (USR100225)',
-    memberName: 'Pooja Das',
-    userId: 'USR100225',
-    sponsor: 'Neha Singh (USR100232)',
-    sponsorName: 'Neha Singh',
-    sponsorId: 'USR100232',
-    pkg: 'Growth Package',
-    level: 'L2',
-    amount: '₹399.00',
-    status: 'Paid',
-    date: '27 Oct 2026',
-    creditedOn: '27 Oct 2026, 05:21 PM',
-  },
-  {
-    id: 'COM202610280536',
-    orderId: 'ORD-202610280935',
-    member: 'Karan Mehta (USR100224)',
-    memberName: 'Karan Mehta',
-    userId: 'USR100224',
-    sponsor: 'Amit Verma (USR100045)',
-    sponsorName: 'Amit Verma',
-    sponsorId: 'USR100045',
-    pkg: 'Elite Package',
-    level: 'L1',
-    amount: '₹999.00',
-    status: 'Paid',
-    date: '26 Oct 2026',
-    creditedOn: '26 Oct 2026, 04:12 PM',
-  },
-  {
-    id: 'COM202610280535',
-    orderId: 'ORD-202610280932',
-    member: 'Meera Iyer (USR100223)',
-    memberName: 'Meera Iyer',
-    userId: 'USR100223',
-    sponsor: 'Priya Sharma (USR100234)',
-    sponsorName: 'Priya Sharma',
-    sponsorId: 'USR100234',
-    pkg: 'Starter Package',
-    level: 'L2',
-    amount: '₹199.00',
-    status: 'Pending',
-    date: '25 Oct 2026',
-    creditedOn: '25 Oct 2026, 02:18 PM',
-  },
-];
+const formatINR = (num) => `₹${Math.round(Number(num || 0)).toLocaleString('en-IN')}`;
 
 const STATUS_STYLES = {
   Paid: {
@@ -241,10 +51,13 @@ const STATUS_STYLES = {
 };
 
 export default function CommissionTransactionsSection({ onToast, onOpenVerification }) {
-  const [rows, setRows] = useState(INITIAL_TRANSACTIONS);
+  const dispatch = useDispatch();
+  const { items: rows, stats, pagination } = useSelector((state) => state.commission.transactions);
+  const packages = useSelector((state) => state.commission.packages);
+
   const [draftFilters, setDraftFilters] = useState({
     dateRange: DEFAULT_DATE_RANGE,
-    packageName: 'all',
+    packageId: 'all',
     level: 'all',
     status: 'all',
     search: '',
@@ -258,6 +71,16 @@ export default function CommissionTransactionsSection({ onToast, onOpenVerificat
   const [bulkVerifyOpen, setBulkVerifyOpen] = useState(false);
 
   useEffect(() => {
+    if (!packages || packages.length === 0) {
+      dispatch(fetchCommissionRules());
+    }
+  }, [dispatch, packages]);
+
+  useEffect(() => {
+    dispatch(fetchCommissionTransactions({ ...appliedFilters, page, limit: pageSize }));
+  }, [dispatch, appliedFilters, page]);
+
+  useEffect(() => {
     const close = (e) => {
       if (exportRef.current && !exportRef.current.contains(e.target)) {
         setExportOpen(false);
@@ -267,56 +90,16 @@ export default function CommissionTransactionsSection({ onToast, onOpenVerificat
     return () => document.removeEventListener('mousedown', close);
   }, []);
 
-  const hasActiveFilters = useMemo(() => {
-    return (
-      appliedFilters.packageName !== 'all' ||
-      appliedFilters.level !== 'all' ||
-      appliedFilters.status !== 'all' ||
-      appliedFilters.search.trim() !== '' ||
-      appliedFilters.dateRange?.preset !== 'this_month'
-    );
-  }, [appliedFilters]);
+  const filteredRows = rows || [];
+  const pendingRows = useMemo(() => filteredRows.filter((r) => r.status === 'Pending'), [filteredRows]);
 
-  const filteredRows = useMemo(() => {
-    const q = appliedFilters.search.trim().toLowerCase();
-    return rows.filter((row) => {
-      if (appliedFilters.packageName !== 'all' && row.pkg !== appliedFilters.packageName) return false;
-      if (appliedFilters.level !== 'all' && row.level !== appliedFilters.level) return false;
-      if (appliedFilters.status !== 'all' && row.status !== appliedFilters.status) return false;
-      if (q) {
-        const hit =
-          row.id.toLowerCase().includes(q) ||
-          row.orderId.toLowerCase().includes(q) ||
-          row.member.toLowerCase().includes(q) ||
-          row.sponsor.toLowerCase().includes(q);
-        if (!hit) return false;
-      }
-      if (
-        appliedFilters.dateRange?.preset !== 'this_month' &&
-        !isDateWithinRange(row.date, appliedFilters.dateRange)
-      ) {
-        return false;
-      }
-      return true;
-    });
-  }, [rows, appliedFilters]);
-
-  const pendingRows = useMemo(() => rows.filter((r) => r.status === 'Pending'), [rows]);
-
-  const totalPages = hasActiveFilters
-    ? Math.max(1, Math.ceil(filteredRows.length / pageSize))
-    : 67;
+  const totalPages = Math.max(1, Number(pagination?.totalPages || 1));
   const safePage = Math.min(page, totalPages);
-  const pagedRows = hasActiveFilters
-    ? filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize)
-    : filteredRows.slice(((safePage - 1) % 2) * pageSize, ((safePage - 1) % 2) * pageSize + pageSize);
+  const pagedRows = filteredRows;
 
-  const totalCountLabel = hasActiveFilters ? filteredRows.length : 670;
-  const showingFrom = filteredRows.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
-  const showingTo =
-    filteredRows.length === 0
-      ? 0
-      : Math.min(safePage * pageSize, hasActiveFilters ? filteredRows.length : 670);
+  const totalCountLabel = Number(pagination?.total || 0);
+  const showingFrom = pagedRows.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
+  const showingTo = (safePage - 1) * pageSize + pagedRows.length;
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -327,7 +110,7 @@ export default function CommissionTransactionsSection({ onToast, onOpenVerificat
   const handleReset = () => {
     const reset = {
       dateRange: DEFAULT_DATE_RANGE,
-      packageName: 'all',
+      packageId: 'all',
       level: 'all',
       status: 'all',
       search: '',
@@ -380,24 +163,48 @@ export default function CommissionTransactionsSection({ onToast, onOpenVerificat
     onToast?.('success', `Exported ${filteredRows.length} transactions as ${ext.toUpperCase()}.`);
   };
 
-  const handleVerifySingle = (id) => {
-    setRows((prev) => prev.map((r) => (r.id === id ? { ...r, status: 'Paid' } : r)));
-    setSelectedTxn((prev) => (prev && prev.id === id ? { ...prev, status: 'Paid' } : prev));
-    onToast?.('success', `Commission ${id} verified and marked as Paid.`);
+  const handleVerifySingle = async (id) => {
+    const resAction = await dispatch(
+      updateCommissionVerificationStatus({ ids: [id], action: 'verify', remarks: 'Verified from Transactions' })
+    );
+    if (updateCommissionVerificationStatus.fulfilled.match(resAction)) {
+      setSelectedTxn((prev) => (prev && prev.id === id ? { ...prev, status: 'Paid' } : prev));
+      dispatch(fetchCommissionTransactions({ ...appliedFilters, page, limit: pageSize }));
+      onToast?.('success', `Commission ${id} verified and marked as Paid.`);
+    } else {
+      onToast?.('info', resAction.payload || 'Failed to verify commission.');
+    }
   };
 
-  const handleBulkVerifyAll = () => {
-    const count = pendingRows.length;
-    setRows((prev) => prev.map((r) => (r.status === 'Pending' ? { ...r, status: 'Paid' } : r)));
+  const handleBulkVerifyAll = async () => {
+    const ids = pendingRows.map((r) => r.id);
+    if (ids.length === 0) {
+      setBulkVerifyOpen(false);
+      return;
+    }
+    const resAction = await dispatch(
+      updateCommissionVerificationStatus({ ids, action: 'verify', remarks: 'Bulk verified by Admin' })
+    );
     setBulkVerifyOpen(false);
-    onToast?.('success', `Verified ${count} pending commission transaction(s).`);
+    if (updateCommissionVerificationStatus.fulfilled.match(resAction)) {
+      dispatch(fetchCommissionTransactions({ ...appliedFilters, page, limit: pageSize }));
+      onToast?.('success', `Verified ${ids.length} pending commission transaction(s).`);
+    } else {
+      onToast?.('info', resAction.payload || 'Bulk verification failed.');
+    }
   };
+
+  const totalComm = Number(stats?.totalCommission || 0);
+  const paidComm = Number(stats?.paidCommission || 0);
+  const pendingComm = Number(stats?.pendingCommission || 0);
+  const adjustedComm = Number(stats?.adjustedCommission || 0);
+  const pctOf = (part) => (totalComm > 0 ? `(${((part / totalComm) * 100).toFixed(1)}%)` : '(0.0%)');
 
   const kpiCards = [
     {
       id: 'total-commissions',
       title: 'Total Commissions',
-      value: '₹4,86,750',
+      value: formatINR(totalComm),
       pct: null,
       icon: Coins,
       iconBg: 'bg-indigo-100/80',
@@ -407,8 +214,8 @@ export default function CommissionTransactionsSection({ onToast, onOpenVerificat
     {
       id: 'paid-commissions',
       title: 'Paid Commissions',
-      value: '₹3,72,600',
-      pct: '(76.6%)',
+      value: formatINR(paidComm),
+      pct: pctOf(paidComm),
       icon: Check,
       iconBg: 'bg-emerald-100/80',
       iconColor: 'text-emerald-600',
@@ -417,8 +224,8 @@ export default function CommissionTransactionsSection({ onToast, onOpenVerificat
     {
       id: 'pending-commissions',
       title: 'Pending Commissions',
-      value: '₹92,350',
-      pct: '(19.0%)',
+      value: formatINR(pendingComm),
+      pct: pctOf(pendingComm),
       icon: Clock,
       iconBg: 'bg-amber-100/80',
       iconColor: 'text-amber-600',
@@ -427,14 +234,22 @@ export default function CommissionTransactionsSection({ onToast, onOpenVerificat
     {
       id: 'adjusted-commissions',
       title: 'Adjusted Commissions',
-      value: '₹21,800',
-      pct: '(4.5%)',
+      value: formatINR(adjustedComm),
+      pct: pctOf(adjustedComm),
       icon: RefreshCw,
       iconBg: 'bg-rose-100/80',
       iconColor: 'text-rose-500',
       flareColor: 'bg-rose-400/12',
     },
   ];
+
+  const packageOptions = useMemo(
+    () => [
+      { label: 'All Packages', value: 'all' },
+      ...(packages || []).map((p) => ({ label: p.packageName, value: p.packageId })),
+    ],
+    [packages]
+  );
 
   const pageNumbers = useMemo(() => {
     if (totalPages <= 5) {
@@ -497,8 +312,7 @@ export default function CommissionTransactionsSection({ onToast, onOpenVerificat
               variant="modal"
               value={draftFilters.dateRange}
               onChange={(val) => setDraftFilters((prev) => ({ ...prev, dateRange: val }))}
-              placeholder="01 Oct 2026 - 31 Oct 2026"
-              initialMonth={new Date(2026, 9, 1)}
+              placeholder="All Time"
               className="w-full"
             />
           </div>
@@ -508,15 +322,9 @@ export default function CommissionTransactionsSection({ onToast, onOpenVerificat
               Package
             </label>
             <CustomSelect
-              options={[
-                { label: 'All Packages', value: 'all' },
-                { label: 'Elite Package', value: 'Elite Package' },
-                { label: 'Pro Package', value: 'Pro Package' },
-                { label: 'Growth Package', value: 'Growth Package' },
-                { label: 'Starter Package', value: 'Starter Package' },
-              ]}
-              value={draftFilters.packageName}
-              onChange={(val) => setDraftFilters((prev) => ({ ...prev, packageName: val }))}
+              options={packageOptions}
+              value={draftFilters.packageId}
+              onChange={(val) => setDraftFilters((prev) => ({ ...prev, packageId: val }))}
               buttonClassName="w-full h-10 flex items-center justify-between gap-2 px-3 bg-white/85 hover:bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl shadow-2xs transition-all"
               textClassName="text-[12px] font-bold text-slate-700"
               iconClassName="w-3.5 h-3.5 text-slate-400"
