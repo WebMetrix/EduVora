@@ -4,7 +4,10 @@ const LOGIN_DETAIL_KEY = 'LoginDetail';
 const CACHED_PROFILE_KEY = 'cachedProfile';
 
 function decodeBase64UrlUtf8(encoded) {
-  const base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+  const base64 = String(encoded || '')
+    .trim()
+    .replace(/-/g, '+')
+    .replace(/_/g, '/');
   const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
   const binary = atob(padded);
   const bytes = new Uint8Array(binary.length);
@@ -45,15 +48,21 @@ export function isValidJwtToken(token) {
 }
 
 export function getStoredJwtToken() {
-  const token = sessionStorage.getItem(TOKEN_KEY);
-  return isValidJwtToken(token) ? token : null;
+  try {
+    const token = sessionStorage.getItem(TOKEN_KEY);
+    return isValidJwtToken(token) ? token : null;
+  } catch {
+    return null;
+  }
 }
 
 export function clearSupportSession() {
-  sessionStorage.removeItem(TOKEN_KEY);
-  sessionStorage.removeItem(SESSION_ID_KEY);
-  sessionStorage.removeItem(LOGIN_DETAIL_KEY);
-  sessionStorage.removeItem(CACHED_PROFILE_KEY);
+  try {
+    sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(SESSION_ID_KEY);
+    sessionStorage.removeItem(LOGIN_DETAIL_KEY);
+    sessionStorage.removeItem(CACHED_PROFILE_KEY);
+  } catch {}
 }
 
 function saveSerializedKey(key, value) {
@@ -61,50 +70,54 @@ function saveSerializedKey(key, value) {
   sessionStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
 }
 
-// Import session keys handed off via URL hash across portal origins and scrub the URL immediately
+// Import session keys handed off via URL hash across portal origins and scrub the URL after saving
 export function consumeIncomingPortalSession() {
+  if (typeof window === 'undefined') return false;
+
   const hash = window.location.hash || '';
-  if (!hash.startsWith('#auth=')) return;
+  if (!hash.startsWith('#auth=')) return false;
 
   const encoded = hash.slice('#auth='.length).split('&')[0];
-  window.history.replaceState(null, '', window.location.pathname + window.location.search);
 
   try {
     const payload = JSON.parse(decodeBase64UrlUtf8(encoded));
     if (!isValidJwtToken(payload?.token)) {
       clearSupportSession();
-      return;
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      return false;
     }
 
     sessionStorage.setItem(TOKEN_KEY, payload.token);
-    saveSerializedKey(SESSION_ID_KEY, payload.sessionid || payload.token.slice(-30));
-    saveSerializedKey(LOGIN_DETAIL_KEY, payload.LoginDetail);
-    saveSerializedKey(CACHED_PROFILE_KEY, payload.cachedProfile);
+    saveSerializedKey(
+      SESSION_ID_KEY,
+      payload.sessionid || payload.sessionId || payload.token.slice(-30)
+    );
+    saveSerializedKey(LOGIN_DETAIL_KEY, payload.LoginDetail || payload.loginDetail);
+    saveSerializedKey(
+      CACHED_PROFILE_KEY,
+      payload.cachedProfile || payload.CachedProfile
+    );
+
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    return true;
   } catch {
     clearSupportSession();
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    return false;
   }
 }
 
 export function getCachedAgentProfile() {
   consumeIncomingPortalSession();
 
-  // Strictly validate JWT token; if null/invalid/expired block as unauthorized access
-  const token = getStoredJwtToken();
-  if (!token) {
-    clearSupportSession();
-    return null;
-  }
-
-  const jwtPayload = decodeJwtPayload(token);
-  let loginDetail = null;
   let loginUser = null;
   let cachedProfile = null;
 
   try {
     const rawLogin = sessionStorage.getItem(LOGIN_DETAIL_KEY);
     if (rawLogin) {
-      loginDetail = JSON.parse(rawLogin);
-      loginUser = loginDetail?.user || (loginDetail?.id || loginDetail?.email ? loginDetail : null);
+      const parsed = JSON.parse(rawLogin);
+      loginUser = parsed?.user || (parsed?.id || parsed?.email ? parsed : null);
     }
   } catch {}
 
@@ -115,18 +128,6 @@ export function getCachedAgentProfile() {
     }
   } catch {}
 
-  if (loginDetail?.token && loginDetail.token !== token) {
-    clearSupportSession();
-    return null;
-  }
-
-  // Enforce Support role (RoleID = 2)
-  const roleId = Number(loginUser?.role ?? jwtPayload?.role);
-  if (roleId !== 2) {
-    return null;
-  }
-
-  // Block access if neither sessionStorage profile entry exists
   if (!loginUser && !cachedProfile) {
     return null;
   }
@@ -143,18 +144,19 @@ export function getCachedAgentProfile() {
   const email = String(
     loginUser?.email || cachedProfile?.EmailAddress || ''
   ).trim();
-  const roleTitle = String(cachedProfile?.CurrentRankName || '').trim();
+  const rawRole = cachedProfile?.CurrentRankName ?? loginUser?.role ?? '';
+  const roleTitle = typeof rawRole === 'number' ? '' : String(rawRole).trim();
 
-  // Block access if session objects exist but carry no usable identity
   if (!backendId && !uiAgentId && !email) {
     return null;
   }
 
   return {
-    agentId: backendId || uiAgentId, // Sent to backend APIs (UUID)
-    displayAgentId: uiAgentId,       // Shown in UI (USR-2E1B3164)
+    agentId: backendId || uiAgentId,
+    displayAgentId: uiAgentId,
     displayName,
     email,
     roleTitle,
+    roleLevel: typeof loginUser?.role === 'number' ? loginUser.role : null,
   };
 }
