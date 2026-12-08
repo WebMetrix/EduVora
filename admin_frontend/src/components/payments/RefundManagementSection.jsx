@@ -1,4 +1,10 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import {
+  fetchPaymentRefunds,
+  initiatePaymentRefund,
+  updateRefundStatus,
+} from '../../redux/slices/paymentSlice';
 import {
   Coins, Check, Clock, XCircle, RotateCcw, Search, Plus, Download, Layers, Eye,
   Crown, Diamond, Star, Sparkles, CreditCard, Smartphone, Wallet, Landmark,
@@ -6,116 +12,8 @@ import {
 } from 'lucide-react';
 import CustomSelect from '../common/CustomSelect';
 import DateRangePicker from '../common/DateRangePicker';
-import { isDateWithinRange } from '../../utils/dateFilterUtils';
 import RefundDetailsModal from './RefundDetailsModal';
 import InitiateRefundModal from './InitiateRefundModal';
-
-const INITIAL_REFUNDS = [
-  {
-    refundId: 'RFD20261028054',
-    orderId: 'ORD-202610280954',
-    txnId: 'TXN784532109654',
-    userId: 'USR100234',
-    name: 'Priya Sharma',
-    email: 'priya.sharma@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=120&auto=format&fit=crop&q=80',
-    package: 'Elite Package',
-    amount: '9,999',
-    requestDate: '28 Oct 2026, 11:20 AM',
-    refundMethod: 'Original Method',
-    status: 'Refunded',
-    reason: 'Duplicate package checkout',
-    adminRemarks: 'Verified duplicate charge and processed refund to source.',
-  },
-  {
-    refundId: 'RFD20261027163',
-    orderId: 'ORD-202610271630',
-    txnId: 'TXN784532109655',
-    userId: 'USR100233',
-    name: 'Rahul Verma',
-    email: 'rahul.verma@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&auto=format&fit=crop&q=80',
-    package: 'Pro Package',
-    amount: '4,899',
-    requestDate: '27 Oct 2026, 06:45 PM',
-    refundMethod: 'Credit Card',
-    status: 'In Progress',
-    reason: 'Course tier downgrade requested',
-    adminRemarks: 'Awaiting card issuer settlement batch.',
-  },
-  {
-    refundId: 'RFD20261027141',
-    orderId: 'ORD-202610271410',
-    txnId: 'TXN784532109656',
-    userId: 'USR100232',
-    name: 'Neha Singh',
-    email: 'neha.singh@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=120&auto=format&fit=crop&q=80',
-    package: 'Growth Package',
-    amount: '2,799',
-    requestDate: '27 Oct 2026, 02:25 PM',
-    refundMethod: 'UPI',
-    status: 'Requested',
-    reason: 'Purchased wrong package tier',
-    adminRemarks: '',
-  },
-  {
-    refundId: 'RFD20261026111',
-    orderId: 'ORD-202610261115',
-    txnId: 'TXN784532109657',
-    userId: 'USR100231',
-    name: 'Amit Das',
-    email: 'amit.das@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&auto=format&fit=crop&q=80',
-    package: 'Starter Package',
-    amount: '1,199',
-    requestDate: '26 Oct 2026, 11:18 AM',
-    refundMethod: 'Wallet',
-    status: 'Rejected',
-    reason: 'Refund window expired (14 days)',
-    adminRemarks: 'Content consumed >80%; request rejected per policy.',
-  },
-  {
-    refundId: 'RFD20261025190',
-    orderId: 'ORD-202610251905',
-    txnId: 'TXN784532109968',
-    userId: 'USR100230',
-    name: 'Sneha Roy',
-    email: 'sneha.roy@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=120&auto=format&fit=crop&q=80',
-    package: 'Pro Package',
-    amount: '4,899',
-    requestDate: '25 Oct 2026, 07:40 PM',
-    refundMethod: 'Original Method',
-    status: 'Refunded',
-    reason: 'Billing mismatch resolved',
-    adminRemarks: 'Refund credited to customer UPI account.',
-  },
-  {
-    refundId: 'RFD20261024112',
-    orderId: 'ORD-202610241540',
-    txnId: 'TXN784532109659',
-    userId: 'USR100229',
-    name: 'Vikram Patel',
-    email: 'vikram.patel@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120&auto=format&fit=crop&q=80',
-    package: 'Elite Package',
-    amount: '9,999',
-    requestDate: '24 Oct 2026, 05:10 PM',
-    refundMethod: 'Original Method',
-    status: 'Requested',
-    reason: 'Accidental renewal order',
-    adminRemarks: '',
-  },
-];
-
-const PACKAGE_OPTIONS = [
-  { label: 'All Packages', value: 'all' },
-  { label: 'Elite Package', value: 'Elite Package' },
-  { label: 'Pro Package', value: 'Pro Package' },
-  { label: 'Growth Package', value: 'Growth Package' },
-  { label: 'Starter Package', value: 'Starter Package' },
-];
 
 const REFUND_STATUS_OPTIONS = [
   { label: 'All Statuses', value: 'all' },
@@ -125,20 +23,19 @@ const REFUND_STATUS_OPTIONS = [
   { label: 'Rejected', value: 'Rejected' },
 ];
 
-const REFUND_METHOD_OPTIONS = [
-  { label: 'All Methods', value: 'all' },
-  { label: 'Original Method', value: 'Original Method' },
-  { label: 'Credit Card', value: 'Credit Card' },
-  { label: 'UPI', value: 'UPI' },
-  { label: 'Wallet', value: 'Wallet' },
-  { label: 'Net Banking', value: 'Net Banking' },
+const PACKAGE_VISUALS = [
+  { icon: Crown, bg: 'bg-rose-50 text-rose-600 border-rose-200/80' },
+  { icon: Diamond, bg: 'bg-amber-50 text-amber-600 border-amber-200/80' },
+  { icon: Star, bg: 'bg-sky-50 text-sky-600 border-sky-200/80' },
+  { icon: Sparkles, bg: 'bg-indigo-50 text-indigo-600 border-indigo-200/80' },
 ];
 
-const PACKAGE_STYLES = {
-  'Elite Package': { icon: Crown, bg: 'bg-rose-50 text-rose-600 border-rose-200/80' },
-  'Pro Package': { icon: Diamond, bg: 'bg-amber-50 text-amber-600 border-amber-200/80' },
-  'Growth Package': { icon: Star, bg: 'bg-sky-50 text-sky-600 border-sky-200/80' },
-  'Starter Package': { icon: Sparkles, bg: 'bg-indigo-50 text-indigo-600 border-indigo-200/80' },
+const getPackageStyle = (pkg = '') => {
+  const lower = String(pkg).toLowerCase();
+  if (lower.includes('diamond')) return PACKAGE_VISUALS[0];
+  if (lower.includes('gold')) return PACKAGE_VISUALS[1];
+  if (lower.includes('silver')) return PACKAGE_VISUALS[2];
+  return PACKAGE_VISUALS[3];
 };
 
 const METHOD_STYLES = {
@@ -157,71 +54,68 @@ const STATUS_BADGES = {
 };
 
 const DEFAULT_DATE_RANGE = {
-  preset: 'this_month',
-  label: 'This Month',
-  startDate: new Date(2026, 9, 1),
-  endDate: new Date(2026, 9, 31),
+  preset: 'all',
+  label: 'All Time',
+  startDate: null,
+  endDate: null,
 };
 
 export default function RefundManagementSection({ onToast }) {
-  const [refunds, setRefunds] = useState(INITIAL_REFUNDS);
+  const dispatch = useDispatch();
+  const {
+    packages,
+    methods,
+    refunds: { stats, items: refunds, eligiblePayments, pagination, loading, saving },
+  } = useSelector((state) => state.payment);
+
   const [draftFilters, setDraftFilters] = useState({
     search: '',
     dateRange: DEFAULT_DATE_RANGE,
-    packageName: 'all',
+    packageId: 'all',
     status: 'all',
     refundMethod: 'all',
   });
   const [appliedFilters, setAppliedFilters] = useState(draftFilters);
   const [selectedIds, setSelectedIds] = useState([]);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(5);
+  const [pageSize, setPageSize] = useState(10);
   const [viewingRefund, setViewingRefund] = useState(null);
   const [isInitiateOpen, setIsInitiateOpen] = useState(false);
 
-  const filteredRows = useMemo(() => {
-    const q = appliedFilters.search.trim().toLowerCase();
-    return refunds.filter((row) => {
-      if (appliedFilters.packageName !== 'all' && row.package !== appliedFilters.packageName) {
-        return false;
-      }
-      if (appliedFilters.status !== 'all' && row.status !== appliedFilters.status) {
-        return false;
-      }
-      if (
-        appliedFilters.refundMethod !== 'all' &&
-        row.refundMethod !== appliedFilters.refundMethod
-      ) {
-        return false;
-      }
-      if (q) {
-        const matched =
-          row.refundId.toLowerCase().includes(q) ||
-          row.orderId.toLowerCase().includes(q) ||
-          row.txnId.toLowerCase().includes(q) ||
-          row.userId.toLowerCase().includes(q) ||
-          row.name.toLowerCase().includes(q) ||
-          row.email.toLowerCase().includes(q);
-        if (!matched) return false;
-      }
-      if (
-        appliedFilters.dateRange?.preset !== 'this_month' &&
-        !isDateWithinRange(row.requestDate, appliedFilters.dateRange)
-      ) {
-        return false;
-      }
-      return true;
-    });
-  }, [refunds, appliedFilters]);
+  const packageOptions = useMemo(
+    () => [
+      { label: 'All Packages', value: 'all' },
+      ...(packages || []).map((p) => ({
+        label: p.packageName,
+        value: String(p.packageId),
+      })),
+    ],
+    [packages]
+  );
 
-  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
-  const safePage = Math.min(page, totalPages);
-  const pagedRows = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const refundMethodOptions = useMemo(() => {
+    const dbOnly = (methods || []).filter((m) => m !== 'Not Selected');
+    return [
+      { label: 'All Methods', value: 'all' },
+      { label: 'Original Method', value: 'Original Method' },
+      ...dbOnly.map((m) => ({ label: m, value: m })),
+    ];
+  }, [methods]);
 
-  const allSelected = pagedRows.length > 0 && pagedRows.every((r) => selectedIds.includes(r.refundId));
+  useEffect(() => {
+    dispatch(
+      fetchPaymentRefunds({
+        ...appliedFilters,
+        page,
+        limit: pageSize,
+      })
+    );
+  }, [dispatch, appliedFilters, page, pageSize]);
+
+  const allSelected = refunds.length > 0 && refunds.every((r) => selectedIds.includes(r.refundId));
 
   const handleToggleAll = () => {
-    const ids = pagedRows.map((r) => r.refundId);
+    const ids = refunds.map((r) => r.refundId);
     if (allSelected) {
       setSelectedIds((prev) => prev.filter((id) => !ids.includes(id)));
     } else {
@@ -245,7 +139,7 @@ export default function RefundManagementSection({ onToast }) {
     const reset = {
       search: '',
       dateRange: DEFAULT_DATE_RANGE,
-      packageName: 'all',
+      packageId: 'all',
       status: 'all',
       refundMethod: 'all',
     };
@@ -285,32 +179,44 @@ export default function RefundManagementSection({ onToast }) {
     URL.revokeObjectURL(url);
   };
 
-  const handleStatusUpdate = (refundId, newStatus, adminRemarks) => {
-    setRefunds((prev) =>
-      prev.map((row) =>
-        row.refundId === refundId ? { ...row, status: newStatus, adminRemarks } : row
-      )
+  const handleStatusUpdate = async (refundId, newStatus, adminRemarks) => {
+    const res = await dispatch(
+      updateRefundStatus({
+        refundIds: [refundId],
+        status: newStatus,
+        remarks: adminRemarks,
+      })
     );
-    onToast?.('success', `Refund ${refundId} marked as ${newStatus}.`);
+    if (updateRefundStatus.fulfilled.match(res) && res.payload?.success) {
+      onToast?.('success', res.payload.message || `Refund ${refundId} marked as ${newStatus}.`);
+      setSelectedIds([]);
+      dispatch(fetchPaymentRefunds({ ...appliedFilters, page, limit: pageSize }));
+    } else {
+      onToast?.('info', res.payload || 'Unable to update refund status.');
+    }
   };
 
-  const handleBulkAction = (action) => {
+  const handleBulkAction = async (action) => {
     if (selectedIds.length === 0) {
       onToast?.('info', 'Select at least one refund request to run a bulk action.');
       return;
     }
-    if (action === 'approve_selected') {
-      setRefunds((prev) =>
-        prev.map((r) => (selectedIds.includes(r.refundId) ? { ...r, status: 'Refunded' } : r))
+    if (action === 'approve_selected' || action === 'progress_selected') {
+      const targetStatus = action === 'approve_selected' ? 'Refunded' : 'In Progress';
+      const res = await dispatch(
+        updateRefundStatus({
+          refundIds: selectedIds,
+          status: targetStatus,
+          remarks: `Bulk marked ${targetStatus} by Admin.`,
+        })
       );
-      onToast?.('success', `${selectedIds.length} refund request(s) approved & marked Refunded.`);
-      setSelectedIds([]);
-    } else if (action === 'progress_selected') {
-      setRefunds((prev) =>
-        prev.map((r) => (selectedIds.includes(r.refundId) ? { ...r, status: 'In Progress' } : r))
-      );
-      onToast?.('info', `${selectedIds.length} refund request(s) moved to In Progress.`);
-      setSelectedIds([]);
+      if (updateRefundStatus.fulfilled.match(res) && res.payload?.success) {
+        onToast?.('success', res.payload.message || `${selectedIds.length} refund request(s) updated.`);
+        setSelectedIds([]);
+        dispatch(fetchPaymentRefunds({ ...appliedFilters, page, limit: pageSize }));
+      } else {
+        onToast?.('info', res.payload || 'Unable to update selected refund requests.');
+      }
     } else if (action === 'export_selected') {
       const subset = refunds.filter((r) => selectedIds.includes(r.refundId));
       exportCsv(subset, 'selected_refunds.csv');
@@ -318,36 +224,26 @@ export default function RefundManagementSection({ onToast }) {
     }
   };
 
-  const handleCreateRefund = (payload) => {
-    const newRow = {
-      refundId: `RFD202610${Math.floor(10000 + Math.random() * 89999)}`,
-      orderId: payload.orderId,
-      txnId: payload.txnId,
-      userId: 'USR100235',
-      name: payload.name,
-      email: `${payload.name.toLowerCase().replace(/\s+/g, '.')}@gmail.com`,
-      avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&auto=format&fit=crop&q=80',
-      package: payload.package,
-      amount: payload.amount,
-      requestDate: '28 Oct 2026, 12:15 PM',
-      refundMethod: payload.refundMethod,
-      status: 'Requested',
-      reason: payload.reason,
-      adminRemarks: '',
-    };
-    setRefunds((prev) => [newRow, ...prev]);
-    setPage(1);
-    onToast?.('success', `Refund request ${newRow.refundId} initiated.`);
+  const handleCreateRefund = async (payload) => {
+    const res = await dispatch(initiatePaymentRefund(payload));
+    if (initiatePaymentRefund.fulfilled.match(res) && res.payload?.success) {
+      onToast?.('success', res.payload.message || `Refund request ${res.payload.refundId || ''} initiated.`);
+      setIsInitiateOpen(false);
+      setPage(1);
+      dispatch(fetchPaymentRefunds({ ...appliedFilters, page: 1, limit: pageSize }));
+      return { ok: true };
+    }
+    const errMsg = res.payload || 'Unable to initiate refund request.';
+    onToast?.('info', errMsg);
+    return { ok: false, error: errMsg };
   };
 
   const kpiCards = [
     {
       id: 'total',
       title: 'Total Refunds',
-      value: '142',
+      value: Number(stats.totalRefunds || 0).toLocaleString('en-IN'),
       icon: Coins,
-      cardBg: 'from-white/95 to-indigo-50/50',
-      borderColor: 'border-indigo-100/70',
       iconBg: 'bg-indigo-50',
       iconColor: 'text-indigo-600',
       flareColor: 'bg-indigo-400/12',
@@ -355,11 +251,9 @@ export default function RefundManagementSection({ onToast }) {
     {
       id: 'refunded',
       title: 'Refunded',
-      value: '96',
-      pct: '(67.6%)',
+      value: Number(stats.refundedCount || 0).toLocaleString('en-IN'),
+      pct: `(${stats.refundedPct || '0.0%'})`,
       icon: Check,
-      cardBg: 'from-white/95 to-emerald-50/55',
-      borderColor: 'border-emerald-100/80',
       iconBg: 'bg-emerald-50',
       iconColor: 'text-emerald-600',
       flareColor: 'bg-emerald-400/12',
@@ -367,11 +261,9 @@ export default function RefundManagementSection({ onToast }) {
     {
       id: 'progress',
       title: 'In Progress',
-      value: '18',
-      pct: '(12.7%)',
+      value: Number(stats.inProgressCount || 0).toLocaleString('en-IN'),
+      pct: `(${stats.inProgressPct || '0.0%'})`,
       icon: Clock,
-      cardBg: 'from-white/95 to-amber-50/55',
-      borderColor: 'border-amber-100/80',
       iconBg: 'bg-amber-50',
       iconColor: 'text-amber-600',
       flareColor: 'bg-amber-400/12',
@@ -379,11 +271,9 @@ export default function RefundManagementSection({ onToast }) {
     {
       id: 'rejected',
       title: 'Rejected',
-      value: '12',
-      pct: '(8.5%)',
+      value: Number(stats.rejectedCount || 0).toLocaleString('en-IN'),
+      pct: `(${stats.rejectedPct || '0.0%'})`,
       icon: XCircle,
-      cardBg: 'from-white/95 to-rose-50/55',
-      borderColor: 'border-rose-100/80',
       iconBg: 'bg-rose-50',
       iconColor: 'text-rose-500',
       flareColor: 'bg-rose-400/12',
@@ -391,11 +281,9 @@ export default function RefundManagementSection({ onToast }) {
     {
       id: 'requested',
       title: 'Requested',
-      value: '16',
-      pct: '(11.3%)',
+      value: Number(stats.requestedCount || 0).toLocaleString('en-IN'),
+      pct: `(${stats.requestedPct || '0.0%'})`,
       icon: RotateCcw,
-      cardBg: 'from-white/95 to-sky-50/55',
-      borderColor: 'border-sky-100/80',
       iconBg: 'bg-sky-50',
       iconColor: 'text-sky-600',
       flareColor: 'bg-sky-400/12',
@@ -411,7 +299,7 @@ export default function RefundManagementSection({ onToast }) {
   };
 
   const renderPackage = (pkg) => {
-    const cfg = PACKAGE_STYLES[pkg] || PACKAGE_STYLES['Starter Package'];
+    const cfg = getPackageStyle(pkg);
     const Icon = cfg.icon;
     return (
       <div className="flex items-center gap-1.5 min-w-0">
@@ -453,15 +341,15 @@ export default function RefundManagementSection({ onToast }) {
     );
   };
 
-  const totalCountLabel = filteredRows.length === refunds.length && refunds.length === INITIAL_REFUNDS.length
-    ? '142'
-    : String(filteredRows.length);
-  const showingFrom = pagedRows.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
-  const showingTo = (safePage - 1) * pageSize + pagedRows.length;
+  const totalCount = Number(pagination.total || 0);
+  const totalPages = Math.max(1, Number(pagination.totalPages || 1));
+  const safePage = Math.min(page, totalPages);
+  const showingFrom = refunds.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
+  const showingTo = (safePage - 1) * pageSize + refunds.length;
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      {/* Row 1: 5 KPI Cards matching screenshot */}
+      {/* Row 1: 5 KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-3.5 items-stretch">
         {kpiCards.map((card) => {
           const Icon = card.icon;
@@ -532,8 +420,7 @@ export default function RefundManagementSection({ onToast }) {
               onChange={(val) =>
                 setDraftFilters((prev) => ({ ...prev, dateRange: val }))
               }
-              placeholder="01 Oct 2026 - 31 Oct 2026"
-              initialMonth={new Date(2026, 9, 1)}
+              placeholder="All Time"
               className="w-full"
             />
           </div>
@@ -544,10 +431,10 @@ export default function RefundManagementSection({ onToast }) {
               Package
             </label>
             <CustomSelect
-              options={PACKAGE_OPTIONS}
-              value={draftFilters.packageName}
+              options={packageOptions}
+              value={String(draftFilters.packageId || 'all')}
               onChange={(val) =>
-                setDraftFilters((prev) => ({ ...prev, packageName: val }))
+                setDraftFilters((prev) => ({ ...prev, packageId: val }))
               }
               buttonClassName="w-full h-10 flex items-center justify-between gap-2 px-3 bg-white/85 hover:bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl shadow-2xs transition-all"
               textClassName="text-[12px] font-bold text-slate-700"
@@ -578,7 +465,7 @@ export default function RefundManagementSection({ onToast }) {
               Refund Method
             </label>
             <CustomSelect
-              options={REFUND_METHOD_OPTIONS}
+              options={refundMethodOptions}
               value={draftFilters.refundMethod}
               onChange={(val) =>
                 setDraftFilters((prev) => ({ ...prev, refundMethod: val }))
@@ -621,7 +508,7 @@ export default function RefundManagementSection({ onToast }) {
               <RotateCcw className="w-4 h-4 stroke-[2.2]" />
             </div>
             <h3 className="text-[14.5px] sm:text-[16px] font-black text-slate-900 tracking-tight">
-              Refund Requests ({totalCountLabel})
+              Refund Requests ({totalCount.toLocaleString('en-IN')})
             </h3>
             {selectedIds.length > 0 && (
               <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10.5px] font-bold">
@@ -643,8 +530,8 @@ export default function RefundManagementSection({ onToast }) {
             <button
               type="button"
               onClick={() => {
-                exportCsv(filteredRows, 'refund_requests.csv');
-                onToast?.('success', `Exported ${filteredRows.length} refund request(s) to CSV.`);
+                exportCsv(refunds, 'refund_requests.csv');
+                onToast?.('success', `Exported ${refunds.length} refund request(s) to CSV.`);
               }}
               className="flex-1 sm:flex-none h-9 px-3.5 rounded-xl border border-slate-200/90 bg-white hover:bg-indigo-50/70 hover:border-indigo-300 hover:text-indigo-700 text-slate-700 text-[12px] font-bold shadow-2xs transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
@@ -703,8 +590,14 @@ export default function RefundManagementSection({ onToast }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-indigo-100/35">
-              {pagedRows.length > 0 ? (
-                pagedRows.map((row) => {
+              {loading ? (
+                <tr>
+                  <td colSpan={11} className="py-12 text-center text-slate-400 font-semibold">
+                    Loading refund requests...
+                  </td>
+                </tr>
+              ) : refunds.length > 0 ? (
+                refunds.map((row) => {
                   const isSelected = selectedIds.includes(row.refundId);
                   const dt = splitDateTime(row.requestDate);
                   return (
@@ -747,6 +640,12 @@ export default function RefundManagementSection({ onToast }) {
                           <img
                             src={row.avatar}
                             alt={row.name}
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                                row.name || 'User'
+                              )}&background=eef2ff&color=4f46e5`;
+                            }}
                             className="w-6.5 h-6.5 rounded-full object-cover shrink-0 border border-slate-200/90 shadow-2xs transition-transform duration-300 group-hover/row:scale-110"
                           />
                           <div className="min-w-0 leading-tight">
@@ -795,7 +694,7 @@ export default function RefundManagementSection({ onToast }) {
               ) : (
                 <tr>
                   <td colSpan={11} className="py-12 text-center text-slate-400 font-semibold">
-                    No refund requests match the selected filters.
+                    No refund requests found.
                   </td>
                 </tr>
               )}
@@ -805,7 +704,7 @@ export default function RefundManagementSection({ onToast }) {
 
         {/* Mobile Stacked Cards (< md) */}
         <div className="relative z-10 md:hidden p-3.5 space-y-3">
-          {pagedRows.length > 0 && (
+          {refunds.length > 0 && (
             <div className="flex items-center justify-between px-1 pb-1">
               <label className="inline-flex items-center gap-2 text-[11.5px] font-bold text-slate-600 cursor-pointer select-none">
                 <input
@@ -814,13 +713,17 @@ export default function RefundManagementSection({ onToast }) {
                   onChange={handleToggleAll}
                   className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-indigo-600"
                 />
-                <span>Select all on page ({pagedRows.length})</span>
+                <span>Select all on page ({refunds.length})</span>
               </label>
             </div>
           )}
 
-          {pagedRows.length > 0 ? (
-            pagedRows.map((row) => {
+          {loading ? (
+            <div className="py-10 text-center text-slate-400 font-semibold text-[12.5px]">
+              Loading refund requests...
+            </div>
+          ) : refunds.length > 0 ? (
+            refunds.map((row) => {
               const isSelected = selectedIds.includes(row.refundId);
               return (
                 <div
@@ -900,7 +803,7 @@ export default function RefundManagementSection({ onToast }) {
             })
           ) : (
             <div className="py-10 text-center text-slate-400 font-semibold text-[12.5px]">
-              No refund requests match the selected filters.
+              No refund requests found.
             </div>
           )}
         </div>
@@ -908,7 +811,7 @@ export default function RefundManagementSection({ onToast }) {
         {/* Pagination */}
         <div className="relative z-10 px-4 sm:px-5 py-3 border-t border-slate-100 bg-slate-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <span className="text-[11.5px] text-slate-500 font-medium">
-            Showing {showingFrom} to {showingTo} of {totalCountLabel} refund requests
+            Showing {showingFrom} to {showingTo} of {totalCount.toLocaleString('en-IN')} refund requests
           </span>
 
           <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3">
@@ -1000,6 +903,9 @@ export default function RefundManagementSection({ onToast }) {
 
       <InitiateRefundModal
         isOpen={isInitiateOpen}
+        saving={saving}
+        methods={methods}
+        eligiblePayments={eligiblePayments}
         onClose={() => setIsInitiateOpen(false)}
         onCreateRefund={handleCreateRefund}
       />

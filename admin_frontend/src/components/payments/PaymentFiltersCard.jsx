@@ -1,24 +1,7 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Search, RotateCcw } from 'lucide-react';
 import CustomSelect from '../common/CustomSelect';
 import DateRangePicker from '../common/DateRangePicker';
-
-const PACKAGE_OPTIONS = [
-  { label: 'All Packages', value: 'all' },
-  { label: 'Elite Package', value: 'Elite Package' },
-  { label: 'Pro Package', value: 'Pro Package' },
-  { label: 'Growth Package', value: 'Growth Package' },
-  { label: 'Starter Package', value: 'Starter Package' },
-];
-
-const METHOD_OPTIONS = [
-  { label: 'All Methods', value: 'all' },
-  { label: 'UPI', value: 'UPI' },
-  { label: 'Credit Card', value: 'Credit Card' },
-  { label: 'Debit Card', value: 'Debit Card' },
-  { label: 'Net Banking', value: 'Net Banking' },
-  { label: 'Wallet', value: 'Wallet' },
-];
 
 const STATUS_OPTIONS = [
   { label: 'All Statuses', value: 'all' },
@@ -28,7 +11,36 @@ const STATUS_OPTIONS = [
   { label: 'Refunded', value: 'Refunded' },
 ];
 
-export default function PaymentFiltersCard({ filters, onChange, onApply, onReset }) {
+export default function PaymentFiltersCard({
+  filters,
+  packages = [],
+  methods = [],
+  onChange,
+  onApply,
+  onReset,
+}) {
+  const packageOptions = useMemo(
+    () => [
+      { label: 'All Packages', value: 'all' },
+      ...packages.map((p) => ({
+        label: p.packageName,
+        value: String(p.packageId),
+      })),
+    ],
+    [packages]
+  );
+
+  const methodOptions = useMemo(
+    () => [
+      { label: 'All Methods', value: 'all' },
+      ...methods.map((m) => ({
+        label: m,
+        value: m,
+      })),
+    ],
+    [methods]
+  );
+
   return (
     <form
       onSubmit={onApply}
@@ -44,8 +56,7 @@ export default function PaymentFiltersCard({ filters, onChange, onApply, onReset
             variant="modal"
             value={filters.dateRange}
             onChange={(val) => onChange('dateRange', val)}
-            placeholder="01 Oct 2026 - 31 Oct 2026"
-            initialMonth={new Date(2026, 9, 1)}
+            placeholder="All Time"
             className="w-full"
           />
         </div>
@@ -56,9 +67,9 @@ export default function PaymentFiltersCard({ filters, onChange, onApply, onReset
             Package
           </label>
           <CustomSelect
-            options={PACKAGE_OPTIONS}
-            value={filters.packageName}
-            onChange={(val) => onChange('packageName', val)}
+            options={packageOptions}
+            value={String(filters.packageId || 'all')}
+            onChange={(val) => onChange('packageId', val)}
             buttonClassName="w-full h-10 flex items-center justify-between gap-2 px-3 bg-white/85 hover:bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl shadow-2xs transition-all"
             textClassName="text-[12px] font-bold text-slate-700"
             iconClassName="w-3.5 h-3.5 text-slate-400"
@@ -71,7 +82,7 @@ export default function PaymentFiltersCard({ filters, onChange, onApply, onReset
             Payment Method
           </label>
           <CustomSelect
-            options={METHOD_OPTIONS}
+            options={methodOptions}
             value={filters.paymentMethod}
             onChange={(val) => onChange('paymentMethod', val)}
             buttonClassName="w-full h-10 flex items-center justify-between gap-2 px-3 bg-white/85 hover:bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl shadow-2xs transition-all"

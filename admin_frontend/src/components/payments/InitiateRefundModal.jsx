@@ -3,15 +3,42 @@ import { createPortal } from 'react-dom';
 import { X, AlertCircle, Plus } from 'lucide-react';
 import CustomSelect from '../common/CustomSelect';
 
-export function InitiateRefundModal({ isOpen, onClose, onCreateRefund }) {
-  const [orderId, setOrderId] = useState('ORD-202610280954');
-  const [txnId, setTxnId] = useState('TXN784532109654');
-  const [userName, setUserName] = useState('Priya Sharma');
-  const [packageName, setPackageName] = useState('Elite Package');
-  const [amount, setAmount] = useState('9,999');
+export function InitiateRefundModal({
+  isOpen,
+  saving = false,
+  methods = [],
+  eligiblePayments = [],
+  onClose,
+  onCreateRefund,
+}) {
+  const [selectedPaymentId, setSelectedPaymentId] = useState('');
+  const [orderId, setOrderId] = useState('');
+  const [txnId, setTxnId] = useState('');
   const [refundMethod, setRefundMethod] = useState('Original Method');
   const [reason, setReason] = useState('');
+  const [remarks, setRemarks] = useState('');
   const [error, setError] = useState('');
+
+  const availableMethods = (methods || []).filter((m) => m !== 'Not Selected');
+  const firstEligible = eligiblePayments?.[0] || null;
+  const orderPlaceholder = firstEligible?.orderId ? `e.g. ${firstEligible.orderId}` : 'Enter Order ID';
+  const txnPlaceholder = firstEligible?.txnId ? `e.g. ${firstEligible.txnId}` : 'Enter Transaction ID';
+
+  const handleSelectEligiblePayment = (val) => {
+    setSelectedPaymentId(val);
+    if (!val) return;
+    const found = (eligiblePayments || []).find((p) => String(p.paymentId) === String(val));
+    if (found) {
+      setOrderId(found.orderId || '');
+      setTxnId(found.txnId || '');
+      if (found.paymentMethod && availableMethods.includes(found.paymentMethod)) {
+        setRefundMethod(found.paymentMethod);
+      } else {
+        setRefundMethod('Original Method');
+      }
+      if (error) setError('');
+    }
+  };
 
   useEffect(() => {
     const handleEsc = (e) => {
@@ -20,6 +47,7 @@ export function InitiateRefundModal({ isOpen, onClose, onCreateRefund }) {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
       window.addEventListener('keydown', handleEsc);
+      setError('');
     } else {
       document.body.style.overflow = '';
     }
@@ -31,24 +59,30 @@ export function InitiateRefundModal({ isOpen, onClose, onCreateRefund }) {
 
   if (!isOpen || typeof document === 'undefined') return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!orderId.trim() || !txnId.trim() || !amount.trim() || !reason.trim()) {
-      setError('Please fill Order ID, Transaction ID, Amount, and Refund Reason.');
+    if ((!orderId.trim() && !txnId.trim()) || !reason.trim()) {
+      setError('Enter Order Number or Transaction ID along with Refund Reason.');
       return;
     }
     setError('');
-    onCreateRefund?.({
+    const result = await onCreateRefund?.({
+      paymentId: selectedPaymentId ? Number(selectedPaymentId) : undefined,
       orderId: orderId.trim(),
       txnId: txnId.trim(),
-      name: userName.trim() || 'Priya Sharma',
-      package: packageName,
-      amount: amount.trim(),
       refundMethod,
       reason: reason.trim(),
+      remarks: remarks.trim(),
     });
-    setReason('');
-    onClose();
+    if (result?.ok) {
+      setSelectedPaymentId('');
+      setOrderId('');
+      setTxnId('');
+      setReason('');
+      setRemarks('');
+    } else if (result?.error) {
+      setError(result.error);
+    }
   };
 
   return createPortal(
@@ -85,13 +119,39 @@ export function InitiateRefundModal({ isOpen, onClose, onCreateRefund }) {
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3 custom-scrollbar bg-slate-50/40 text-[12px]">
+          {eligiblePayments.length > 0 && (
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                Select Eligible Paid Payment (Optional)
+              </label>
+              <CustomSelect
+                options={[
+                  { label: '-- Enter manually or select paid order --', value: '' },
+                  ...eligiblePayments.map((p) => ({
+                    label: `${p.orderId} • ${p.name} • ₹${p.amount}`,
+                    value: String(p.paymentId),
+                  })),
+                ]}
+                value={selectedPaymentId}
+                onChange={handleSelectEligiblePayment}
+                buttonClassName="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white flex items-center justify-between"
+                textClassName="text-[12px] font-bold text-slate-800 truncate"
+              />
+            </div>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-[11px] font-bold text-slate-700 mb-1">Order ID</label>
               <input
                 type="text"
                 value={orderId}
-                onChange={(e) => setOrderId(e.target.value)}
+                onChange={(e) => {
+                  setOrderId(e.target.value);
+                  setSelectedPaymentId('');
+                  if (error) setError('');
+                }}
+                placeholder={orderPlaceholder}
                 className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white font-semibold text-slate-800 focus:outline-none focus:border-indigo-500"
               />
             </div>
@@ -102,68 +162,33 @@ export function InitiateRefundModal({ isOpen, onClose, onCreateRefund }) {
               <input
                 type="text"
                 value={txnId}
-                onChange={(e) => setTxnId(e.target.value)}
+                onChange={(e) => {
+                  setTxnId(e.target.value);
+                  setSelectedPaymentId('');
+                  if (error) setError('');
+                }}
+                placeholder={txnPlaceholder}
                 className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white font-semibold text-slate-800 focus:outline-none focus:border-indigo-500"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-[11px] font-bold text-slate-700 mb-1">User Name</label>
-              <input
-                type="text"
-                value={userName}
-                onChange={(e) => setUserName(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white font-semibold text-slate-800 focus:outline-none focus:border-indigo-500"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                Refund Amount (₹)
-              </label>
-              <input
-                type="text"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white font-bold text-slate-900 focus:outline-none focus:border-indigo-500"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-[11px] font-bold text-slate-700 mb-1">Package</label>
-              <CustomSelect
-                options={[
-                  { label: 'Elite Package', value: 'Elite Package' },
-                  { label: 'Pro Package', value: 'Pro Package' },
-                  { label: 'Growth Package', value: 'Growth Package' },
-                  { label: 'Starter Package', value: 'Starter Package' },
-                ]}
-                value={packageName}
-                onChange={setPackageName}
-                buttonClassName="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white flex items-center justify-between"
-                textClassName="text-[12px] font-bold text-slate-800"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                Refund Method
-              </label>
-              <CustomSelect
-                options={[
-                  { label: 'Original Method', value: 'Original Method' },
-                  { label: 'Credit Card', value: 'Credit Card' },
-                  { label: 'UPI', value: 'UPI' },
-                  { label: 'Wallet', value: 'Wallet' },
-                ]}
-                value={refundMethod}
-                onChange={setRefundMethod}
-                buttonClassName="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white flex items-center justify-between"
-                textClassName="text-[12px] font-bold text-slate-800"
-              />
-            </div>
+          <div>
+            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+              Refund Method
+            </label>
+            <CustomSelect
+              options={[
+                { label: 'Original Method', value: 'Original Method' },
+                ...(methods || [])
+                  .filter((m) => m !== 'Not Selected')
+                  .map((m) => ({ label: m, value: m })),
+              ]}
+              value={refundMethod}
+              onChange={setRefundMethod}
+              buttonClassName="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white flex items-center justify-between"
+              textClassName="text-[12px] font-bold text-slate-800"
+            />
           </div>
 
           <div>
@@ -179,6 +204,19 @@ export function InitiateRefundModal({ isOpen, onClose, onCreateRefund }) {
               rows={2}
               placeholder="Explain why this refund is being initiated..."
               className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 resize-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+              Admin Notes (Optional)
+            </label>
+            <input
+              type="text"
+              value={remarks}
+              onChange={(e) => setRemarks(e.target.value)}
+              placeholder="Internal reference or resolution note..."
+              className="w-full h-10 px-3 rounded-xl border border-slate-200 bg-white font-medium text-slate-800 focus:outline-none focus:border-indigo-500"
             />
           </div>
 
@@ -200,9 +238,10 @@ export function InitiateRefundModal({ isOpen, onClose, onCreateRefund }) {
           </button>
           <button
             type="submit"
-            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[12px] font-bold shadow-xs cursor-pointer"
+            disabled={saving}
+            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-[12px] font-bold shadow-xs cursor-pointer"
           >
-            Submit Refund Request
+            {saving ? 'Submitting...' : 'Submit Refund Request'}
           </button>
         </div>
       </form>

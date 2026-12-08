@@ -31,10 +31,10 @@ const STATUS_BADGE_MAP = {
 };
 
 const PACKAGE_STYLES = {
-  'Elite Package': { icon: Crown, bg: 'bg-rose-50 text-rose-600 border-rose-200/80' },
-  'Pro Package': { icon: Diamond, bg: 'bg-amber-50 text-amber-600 border-amber-200/80' },
-  'Growth Package': { icon: Star, bg: 'bg-sky-50 text-sky-600 border-sky-200/80' },
-  'Starter Package': { icon: Sparkles, bg: 'bg-indigo-50 text-indigo-600 border-indigo-200/80' },
+  'Diamond Package': { icon: Crown, bg: 'bg-rose-50 text-rose-600 border-rose-200/80' },
+  'Gold Package': { icon: Diamond, bg: 'bg-amber-50 text-amber-600 border-amber-200/80' },
+  'Silver Package': { icon: Star, bg: 'bg-sky-50 text-sky-600 border-sky-200/80' },
+  'Bronze Package': { icon: Sparkles, bg: 'bg-indigo-50 text-indigo-600 border-indigo-200/80' },
 };
 
 const PAYMENT_METHOD_STYLES = {
@@ -43,14 +43,18 @@ const PAYMENT_METHOD_STYLES = {
   'Debit Card': { icon: CreditCard, color: 'text-sky-600 bg-sky-50 border-sky-200/70' },
   'Net Banking': { icon: Landmark, color: 'text-violet-600 bg-violet-50 border-violet-200/70' },
   Wallet: { icon: Wallet, color: 'text-purple-600 bg-purple-50 border-purple-200/70' },
+  'Not Selected': { icon: Clock, color: 'text-slate-500 bg-slate-100 border-slate-200/70' },
 };
 
 export default function TransactionDetailsModal({
   transaction,
+  loading = false,
+  resendingInvoice = false,
   isOpen,
   onClose,
   onViewOrder,
   onViewInvoice,
+  onResendInvoice,
   onInitiateRefund,
   onToast,
 }) {
@@ -83,22 +87,25 @@ export default function TransactionDetailsModal({
   const statusCfg = STATUS_BADGE_MAP[statusLabel] || STATUS_BADGE_MAP.Successful;
   const StatusTopIcon = statusCfg.icon;
 
-  const pkgCfg = PACKAGE_STYLES[transaction.package] || PACKAGE_STYLES['Elite Package'];
+  const pkgCfg = PACKAGE_STYLES[transaction.package] || PACKAGE_STYLES['Bronze Package'];
   const PkgIcon = pkgCfg.icon;
 
-  const methodCfg = PAYMENT_METHOD_STYLES[transaction.paymentMethod] || PAYMENT_METHOD_STYLES.UPI;
+  const methodCfg = PAYMENT_METHOD_STYLES[transaction.paymentMethod] || PAYMENT_METHOD_STYLES['Not Selected'];
   const MethodIcon = methodCfg.icon;
 
-  const gateway = transaction.gateway || 'Razorpay';
-  const gatewayTxnId =
-    transaction.gatewayTxnId || `pay_${transaction.txnId?.slice(-10) || 'O9Xk3D8f2T'}`;
-  const gatewayRefNo =
-    transaction.gatewayRefNo || `RPY${transaction.txnId?.slice(-10) || '7894561230'}`;
-  const registeredOn = transaction.registeredOn || '15 Oct 2026, 11:20 AM';
+  const gateway = transaction.gateway || 'Cashfree';
+  const gatewayTxnId = transaction.gatewayTxnId || transaction.txnId || '-';
+  const gatewayRefNo = transaction.gatewayRefNo || '-';
+  const registeredOn = transaction.registeredOn || '-';
   const verifiedAt =
     statusLabel === 'Successful' || statusLabel === 'Refunded'
       ? transaction.orderDate
       : 'Pending verification';
+  const pkgAmountFormatted = `₹${Math.round(
+    Number(transaction.packagePriceNumeric ?? transaction.amountNumeric ?? 0)
+  ).toLocaleString('en-IN')}`;
+  const discountNumeric = Math.max(0, Number(transaction.discountNumeric || 0));
+  const discountFormatted = `- ₹${Math.round(discountNumeric).toLocaleString('en-IN')}`;
   const amountFormatted = `₹${transaction.amount}`;
 
   const handleCopy = (key, value, label) => {
@@ -127,10 +134,28 @@ export default function TransactionDetailsModal({
   };
 
   const timelineSteps = (() => {
-    const dt = transaction.orderDate || '28 Oct 2026, 09:54 AM';
+    const dt = transaction.orderDate || '-';
+    const initiatedDt = transaction.orderInitiatedDate || dt;
+    if (Array.isArray(transaction.trail) && transaction.trail.length > 0) {
+      return [
+        { label: 'Payment Initiated', time: initiatedDt, state: 'done' },
+        ...transaction.trail.map((t) => ({
+          label: t.comments || `Status -> ${t.nextStatusId}`,
+          time: `${t.modifiedDate} • ${t.changedBy}`,
+          state:
+            t.nextStatusId === 4
+              ? 'refunded'
+              : t.nextStatusId === 3
+              ? 'failed'
+              : t.nextStatusId === 2
+              ? 'done'
+              : 'pending',
+        })),
+      ];
+    }
     if (statusLabel === 'Pending') {
       return [
-        { label: 'Payment Initiated', time: dt, state: 'done' },
+        { label: 'Payment Initiated', time: initiatedDt, state: 'done' },
         { label: 'Awaiting Gateway Callback', time: 'In progress', state: 'pending' },
         { label: 'Payment Verified', time: 'Pending', state: 'idle' },
         { label: 'Order Confirmed', time: 'Pending', state: 'idle' },
@@ -139,7 +164,7 @@ export default function TransactionDetailsModal({
     }
     if (statusLabel === 'Failed') {
       return [
-        { label: 'Payment Initiated', time: dt, state: 'done' },
+        { label: 'Payment Initiated', time: initiatedDt, state: 'done' },
         { label: 'Gateway Declined', time: dt, state: 'failed' },
         { label: 'Verification Failed', time: dt, state: 'failed' },
         { label: 'Order Not Confirmed', time: '-', state: 'idle' },
@@ -148,7 +173,7 @@ export default function TransactionDetailsModal({
     }
     if (statusLabel === 'Refunded') {
       return [
-        { label: 'Payment Initiated', time: dt, state: 'done' },
+        { label: 'Payment Initiated', time: initiatedDt, state: 'done' },
         { label: 'Payment Received (Gateway)', time: dt, state: 'done' },
         { label: 'Payment Verified', time: dt, state: 'done' },
         { label: 'Refund Approved', time: dt, state: 'refunded' },
@@ -156,7 +181,7 @@ export default function TransactionDetailsModal({
       ];
     }
     return [
-      { label: 'Payment Initiated', time: dt.replace('09:54', '09:53'), state: 'done' },
+      { label: 'Payment Initiated', time: initiatedDt, state: 'done' },
       { label: 'Payment Received (Gateway)', time: dt, state: 'done' },
       { label: 'Payment Verified', time: dt, state: 'done' },
       { label: 'Order Confirmed', time: dt, state: 'done' },
@@ -200,13 +225,15 @@ export default function TransactionDetailsModal({
   const AccessIcon = accessBanner.Icon;
 
   const remarksNote =
-    statusLabel === 'Successful'
+    transaction.latestRemarks ||
+    transaction.gatewayMessage ||
+    (statusLabel === 'Successful'
       ? 'Payment successful and order confirmed. Package activated automatically.'
       : statusLabel === 'Pending'
       ? 'Payment is currently awaiting confirmation from the payment gateway.'
       : statusLabel === 'Failed'
       ? 'Transaction declined by the payment provider. User has not been charged.'
-      : 'Full refund issued to original payment source and credit note generated.';
+      : 'Full refund issued to original payment source and credit note generated.');
 
   return createPortal(
     <div className="fixed inset-0 z-[10000] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity">
@@ -338,6 +365,12 @@ export default function TransactionDetailsModal({
                         <img
                           src={transaction.avatar}
                           alt={transaction.name}
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                              transaction.name || 'User'
+                            )}&background=eef2ff&color=4f46e5`;
+                          }}
                           className="w-6 h-6 rounded-full object-cover border border-slate-200 shrink-0"
                         />
                         <div className="text-right leading-tight min-w-0">
@@ -365,12 +398,12 @@ export default function TransactionDetailsModal({
 
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-slate-500 font-medium">Package Amount</span>
-                      <span className="font-bold text-slate-800">{amountFormatted}</span>
+                      <span className="font-bold text-slate-800">{pkgAmountFormatted}</span>
                     </div>
 
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-slate-500 font-medium">Discount</span>
-                      <span className="font-bold text-emerald-600">- ₹0</span>
+                      <span className="font-bold text-emerald-600">{discountFormatted}</span>
                     </div>
 
                     <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100">
@@ -516,35 +549,27 @@ export default function TransactionDetailsModal({
                     <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border border-slate-100 bg-slate-50/70">
                       <div className="flex items-center gap-2 min-w-0 text-[11.5px] font-bold text-slate-800">
                         <BookOpen className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                        <span className="truncate">{transaction.package} – EBook</span>
+                        <span className="truncate">
+                          {transaction.package} – EBooks
+                          {typeof transaction.totalEBooks === 'number' ? ` (${transaction.totalEBooks})` : ''}
+                        </span>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onToast?.('info', `Opening ${transaction.package} EBook library...`)
-                        }
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-700 text-[10.5px] font-bold cursor-pointer shrink-0"
-                      >
-                        <ExternalLink className="w-3 h-3" />
-                        <span>View</span>
-                      </button>
+                      <span className="text-[10.5px] font-bold text-slate-500 shrink-0">
+                        {loading ? '...' : transaction.hasActivePackageAccess ? 'Unlocked' : statusLabel}
+                      </span>
                     </div>
 
                     <div className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border border-slate-100 bg-slate-50/70">
                       <div className="flex items-center gap-2 min-w-0 text-[11.5px] font-bold text-slate-800">
                         <Headphones className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                        <span className="truncate">{transaction.package} – Audio</span>
+                        <span className="truncate">
+                          {transaction.package} – Audio
+                          {typeof transaction.totalAudio === 'number' ? ` (${transaction.totalAudio})` : ''}
+                        </span>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onToast?.('info', `Opening ${transaction.package} Audio library...`)
-                        }
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-700 text-[10.5px] font-bold cursor-pointer shrink-0"
-                      >
-                        <ExternalLink className="w-3 h-3" />
-                        <span>View</span>
-                      </button>
+                      <span className="text-[10.5px] font-bold text-slate-500 shrink-0">
+                        {loading ? '...' : transaction.hasActivePackageAccess ? 'Unlocked' : statusLabel}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -603,16 +628,12 @@ export default function TransactionDetailsModal({
 
                 <button
                   type="button"
-                  onClick={() =>
-                    onToast?.(
-                      'success',
-                      `Invoice ${transaction.invoiceNo} resent to ${transaction.email}`
-                    )
-                  }
-                  className="w-full py-2 px-3 rounded-xl border border-indigo-200/80 bg-white hover:bg-indigo-50 text-indigo-700 text-[11.5px] font-bold shadow-2xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  disabled={!transaction.hasInvoice || resendingInvoice}
+                  onClick={() => onResendInvoice?.(transaction)}
+                  className="w-full py-2 px-3 rounded-xl border border-indigo-200/80 bg-white hover:bg-indigo-50 disabled:opacity-45 disabled:cursor-not-allowed text-indigo-700 text-[11.5px] font-bold shadow-2xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  <span>Resend Invoice</span>
+                  <RefreshCw className={`w-3.5 h-3.5 ${resendingInvoice ? 'animate-spin' : ''}`} />
+                  <span>{resendingInvoice ? 'Sending...' : 'Resend Invoice'}</span>
                 </button>
 
                 <button
@@ -621,7 +642,7 @@ export default function TransactionDetailsModal({
                   className="w-full py-2 px-3 rounded-xl border border-indigo-200/80 bg-white hover:bg-indigo-50 text-indigo-700 text-[11.5px] font-bold shadow-2xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Download Invoice</span>
+                  <span>{transaction.hasInvoice ? 'View / Download Invoice' : 'Invoice Details'}</span>
                 </button>
 
                 <button

@@ -1,5 +1,16 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import {
+  fetchPaymentOverview,
+  fetchPaymentDetails,
+  fetchPaymentTransactions,
+  initiatePaymentRefund,
+  downloadPaymentInvoice,
+  resendPaymentInvoice,
+  clearSelectedPayment,
+} from '../../redux/slices/paymentSlice';
 import {
   CreditCard, ArrowLeftRight, ShieldCheck, RotateCcw, Layers, AlertTriangle,
   CheckCircle2, Info, X
@@ -13,154 +24,14 @@ import {
 import TransactionManagementSection from '../../components/payments/TransactionManagementSection';
 import RefundManagementSection from '../../components/payments/RefundManagementSection';
 import TransactionDetailsModal from '../../components/payments/TransactionDetailsModal';
-import OrderActionDetailsModal from '../../components/orders/OrderActionDetailsModal';
-import InvoicePreviewModal from '../../components/orders/InvoicePreviewModal';
-import { isDateWithinRange } from '../../utils/dateFilterUtils';
-
-const PAYMENT_RECORDS = [
-  {
-    txnId: 'TXN784532109654',
-    orderId: 'ORD-202610280954',
-    invoiceNo: 'INV-202610280954',
-    userId: 'USR100234',
-    name: 'Priya Sharma',
-    email: 'priya.sharma@gmail.com',
-    mobile: '+91 98765 43210',
-    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=120&auto=format&fit=crop&q=80',
-    package: 'Elite Package',
-    amount: '9,999',
-    paymentMethod: 'UPI',
-    paymentStatus: 'Paid',
-    status: 'Completed',
-    orderDate: '28 Oct 2026, 09:54 AM',
-    gateway: 'Razorpay',
-  },
-  {
-    txnId: 'TXN784532109655',
-    orderId: 'ORD-202610271630',
-    invoiceNo: 'INV-202610271630',
-    userId: 'USR100233',
-    name: 'Rahul Verma',
-    email: 'rahul.verma@gmail.com',
-    mobile: '+91 98765 43211',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&auto=format&fit=crop&q=80',
-    package: 'Pro Package',
-    amount: '4,899',
-    paymentMethod: 'Credit Card',
-    paymentStatus: 'Paid',
-    status: 'Completed',
-    orderDate: '27 Oct 2026, 04:30 PM',
-    gateway: 'Razorpay',
-  },
-  {
-    txnId: 'TXN784532109656',
-    orderId: 'ORD-202610271410',
-    invoiceNo: 'INV-202610271410',
-    userId: 'USR100232',
-    name: 'Neha Singh',
-    email: 'neha.singh@gmail.com',
-    mobile: '+91 98112 34901',
-    avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=120&auto=format&fit=crop&q=80',
-    package: 'Growth Package',
-    amount: '2,799',
-    paymentMethod: 'Net Banking',
-    paymentStatus: 'Pending',
-    status: 'Pending',
-    orderDate: '27 Oct 2026, 02:10 PM',
-    gateway: 'Razorpay',
-  },
-  {
-    txnId: 'TXN784532109657',
-    orderId: 'ORD-202610261115',
-    invoiceNo: 'INV-202610261115',
-    userId: 'USR100231',
-    name: 'Amit Das',
-    email: 'amit.das@gmail.com',
-    mobile: '+91 98223 11408',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&auto=format&fit=crop&q=80',
-    package: 'Starter Package',
-    amount: '1,199',
-    paymentMethod: 'Wallet',
-    paymentStatus: 'Failed',
-    status: 'Failed',
-    orderDate: '26 Oct 2026, 11:15 AM',
-    gateway: 'Cashfree',
-  },
-  {
-    txnId: 'TXN784532109658',
-    orderId: 'ORD-202610251905',
-    invoiceNo: 'INV-202610251905',
-    userId: 'USR100230',
-    name: 'Sneha Roy',
-    email: 'sneha.roy@gmail.com',
-    mobile: '+91 99104 88321',
-    avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=120&auto=format&fit=crop&q=80',
-    package: 'Pro Package',
-    amount: '4,899',
-    paymentMethod: 'UPI',
-    paymentStatus: 'Refunded',
-    status: 'Refunded',
-    orderDate: '25 Oct 2026, 07:05 PM',
-    gateway: 'Razorpay',
-  },
-  {
-    txnId: 'TXN784532109659',
-    orderId: 'ORD-202610241540',
-    invoiceNo: 'INV-202610241540',
-    userId: 'USR100229',
-    name: 'Vikram Patel',
-    email: 'vikram.patel@gmail.com',
-    mobile: '+91 98331 55201',
-    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120&auto=format&fit=crop&q=80',
-    package: 'Elite Package',
-    amount: '9,999',
-    paymentMethod: 'Debit Card',
-    paymentStatus: 'Paid',
-    status: 'Completed',
-    orderDate: '24 Oct 2026, 03:40 PM',
-    gateway: 'Razorpay',
-  },
-  {
-    txnId: 'TXN784532109660',
-    orderId: 'ORD-202610231015',
-    invoiceNo: 'INV-202610231015',
-    userId: 'USR100228',
-    name: 'Kavya Nair',
-    email: 'kavya.nair@gmail.com',
-    mobile: '+91 97450 21899',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80',
-    package: 'Growth Package',
-    amount: '2,799',
-    paymentMethod: 'Wallet',
-    paymentStatus: 'Paid',
-    status: 'Completed',
-    orderDate: '23 Oct 2026, 10:15 AM',
-    gateway: 'Paytm',
-  },
-  {
-    txnId: 'TXN784532109661',
-    orderId: 'ORD-202610221820',
-    invoiceNo: 'INV-202610221820',
-    userId: 'USR100227',
-    name: 'Arjun Mehta',
-    email: 'arjun.mehta@gmail.com',
-    mobile: '+91 98201 77412',
-    avatar: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=120&auto=format&fit=crop&q=80',
-    package: 'Starter Package',
-    amount: '1,199',
-    paymentMethod: 'UPI',
-    paymentStatus: 'Pending',
-    status: 'Pending',
-    orderDate: '22 Oct 2026, 06:20 PM',
-    gateway: 'Razorpay',
-  },
-];
+import PaymentOrderDetailsModal from '../../components/payments/PaymentOrderDetailsModal';
+import PaymentInvoiceModal from '../../components/payments/PaymentInvoiceModal';
 
 const DEFAULT_DATE_RANGE = {
-  preset: 'this_month',
-  label: 'This Month',
-  startDate: new Date(2026, 9, 1),
-  endDate: new Date(2026, 9, 31),
+  preset: 'all',
+  label: 'All Time',
+  startDate: null,
+  endDate: null,
 };
 
 const TABS = [
@@ -211,6 +82,17 @@ const TABS = [
 export default function PaymentOverview({ defaultTab = 'overview' }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+
+  const {
+    overview,
+    packages,
+    methods,
+    selectedPayment: detailedPayment,
+    detailsLoading,
+    downloadingInvoice,
+    resendingInvoice,
+  } = useSelector((state) => state.payment);
 
   const resolveTabFromPath = (pathname) => {
     if (pathname.includes('/transactions')) return 'transactions';
@@ -222,7 +104,6 @@ export default function PaymentOverview({ defaultTab = 'overview' }) {
   };
 
   const [activeTab, setActiveTab] = useState(() => resolveTabFromPath(location.pathname));
-  const [records, setRecords] = useState(PAYMENT_RECORDS);
 
   useEffect(() => {
     setActiveTab(resolveTabFromPath(location.pathname));
@@ -230,14 +111,12 @@ export default function PaymentOverview({ defaultTab = 'overview' }) {
 
   const [draftFilters, setDraftFilters] = useState({
     dateRange: DEFAULT_DATE_RANGE,
-    packageName: 'all',
+    packageId: 'all',
     paymentMethod: 'all',
     status: 'all',
   });
   const [appliedFilters, setAppliedFilters] = useState(draftFilters);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(5);
-  const [selectedPayment, setSelectedPayment] = useState(null);
+  const [activePreviewTxn, setActivePreviewTxn] = useState(null);
   const [viewingOrder, setViewingOrder] = useState(null);
   const [viewingInvoice, setViewingInvoice] = useState(null);
   const [toast, setToast] = useState(null);
@@ -246,6 +125,13 @@ export default function PaymentOverview({ defaultTab = 'overview' }) {
     setToast({ type, message });
     setTimeout(() => setToast(null), 3500);
   };
+
+  // Load overview data when on Overview tab (or ensure package catalog loads)
+  useEffect(() => {
+    if (activeTab === 'overview' || packages.length === 0) {
+      dispatch(fetchPaymentOverview(appliedFilters));
+    }
+  }, [dispatch, activeTab, appliedFilters, packages.length]);
 
   const currentTabConfig = TABS.find((t) => t.id === activeTab) || TABS[0];
 
@@ -256,87 +142,119 @@ export default function PaymentOverview({ defaultTab = 'overview' }) {
   const handleApply = (e) => {
     e.preventDefault();
     setAppliedFilters(draftFilters);
-    setPage(1);
   };
 
   const handleReset = () => {
     const reset = {
       dateRange: DEFAULT_DATE_RANGE,
-      packageName: 'all',
+      packageId: 'all',
       paymentMethod: 'all',
       status: 'all',
     };
     setDraftFilters(reset);
     setAppliedFilters(reset);
-    setPage(1);
   };
 
-  const filteredRecords = useMemo(() => {
-    return records.filter((row) => {
-      if (activeTab === 'verification' && row.paymentStatus !== 'Pending') {
-        return false;
-      }
-      if (activeTab === 'refunds' && row.paymentStatus !== 'Refunded') {
-        return false;
-      }
-      if (activeTab === 'webhooks' && row.paymentStatus !== 'Failed' && row.paymentStatus !== 'Pending') {
-        return false;
-      }
+  const handleOpenTransactionModal = (row) => {
+    setActivePreviewTxn(row);
+    if (row?.paymentId) {
+      dispatch(fetchPaymentDetails(row.paymentId));
+    }
+  };
 
-      if (appliedFilters.packageName !== 'all' && row.package !== appliedFilters.packageName) {
-        return false;
-      }
-      if (
-        appliedFilters.paymentMethod !== 'all' &&
-        row.paymentMethod !== appliedFilters.paymentMethod
-      ) {
-        return false;
-      }
-      if (appliedFilters.status !== 'all' && row.paymentStatus !== appliedFilters.status) {
-        return false;
-      }
-      if (
-        appliedFilters.dateRange?.preset !== 'this_month' &&
-        !isDateWithinRange(row.orderDate, appliedFilters.dateRange)
-      ) {
-        return false;
-      }
-      return true;
-    });
-  }, [records, activeTab, appliedFilters]);
+  const handleCloseTransactionModal = () => {
+    setActivePreviewTxn(null);
+    dispatch(clearSelectedPayment());
+  };
 
-  const HeaderIcon = currentTabConfig.icon;
+  const handleResendInvoice = async (txn) => {
+    if (!txn?.paymentId) return;
+    const res = await dispatch(resendPaymentInvoice(txn.paymentId));
+    if (resendPaymentInvoice.fulfilled.match(res) && res.payload?.success) {
+      showToast('success', res.payload.message || `Invoice resent to ${txn.email}.`);
+    } else {
+      showToast('info', res.payload || 'Unable to resend invoice email.');
+    }
+  };
+
+  const handleDownloadInvoicePdf = async (txn) => {
+    if (!txn?.paymentId) return;
+    const res = await dispatch(
+      downloadPaymentInvoice({
+        paymentId: txn.paymentId,
+        invoiceNo: txn.invoiceNo,
+        orderId: txn.orderId,
+      })
+    );
+    if (downloadPaymentInvoice.fulfilled.match(res)) {
+      showToast('success', `Downloaded invoice ${txn.invoiceNo || txn.orderId}.`);
+    } else {
+      showToast('info', res.payload || 'Invoice PDF file is not available on disk.');
+    }
+  };
+
+  const handleInitiateRefundFromDetails = async (txn) => {
+    const res = await dispatch(
+      initiatePaymentRefund({
+        orderId: txn.orderId,
+        txnId: txn.txnId,
+        paymentId: txn.paymentId,
+        refundMethod: 'Original Method',
+        reason: 'Admin initiated refund from transaction details',
+        remarks: `Initiated for payment ${txn.txnId}`,
+      })
+    );
+    if (initiatePaymentRefund.fulfilled.match(res) && res.payload?.success) {
+      showToast('success', res.payload.message || `Refund initiated for ${txn.txnId}.`);
+      handleCloseTransactionModal();
+      if (activeTab === 'overview') {
+        dispatch(fetchPaymentOverview(appliedFilters));
+      } else {
+        dispatch(fetchPaymentTransactions({ tabMode: activeTab, page: 1, limit: 10 }));
+      }
+    } else {
+      showToast('info', res.payload || 'Unable to initiate refund for this payment.');
+    }
+  };
+
+  const modalTransaction =
+    detailedPayment && activePreviewTxn && detailedPayment.paymentId === activePreviewTxn.paymentId
+      ? detailedPayment
+      : activePreviewTxn;
 
   return (
     <div className="flex flex-col gap-4 sm:gap-5 animate-fade-in relative pb-1 sm:pb-2">
-      {/* Toast Notification */}
-      {toast && (
-        <div
-          className={`fixed top-4 sm:top-5 left-4 right-4 sm:left-auto sm:right-5 z-[10030] flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-xl border animate-slide-in-right ${
-            toast.type === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              : 'bg-indigo-50 border-indigo-200 text-indigo-800'
-          }`}
-        >
-          <div className="flex items-center gap-2 text-[12px] font-bold">
-            {toast.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            ) : (
-              <Info className="w-4 h-4 text-indigo-600 shrink-0" />
-            )}
-            <span>{toast.message}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setToast(null)}
-            className="p-0.5 rounded-md hover:bg-black/5 cursor-pointer"
+      {/* Toast Notification (Portaled to document.body above Header & Modals) */}
+      {toast &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className={`fixed top-16 sm:top-[68px] left-4 right-4 sm:left-auto sm:right-5 z-[10050] flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-xl border animate-slide-in-right max-w-md ${
+              toast.type === 'success'
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                : 'bg-indigo-50 border-indigo-200 text-indigo-800'
+            }`}
           >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
+            <div className="flex items-center gap-2 text-[12px] font-bold">
+              {toast.type === 'success' ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              ) : (
+                <Info className="w-4 h-4 text-indigo-600 shrink-0" />
+              )}
+              <span>{toast.message}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setToast(null)}
+              className="p-0.5 rounded-md hover:bg-black/5 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>,
+          document.body
+        )}
 
-      {/* Header + Breadcrumbs matching Dashboard & Network pages */}
+      {/* Header + Breadcrumbs */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3">
         <div>
           <h1 className="text-[20px] sm:text-[26px] lg:text-[28px] font-black text-slate-900 tracking-tight leading-tight">
@@ -360,7 +278,7 @@ export default function PaymentOverview({ defaultTab = 'overview' }) {
         </nav>
       </div>
 
-      {/* 6 Navigation Tab Cards (py-1.5 -my-1 prevents hover:-translate-y-0.5 from clipping inside overflow-x-auto) */}
+      {/* 6 Navigation Tab Cards */}
       <div className="overflow-x-auto no-scrollbar py-1.5 -my-1 px-0.5 -mx-0.5">
         <div className="grid grid-flow-col auto-cols-max xl:grid-flow-row xl:grid-cols-6 gap-2.5 min-w-max xl:min-w-0">
           {TABS.map((tab) => {
@@ -372,7 +290,6 @@ export default function PaymentOverview({ defaultTab = 'overview' }) {
                 type="button"
                 onClick={() => {
                   setActiveTab(tab.id);
-                  setPage(1);
                   navigate(tab.path);
                 }}
                 className={`flex items-center justify-center gap-2 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl border text-[11.5px] sm:text-[12px] font-bold transition-all duration-200 cursor-pointer whitespace-nowrap xl:whitespace-normal ${
@@ -394,89 +311,94 @@ export default function PaymentOverview({ defaultTab = 'overview' }) {
           {/* Row 2: Filters Bar */}
           <PaymentFiltersCard
             filters={draftFilters}
+            packages={packages}
+            methods={methods}
             onChange={handleFieldChange}
             onApply={handleApply}
             onReset={handleReset}
           />
 
           {/* Row 3: 6 KPI Stat Cards */}
-          <PaymentStatsCards />
+          <PaymentStatsCards kpis={overview.kpis} loading={overview.loading} />
 
           {/* Row 4: Payment Trend + Payments by Method */}
-          <PaymentCharts />
+          <PaymentCharts
+            trendData={overview.trendData}
+            methodBreakdown={overview.methodBreakdown}
+            totalAmount={overview.kpis?.totalPaymentAmount}
+          />
 
           {/* Row 5: Payments by Package + Recent Payments */}
           <PaymentsOverviewBottom
-            recentPayments={filteredRecords}
+            packageBreakdown={overview.packageBreakdown}
+            recentPayments={overview.recentPayments}
             onViewAll={() => {
               setActiveTab('transactions');
               navigate('/payments/transactions');
             }}
-            onSelectPayment={(row) => setSelectedPayment(row)}
+            onSelectPayment={handleOpenTransactionModal}
           />
         </>
       ) : activeTab === 'refunds' ? (
         <RefundManagementSection onToast={showToast} />
       ) : (
         <TransactionManagementSection
-          records={records}
-          onUpdateRecords={setRecords}
-          onSelectTransaction={(row) => setSelectedPayment(row)}
+          onSelectTransaction={handleOpenTransactionModal}
           onToast={showToast}
           activeTab={activeTab}
           sectionLabel={activeTab === 'transactions' ? 'Transactions' : currentTabConfig.label}
         />
       )}
 
-      {/* Transaction Details Modal matching screenshot */}
+      {/* Transaction Details Modal */}
       <TransactionDetailsModal
-        transaction={selectedPayment}
-        isOpen={Boolean(selectedPayment)}
-        onClose={() => setSelectedPayment(null)}
+        transaction={modalTransaction}
+        loading={detailsLoading}
+        resendingInvoice={resendingInvoice}
+        isOpen={Boolean(activePreviewTxn)}
+        onClose={handleCloseTransactionModal}
         onViewOrder={(txn) => {
-          setSelectedPayment(null);
+          setActivePreviewTxn(null);
           setViewingOrder(txn);
+          if (txn?.paymentId && detailedPayment?.paymentId !== txn.paymentId) {
+            dispatch(fetchPaymentDetails(txn.paymentId));
+          }
         }}
         onViewInvoice={(txn) => {
-          setSelectedPayment(null);
+          setActivePreviewTxn(null);
           setViewingInvoice(txn);
         }}
-        onInitiateRefund={(txn) => {
-          setRecords((prev) =>
-            prev.map((row) =>
-              row.txnId === txn.txnId
-                ? { ...row, paymentStatus: 'Refunded', status: 'Refunded' }
-                : row
-            )
-          );
-          setSelectedPayment((prev) =>
-            prev && prev.txnId === txn.txnId
-              ? { ...prev, paymentStatus: 'Refunded', status: 'Refunded' }
-              : prev
-          );
-          showToast('success', `Refund initiated for transaction ${txn.txnId}.`);
-        }}
+        onResendInvoice={handleResendInvoice}
+        onInitiateRefund={handleInitiateRefundFromDetails}
         onToast={showToast}
       />
 
-      {/* Order Details Modal (opened when clicking Order ID inside Transaction Details) */}
-      <OrderActionDetailsModal
-        order={viewingOrder}
+      {/* Order Details Modal (Payments-owned, sourced from DB) */}
+      <PaymentOrderDetailsModal
+        order={
+          detailedPayment && viewingOrder && detailedPayment.paymentId === viewingOrder.paymentId
+            ? detailedPayment
+            : viewingOrder
+        }
+        loading={detailsLoading}
         isOpen={Boolean(viewingOrder)}
-        onClose={() => setViewingOrder(null)}
+        onClose={() => {
+          setViewingOrder(null);
+          dispatch(clearSelectedPayment());
+        }}
         onViewInvoice={(order) => {
           setViewingOrder(null);
           setViewingInvoice(order);
         }}
-        onActionToast={showToast}
       />
 
-      {/* Invoice Preview Modal */}
-      <InvoicePreviewModal
-        order={viewingInvoice}
+      {/* Invoice Preview Modal (Payments-owned, sourced from Tb_Invoice & PDF endpoint) */}
+      <PaymentInvoiceModal
+        payment={viewingInvoice}
+        downloading={downloadingInvoice}
         isOpen={Boolean(viewingInvoice)}
         onClose={() => setViewingInvoice(null)}
-        onDownloadToast={(msg) => showToast('success', msg)}
+        onDownloadPdf={handleDownloadInvoicePdf}
       />
     </div>
   );

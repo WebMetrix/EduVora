@@ -154,6 +154,12 @@ export function RefundDetailsModal({
                 <img
                   src={refund.avatar}
                   alt={refund.name}
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                      refund.name || 'User'
+                    )}&background=eef2ff&color=4f46e5`;
+                  }}
                   className="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0"
                 />
                 <div className="min-w-0">
@@ -191,7 +197,7 @@ export function RefundDetailsModal({
               <div className="flex justify-between gap-2">
                 <span className="text-slate-500">Reason</span>
                 <span className="font-semibold text-slate-700 text-right">
-                  {refund.reason || 'Duplicate purchase request'}
+                  {refund.reason || '-'}
                 </span>
               </div>
             </div>

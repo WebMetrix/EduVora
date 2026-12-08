@@ -1,17 +1,21 @@
 import React from 'react';
 import { Wallet, Coins, CheckCircle2, Clock, XCircle, RotateCcw } from 'lucide-react';
 
-export default function PaymentStatsCards() {
+const formatINR = (num) => `₹${Math.round(Number(num || 0)).toLocaleString('en-IN')}`;
+const formatInt = (num) => Number(num || 0).toLocaleString('en-IN');
+
+export default function PaymentStatsCards({ kpis = {} }) {
+  const deltas = kpis.deltas || {};
+
   const cards = [
     {
       id: 'total-txns',
       title: 'Total Transactions',
-      value: '2,846',
-      delta: '↑ +12.6% vs last period',
-      deltaPositive: true,
+      value: formatInt(kpis.totalTransactions),
+      delta: deltas.totalTransactions?.label || null,
+      deltaPositive: deltas.totalTransactions?.positive ?? true,
+      subtitle: 'All recorded checkouts',
       icon: Wallet,
-      cardBg: 'from-white/95 to-indigo-50/50',
-      borderColor: 'border-indigo-100/70',
       iconBg: 'bg-indigo-50',
       iconColor: 'text-indigo-600',
       flareColor: 'bg-indigo-400/12',
@@ -19,12 +23,11 @@ export default function PaymentStatsCards() {
     {
       id: 'total-amount',
       title: 'Total Payment Amount',
-      value: '₹28,46,870',
-      delta: '↑ +14.2% vs last period',
-      deltaPositive: true,
+      value: formatINR(kpis.totalPaymentAmount),
+      delta: deltas.totalPaymentAmount?.label || null,
+      deltaPositive: deltas.totalPaymentAmount?.positive ?? true,
+      subtitle: 'Confirmed gateway volume',
       icon: Coins,
-      cardBg: 'from-white/95 to-emerald-50/55',
-      borderColor: 'border-emerald-100/80',
       iconBg: 'bg-emerald-50',
       iconColor: 'text-emerald-600',
       flareColor: 'bg-emerald-400/12',
@@ -32,13 +35,12 @@ export default function PaymentStatsCards() {
     {
       id: 'success',
       title: 'Successful Payments',
-      value: '2,412',
-      subPct: '(84.8%)',
-      delta: '↑ +13.9% vs last period',
-      deltaPositive: true,
+      value: formatInt(kpis.successfulCount),
+      subPct: `(${kpis.successfulPct || '0.0%'})`,
+      delta: deltas.successfulCount?.label || null,
+      deltaPositive: deltas.successfulCount?.positive ?? true,
+      subtitle: 'Completed settlements',
       icon: CheckCircle2,
-      cardBg: 'from-white/95 to-emerald-50/55',
-      borderColor: 'border-emerald-100/80',
       iconBg: 'bg-emerald-50',
       iconColor: 'text-emerald-600',
       flareColor: 'bg-emerald-400/12',
@@ -46,13 +48,12 @@ export default function PaymentStatsCards() {
     {
       id: 'pending',
       title: 'Pending Payments',
-      value: '68',
-      subPct: '(2.4%)',
-      delta: '↓ -8.1% vs last period',
-      deltaPositive: false,
+      value: formatInt(kpis.pendingCount),
+      subPct: `(${kpis.pendingPct || '0.0%'})`,
+      delta: deltas.pendingCount?.label || null,
+      deltaPositive: deltas.pendingCount?.positive ?? false,
+      subtitle: 'Awaiting gateway confirmation',
       icon: Clock,
-      cardBg: 'from-white/95 to-amber-50/55',
-      borderColor: 'border-amber-100/80',
       iconBg: 'bg-amber-50',
       iconColor: 'text-amber-600',
       flareColor: 'bg-amber-400/12',
@@ -60,13 +61,12 @@ export default function PaymentStatsCards() {
     {
       id: 'failed',
       title: 'Failed Payments',
-      value: '142',
-      subPct: '(5.0%)',
-      delta: '↓ -18.7% vs last period',
-      deltaPositive: false,
+      value: formatInt(kpis.failedCount),
+      subPct: `(${kpis.failedPct || '0.0%'})`,
+      delta: deltas.failedCount?.label || null,
+      deltaPositive: deltas.failedCount?.positive ?? false,
+      subtitle: 'Declined or abandoned',
       icon: XCircle,
-      cardBg: 'from-white/95 to-rose-50/55',
-      borderColor: 'border-rose-100/80',
       iconBg: 'bg-rose-50',
       iconColor: 'text-rose-500',
       flareColor: 'bg-rose-400/12',
@@ -74,11 +74,9 @@ export default function PaymentStatsCards() {
     {
       id: 'refunded',
       title: 'Refunded Amount',
-      value: '₹1,42,360',
-      subtitle: '(48 Transactions)',
+      value: formatINR(kpis.refundedAmount),
+      subtitle: `(${formatInt(kpis.refundedCount)} Transactions)`,
       icon: RotateCcw,
-      cardBg: 'from-white/95 to-sky-50/55',
-      borderColor: 'border-sky-100/80',
       iconBg: 'bg-sky-50',
       iconColor: 'text-sky-600',
       flareColor: 'bg-sky-400/12',

@@ -1,4 +1,9 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import {
+  fetchPaymentTransactions,
+  updatePaymentStatus,
+} from '../../redux/slices/paymentSlice';
 import {
   Coins, CheckCircle2, Clock, XCircle, RotateCcw,
   Search, ArrowLeftRight, Download, Layers, Eye,
@@ -7,24 +12,6 @@ import {
 } from 'lucide-react';
 import CustomSelect from '../common/CustomSelect';
 import DateRangePicker from '../common/DateRangePicker';
-import { isDateWithinRange } from '../../utils/dateFilterUtils';
-
-const PACKAGE_OPTIONS = [
-  { label: 'All Packages', value: 'all' },
-  { label: 'Elite Package', value: 'Elite Package' },
-  { label: 'Pro Package', value: 'Pro Package' },
-  { label: 'Growth Package', value: 'Growth Package' },
-  { label: 'Starter Package', value: 'Starter Package' },
-];
-
-const METHOD_OPTIONS = [
-  { label: 'All Methods', value: 'all' },
-  { label: 'UPI', value: 'UPI' },
-  { label: 'Credit Card', value: 'Credit Card' },
-  { label: 'Debit Card', value: 'Debit Card' },
-  { label: 'Net Banking', value: 'Net Banking' },
-  { label: 'Wallet', value: 'Wallet' },
-];
 
 const STATUS_OPTIONS = [
   { label: 'All Statuses', value: 'all' },
@@ -34,11 +21,19 @@ const STATUS_OPTIONS = [
   { label: 'Refunded', value: 'Refunded' },
 ];
 
-const PACKAGE_STYLES = {
-  'Elite Package': { icon: Crown, bg: 'bg-rose-50 text-rose-600 border-rose-200/80' },
-  'Pro Package': { icon: Diamond, bg: 'bg-amber-50 text-amber-600 border-amber-200/80' },
-  'Growth Package': { icon: Star, bg: 'bg-sky-50 text-sky-600 border-sky-200/80' },
-  'Starter Package': { icon: Sparkles, bg: 'bg-indigo-50 text-indigo-600 border-indigo-200/80' },
+const PACKAGE_VISUALS = [
+  { icon: Crown, bg: 'bg-rose-50 text-rose-600 border-rose-200/80' },
+  { icon: Diamond, bg: 'bg-amber-50 text-amber-600 border-amber-200/80' },
+  { icon: Star, bg: 'bg-sky-50 text-sky-600 border-sky-200/80' },
+  { icon: Sparkles, bg: 'bg-indigo-50 text-indigo-600 border-indigo-200/80' },
+];
+
+const getPackageStyle = (pkg = '') => {
+  const lower = String(pkg).toLowerCase();
+  if (lower.includes('diamond')) return PACKAGE_VISUALS[0];
+  if (lower.includes('gold')) return PACKAGE_VISUALS[1];
+  if (lower.includes('silver')) return PACKAGE_VISUALS[2];
+  return PACKAGE_VISUALS[3];
 };
 
 const PAYMENT_STYLES = {
@@ -47,6 +42,7 @@ const PAYMENT_STYLES = {
   'Debit Card': { icon: CreditCard, color: 'text-sky-600 bg-sky-50 border-sky-200/70' },
   'Net Banking': { icon: Landmark, color: 'text-violet-600 bg-violet-50 border-violet-200/70' },
   Wallet: { icon: Wallet, color: 'text-purple-600 bg-purple-50 border-purple-200/70' },
+  'Not Selected': { icon: Clock, color: 'text-slate-500 bg-slate-100 border-slate-200/70' },
 };
 
 const STATUS_BADGES = {
@@ -57,84 +53,84 @@ const STATUS_BADGES = {
 };
 
 const DEFAULT_DATE_RANGE = {
-  preset: 'this_month',
-  label: 'This Month',
-  startDate: new Date(2026, 9, 1),
-  endDate: new Date(2026, 9, 31),
+  preset: 'all',
+  label: 'All Time',
+  startDate: null,
+  endDate: null,
 };
 
+const normalizedStatus = (paymentStatus) =>
+  paymentStatus === 'Paid' ? 'Successful' : paymentStatus || 'Pending';
+
 export default function TransactionManagementSection({
-  records = [],
-  onUpdateRecords,
   onSelectTransaction,
   onToast,
   activeTab = 'transactions',
   sectionLabel = 'Transactions',
 }) {
+  const dispatch = useDispatch();
+  const {
+    packages,
+    methods,
+    transactions: { stats, items: rows, pagination, loading, updating },
+  } = useSelector((state) => state.payment);
+
   const [draftFilters, setDraftFilters] = useState({
     search: '',
     dateRange: DEFAULT_DATE_RANGE,
-    packageName: 'all',
+    packageId: 'all',
     paymentMethod: 'all',
     status: 'all',
   });
   const [appliedFilters, setAppliedFilters] = useState(draftFilters);
   const [selectedIds, setSelectedIds] = useState([]);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(5);
+  const [pageSize, setPageSize] = useState(10);
 
-  const normalizedStatus = (paymentStatus) =>
-    paymentStatus === 'Paid' ? 'Successful' : paymentStatus;
+  const packageOptions = useMemo(
+    () => [
+      { label: 'All Packages', value: 'all' },
+      ...(packages || []).map((p) => ({
+        label: p.packageName,
+        value: String(p.packageId),
+      })),
+    ],
+    [packages]
+  );
 
-  const filteredRows = useMemo(() => {
-    const q = appliedFilters.search.trim().toLowerCase();
+  const methodOptions = useMemo(
+    () => [
+      { label: 'All Methods', value: 'all' },
+      ...(methods || []).map((m) => ({
+        label: m,
+        value: m,
+      })),
+    ],
+    [methods]
+  );
 
-    return records.filter((row) => {
-      const txnStatus = normalizedStatus(row.paymentStatus);
+  // Clear row selection when switching sub-tabs
+  useEffect(() => {
+    setSelectedIds([]);
+    setPage(1);
+  }, [activeTab]);
 
-      if (activeTab === 'verification' && txnStatus !== 'Pending') return false;
-      if (activeTab === 'refunds' && txnStatus !== 'Refunded') return false;
-      if (activeTab === 'webhooks' && txnStatus !== 'Failed' && txnStatus !== 'Pending') return false;
-
-      if (appliedFilters.packageName !== 'all' && row.package !== appliedFilters.packageName) {
-        return false;
-      }
-      if (
-        appliedFilters.paymentMethod !== 'all' &&
-        row.paymentMethod !== appliedFilters.paymentMethod
-      ) {
-        return false;
-      }
-      if (appliedFilters.status !== 'all' && txnStatus !== appliedFilters.status) {
-        return false;
-      }
-      if (q) {
-        const matched =
-          row.txnId.toLowerCase().includes(q) ||
-          row.orderId.toLowerCase().includes(q) ||
-          row.userId.toLowerCase().includes(q) ||
-          row.name.toLowerCase().includes(q);
-        if (!matched) return false;
-      }
-      if (
-        appliedFilters.dateRange?.preset !== 'this_month' &&
-        !isDateWithinRange(row.orderDate, appliedFilters.dateRange)
-      ) {
-        return false;
-      }
-      return true;
-    });
-  }, [records, activeTab, appliedFilters]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
-  const safePage = Math.min(page, totalPages);
-  const pagedRows = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize);
+  useEffect(() => {
+    dispatch(
+      fetchPaymentTransactions({
+        ...appliedFilters,
+        tabMode: activeTab,
+        page,
+        limit: pageSize,
+      })
+    );
+  }, [dispatch, appliedFilters, activeTab, page, pageSize]);
 
   const allCurrentSelected =
-    pagedRows.length > 0 && pagedRows.every((r) => selectedIds.includes(r.txnId));
+    rows.length > 0 && rows.every((r) => selectedIds.includes(r.paymentId));
 
   const handleToggleAll = () => {
-    const ids = pagedRows.map((r) => r.txnId);
+    const ids = rows.map((r) => r.paymentId);
     if (allCurrentSelected) {
       setSelectedIds((prev) => prev.filter((id) => !ids.includes(id)));
     } else {
@@ -142,9 +138,9 @@ export default function TransactionManagementSection({
     }
   };
 
-  const handleToggleRow = (txnId) => {
+  const handleToggleRow = (paymentId) => {
     setSelectedIds((prev) =>
-      prev.includes(txnId) ? prev.filter((id) => id !== txnId) : [...prev, txnId]
+      prev.includes(paymentId) ? prev.filter((id) => id !== paymentId) : [...prev, paymentId]
     );
   };
 
@@ -158,7 +154,7 @@ export default function TransactionManagementSection({
     const reset = {
       search: '',
       dateRange: DEFAULT_DATE_RANGE,
-      packageName: 'all',
+      packageId: 'all',
       paymentMethod: 'all',
       status: 'all',
     };
@@ -197,20 +193,35 @@ export default function TransactionManagementSection({
     URL.revokeObjectURL(url);
   };
 
+  const runStatusMutation = async (action, targetIds) => {
+    const res = await dispatch(
+      updatePaymentStatus({
+        paymentIds: targetIds,
+        action,
+      })
+    );
+    if (updatePaymentStatus.fulfilled.match(res) && res.payload?.success) {
+      onToast?.('success', res.payload.message || 'Transaction status updated.');
+      setSelectedIds([]);
+      dispatch(
+        fetchPaymentTransactions({
+          ...appliedFilters,
+          tabMode: activeTab,
+          page,
+          limit: pageSize,
+        })
+      );
+    } else {
+      onToast?.('info', res.payload || 'Unable to update selected transaction(s).');
+    }
+  };
+
   const handleReconcile = () => {
     if (selectedIds.length === 0) {
-      onToast?.('info', 'Reconciled visible ledger transactions with payment gateways.');
+      onToast?.('info', 'Select at least one transaction to reconcile with payment gateways.');
       return;
     }
-    onUpdateRecords?.((prev) =>
-      prev.map((row) =>
-        selectedIds.includes(row.txnId)
-          ? { ...row, paymentStatus: 'Paid', status: 'Completed' }
-          : row
-      )
-    );
-    onToast?.('success', `Reconciled ${selectedIds.length} selected transaction(s).`);
-    setSelectedIds([]);
+    runStatusMutation('reconcile', selectedIds);
   };
 
   const handleBulkAction = (action) => {
@@ -218,20 +229,12 @@ export default function TransactionManagementSection({
       onToast?.('info', 'Select at least one transaction to apply a bulk action.');
       return;
     }
-    if (action === 'mark_successful') {
-      onUpdateRecords?.((prev) =>
-        prev.map((row) =>
-          selectedIds.includes(row.txnId)
-            ? { ...row, paymentStatus: 'Paid', status: 'Completed' }
-            : row
-        )
-      );
-      onToast?.('success', `${selectedIds.length} transaction(s) marked Successful.`);
-      setSelectedIds([]);
-    } else if (action === 'reconcile_selected') {
-      handleReconcile();
+    if (action === 'mark_successful' || action === 'reconcile_selected') {
+      runStatusMutation(action === 'reconcile_selected' ? 'reconcile' : 'mark_successful', selectedIds);
+    } else if (action === 'mark_failed') {
+      runStatusMutation('mark_failed', selectedIds);
     } else if (action === 'export_selected') {
-      const subset = records.filter((r) => selectedIds.includes(r.txnId));
+      const subset = rows.filter((r) => selectedIds.includes(r.paymentId));
       exportCsv(subset, 'selected_transactions.csv');
       onToast?.('success', `Exported ${subset.length} selected transaction(s).`);
     }
@@ -241,10 +244,8 @@ export default function TransactionManagementSection({
     {
       id: 'total',
       title: 'Total Transactions',
-      value: '2,846',
+      value: Number(stats.totalTransactions || 0).toLocaleString('en-IN'),
       icon: Coins,
-      cardBg: 'from-white/95 to-indigo-50/50',
-      borderColor: 'border-indigo-100/70',
       iconBg: 'bg-indigo-50',
       iconColor: 'text-indigo-600',
       flareColor: 'bg-indigo-400/12',
@@ -252,11 +253,9 @@ export default function TransactionManagementSection({
     {
       id: 'successful',
       title: 'Successful',
-      value: '2,412',
-      pct: '(84.8%)',
+      value: Number(stats.successfulCount || 0).toLocaleString('en-IN'),
+      pct: `(${stats.successfulPct || '0.0%'})`,
       icon: CheckCircle2,
-      cardBg: 'from-white/95 to-emerald-50/55',
-      borderColor: 'border-emerald-100/80',
       iconBg: 'bg-emerald-50',
       iconColor: 'text-emerald-600',
       flareColor: 'bg-emerald-400/12',
@@ -264,11 +263,9 @@ export default function TransactionManagementSection({
     {
       id: 'pending',
       title: 'Pending',
-      value: '68',
-      pct: '(2.4%)',
+      value: Number(stats.pendingCount || 0).toLocaleString('en-IN'),
+      pct: `(${stats.pendingPct || '0.0%'})`,
       icon: Clock,
-      cardBg: 'from-white/95 to-amber-50/55',
-      borderColor: 'border-amber-100/80',
       iconBg: 'bg-amber-50',
       iconColor: 'text-amber-600',
       flareColor: 'bg-amber-400/12',
@@ -276,11 +273,9 @@ export default function TransactionManagementSection({
     {
       id: 'failed',
       title: 'Failed',
-      value: '142',
-      pct: '(5.0%)',
+      value: Number(stats.failedCount || 0).toLocaleString('en-IN'),
+      pct: `(${stats.failedPct || '0.0%'})`,
       icon: XCircle,
-      cardBg: 'from-white/95 to-rose-50/55',
-      borderColor: 'border-rose-100/80',
       iconBg: 'bg-rose-50',
       iconColor: 'text-rose-500',
       flareColor: 'bg-rose-400/12',
@@ -288,11 +283,9 @@ export default function TransactionManagementSection({
     {
       id: 'refunded',
       title: 'Refunded',
-      value: '16',
-      pct: '(0.6%)',
+      value: Number(stats.refundedCount || 0).toLocaleString('en-IN'),
+      pct: `(${stats.refundedPct || '0.0%'})`,
       icon: RotateCcw,
-      cardBg: 'from-white/95 to-sky-50/55',
-      borderColor: 'border-sky-100/80',
       iconBg: 'bg-sky-50',
       iconColor: 'text-sky-600',
       flareColor: 'bg-sky-400/12',
@@ -308,7 +301,7 @@ export default function TransactionManagementSection({
   };
 
   const renderPackage = (pkg) => {
-    const cfg = PACKAGE_STYLES[pkg] || PACKAGE_STYLES['Starter Package'];
+    const cfg = getPackageStyle(pkg);
     const Icon = cfg.icon;
     return (
       <div className="flex items-center gap-1.5 min-w-0">
@@ -323,7 +316,7 @@ export default function TransactionManagementSection({
   };
 
   const renderMethod = (method) => {
-    const cfg = PAYMENT_STYLES[method] || PAYMENT_STYLES.UPI;
+    const cfg = PAYMENT_STYLES[method] || PAYMENT_STYLES['Not Selected'];
     const Icon = cfg.icon;
     return (
       <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
@@ -350,16 +343,15 @@ export default function TransactionManagementSection({
     );
   };
 
-  const totalCountLabel =
-    filteredRows.length === records.length && activeTab === 'transactions'
-      ? '2,846'
-      : String(filteredRows.length);
-  const showingFrom = pagedRows.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
-  const showingTo = (safePage - 1) * pageSize + pagedRows.length;
+  const totalCount = Number(pagination.total || 0);
+  const totalPages = Math.max(1, Number(pagination.totalPages || 1));
+  const safePage = Math.min(page, totalPages);
+  const showingFrom = rows.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
+  const showingTo = (safePage - 1) * pageSize + rows.length;
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      {/* Row 1: 5 KPI Cards matching screenshot */}
+      {/* Row 1: 5 KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-3.5 items-stretch">
         {kpiCards.map((card) => {
           const Icon = card.icon;
@@ -430,8 +422,7 @@ export default function TransactionManagementSection({
               onChange={(val) =>
                 setDraftFilters((prev) => ({ ...prev, dateRange: val }))
               }
-              placeholder="01 Oct 2026 - 31 Oct 2026"
-              initialMonth={new Date(2026, 9, 1)}
+              placeholder="All Time"
               className="w-full"
             />
           </div>
@@ -442,10 +433,10 @@ export default function TransactionManagementSection({
               Package
             </label>
             <CustomSelect
-              options={PACKAGE_OPTIONS}
-              value={draftFilters.packageName}
+              options={packageOptions}
+              value={String(draftFilters.packageId || 'all')}
               onChange={(val) =>
-                setDraftFilters((prev) => ({ ...prev, packageName: val }))
+                setDraftFilters((prev) => ({ ...prev, packageId: val }))
               }
               buttonClassName="w-full h-10 flex items-center justify-between gap-2 px-3 bg-white/85 hover:bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl shadow-2xs transition-all"
               textClassName="text-[12px] font-bold text-slate-700"
@@ -459,7 +450,7 @@ export default function TransactionManagementSection({
               Payment Method
             </label>
             <CustomSelect
-              options={METHOD_OPTIONS}
+              options={methodOptions}
               value={draftFilters.paymentMethod}
               onChange={(val) =>
                 setDraftFilters((prev) => ({ ...prev, paymentMethod: val }))
@@ -519,7 +510,7 @@ export default function TransactionManagementSection({
               <ArrowLeftRight className="w-4 h-4 stroke-[2.2]" />
             </div>
             <h3 className="text-[14.5px] sm:text-[16px] font-black text-slate-900 tracking-tight">
-              {sectionLabel} ({totalCountLabel})
+              {sectionLabel} ({totalCount.toLocaleString('en-IN')})
             </h3>
             {selectedIds.length > 0 && (
               <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10.5px] font-bold">
@@ -532,8 +523,8 @@ export default function TransactionManagementSection({
             <button
               type="button"
               onClick={() => {
-                exportCsv(filteredRows, `${activeTab}_export.csv`);
-                onToast?.('success', `Exported ${filteredRows.length} transaction(s) to CSV.`);
+                exportCsv(rows, `${activeTab}_export.csv`);
+                onToast?.('success', `Exported ${rows.length} transaction(s) to CSV.`);
               }}
               className="flex-1 sm:flex-none h-9 px-3.5 rounded-xl border border-slate-200/90 bg-white hover:bg-indigo-50/70 hover:border-indigo-300 hover:text-indigo-700 text-slate-700 text-[12px] font-bold shadow-2xs transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
@@ -543,8 +534,9 @@ export default function TransactionManagementSection({
 
             <button
               type="button"
+              disabled={updating}
               onClick={handleReconcile}
-              className="flex-1 sm:flex-none h-9 px-3.5 rounded-xl border border-slate-200/90 bg-white hover:bg-indigo-50/70 hover:border-indigo-300 hover:text-indigo-700 text-slate-700 text-[12px] font-bold shadow-2xs transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="flex-1 sm:flex-none h-9 px-3.5 rounded-xl border border-slate-200/90 bg-white hover:bg-indigo-50/70 hover:border-indigo-300 hover:text-indigo-700 text-slate-700 text-[12px] font-bold shadow-2xs transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
             >
               <Layers className="w-3.5 h-3.5" />
               <span>Reconcile</span>
@@ -555,6 +547,7 @@ export default function TransactionManagementSection({
                 { label: 'Bulk Actions', value: '' },
                 { label: 'Mark Successful', value: 'mark_successful' },
                 { label: 'Reconcile Selected', value: 'reconcile_selected' },
+                { label: 'Mark Failed', value: 'mark_failed' },
                 { label: 'Export Selected', value: 'export_selected' },
               ]}
               value=""
@@ -597,13 +590,19 @@ export default function TransactionManagementSection({
               </tr>
             </thead>
             <tbody className="divide-y divide-indigo-100/35">
-              {pagedRows.length > 0 ? (
-                pagedRows.map((row) => {
-                  const isSelected = selectedIds.includes(row.txnId);
+              {loading ? (
+                <tr>
+                  <td colSpan={10} className="py-12 text-center text-slate-400 font-semibold">
+                    Loading payment transactions...
+                  </td>
+                </tr>
+              ) : rows.length > 0 ? (
+                rows.map((row) => {
+                  const isSelected = selectedIds.includes(row.paymentId);
                   const dt = splitDateTime(row.orderDate);
                   return (
                     <tr
-                      key={row.txnId}
+                      key={row.paymentId}
                       className={`group/row border-b border-indigo-100/35 hover:bg-white hover:shadow-md hover:-translate-y-0.5 hover:z-10 relative transition-all duration-300 ${
                         isSelected ? 'bg-indigo-50/40' : ''
                       }`}
@@ -612,7 +611,7 @@ export default function TransactionManagementSection({
                         <input
                           type="checkbox"
                           checked={isSelected}
-                          onChange={() => handleToggleRow(row.txnId)}
+                          onChange={() => handleToggleRow(row.paymentId)}
                           className="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-indigo-600"
                           aria-label={`Select transaction ${row.txnId}`}
                         />
@@ -637,6 +636,12 @@ export default function TransactionManagementSection({
                           <img
                             src={row.avatar}
                             alt={row.name}
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                                row.name || 'User'
+                              )}&background=eef2ff&color=4f46e5`;
+                            }}
                             className="w-7 h-7 rounded-full object-cover shrink-0 border border-slate-200/90 shadow-2xs transition-transform duration-300 group-hover/row:scale-110"
                           />
                           <div className="min-w-0 leading-tight">
@@ -653,7 +658,7 @@ export default function TransactionManagementSection({
                       <td className="py-3 px-2">{renderPackage(row.package)}</td>
 
                       <td className="py-3 px-2 font-black text-slate-900 whitespace-nowrap tabular-nums">
-                        {row.amount}
+                        ₹{row.amount}
                       </td>
 
                       <td className="py-3 px-2">{renderMethod(row.paymentMethod)}</td>
@@ -691,7 +696,7 @@ export default function TransactionManagementSection({
 
         {/* Mobile Stacked Cards (< md) */}
         <div className="relative z-10 md:hidden p-3.5 space-y-3">
-          {pagedRows.length > 0 && (
+          {rows.length > 0 && (
             <div className="flex items-center justify-between px-1 pb-1">
               <label className="inline-flex items-center gap-2 text-[11.5px] font-bold text-slate-600 cursor-pointer select-none">
                 <input
@@ -700,17 +705,21 @@ export default function TransactionManagementSection({
                   onChange={handleToggleAll}
                   className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-indigo-600"
                 />
-                <span>Select all on page ({pagedRows.length})</span>
+                <span>Select all on page ({rows.length})</span>
               </label>
             </div>
           )}
 
-          {pagedRows.length > 0 ? (
-            pagedRows.map((row) => {
-              const isSelected = selectedIds.includes(row.txnId);
+          {loading ? (
+            <div className="py-10 text-center text-slate-400 font-semibold text-[12.5px]">
+              Loading payment transactions...
+            </div>
+          ) : rows.length > 0 ? (
+            rows.map((row) => {
+              const isSelected = selectedIds.includes(row.paymentId);
               return (
                 <div
-                  key={row.txnId}
+                  key={row.paymentId}
                   className={`p-3.5 rounded-2xl border bg-white shadow-2xs space-y-2.5 transition-all ${
                     isSelected
                       ? 'border-indigo-400 ring-2 ring-indigo-500/15'
@@ -722,7 +731,7 @@ export default function TransactionManagementSection({
                       <input
                         type="checkbox"
                         checked={isSelected}
-                        onChange={() => handleToggleRow(row.txnId)}
+                        onChange={() => handleToggleRow(row.paymentId)}
                         className="mt-1 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-indigo-600 shrink-0"
                       />
                       <div className="min-w-0">
@@ -755,7 +764,7 @@ export default function TransactionManagementSection({
                     </div>
                     <div className="text-right shrink-0">
                       <span className="block text-[10px] font-semibold text-slate-400">Amount</span>
-                      <span className="text-[14px] font-black text-slate-900">₹ {row.amount}</span>
+                      <span className="text-[14px] font-black text-slate-900">₹{row.amount}</span>
                     </div>
                   </div>
 
@@ -794,7 +803,7 @@ export default function TransactionManagementSection({
         {/* Pagination Footer */}
         <div className="relative z-10 px-4 sm:px-5 py-3 border-t border-slate-100 bg-slate-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <span className="text-[11.5px] text-slate-500 font-medium">
-            Showing {showingFrom} to {showingTo} of {totalCountLabel} transactions
+            Showing {showingFrom} to {showingTo} of {totalCount.toLocaleString('en-IN')} transactions
           </span>
 
           <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3">

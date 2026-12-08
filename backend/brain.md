@@ -789,6 +789,64 @@ Retrieves Commission Overview analytics, filtered Transactions, Verification Que
   - **ActionType 4**: Updates `Tb_CommissionLedger.LedgerStatusId` (`2` for Verify, `1` for Flag), credits `Tb_Wallet` and inserts `Tb_WalletTransaction` when moving `1 -> 2` if not already credited, and inserts `[VERIFIED]` / `[FLAGGED]` entries into `Tb_CommissionStatusHistory`.
   - **ActionType 6**: Updates `Tb_Wallet`, logs `[ADJ|Type|Level...]` in `Tb_WalletTransaction`, and optionally updates a linked `Tb_CommissionLedger` row while logging `[REVERSED]` / `[ADJUSTED]` in `Tb_CommissionStatusHistory`.
 
+### `EV_AdminManagePayments`
+*(Pending Manual Execution — script saved at `backend/database/payment_management_sp.sql`)*  
+Powers all 6 tabs and detail modals of Admin Payments Management dynamically across Overview (`1`), Transactions/Verification/Reconciliation/Webhooks (`2`), Single Payment Details (`3`), Verify/Reconcile/Mark Status (`4`), Refund Management List (`5`), Initiate Refund Request (`6`), and Update Refund Status (`7`). Reuses existing `Tb_PaymentStatusMaster` (`1 = Pending`, `2 = Success`, `3 = Failed`), `Tb_OrderStatus` (`1 = Pending`, `2 = Completed`, `3 = Failed`, `4 = Cancelled`), and `Tb_OrderStatusTrail` (`[VERIFIED]`, `[RECONCILED]`, `[FAILED]`, and `[REFUND|<Status>|<Method>|<Reason>] <Remarks>`).
+- **Inputs**:
+  - `@ActionType INT = 1` (1 = Overview, 2 = Scoped Transactions, 3 = Payment Details, 4 = Verify/Reconcile/Status Update, 5 = Refunds List, 6 = Initiate Refund, 7 = Update Refund Status)
+  - `@TabMode INT = 1` (Action 2 scope: 1 = Transactions, 2 = Verification, 3 = Reconciliation, 4 = Webhooks)
+  - `@StartDate DATETIME = NULL` (Optional start date filter)
+  - `@EndDate DATETIME = NULL` (Optional end date filter, normalized inclusive through `23:59:59.997`)
+  - `@PackageId INT = NULL` (Optional `PackageId` filter)
+  - `@PaymentMethod VARCHAR(50) = NULL` (Normalized method filter: `'UPI'`, `'Credit Card'`, `'Debit Card'`, `'Net Banking'`, `'Wallet'`, `'Not Selected'`)
+  - `@StatusFilter VARCHAR(50) = NULL` (Status filter string)
+  - `@SearchQuery NVARCHAR(150) = NULL` (Free-text search by transaction, order, user ID, name, or email)
+  - `@PageNumber INT = 1`
+  - `@PageSize INT = 10`
+  - `@PaymentId INT = NULL` (Target `PaymentId` for ActionType = 3 or 6)
+  - `@PaymentIds VARCHAR(MAX) = NULL` (Comma-separated `PaymentId` list for ActionType = 4)
+  - `@TargetStatusId INT = NULL` (Action 4: 2 = Successful `[VERIFIED]`, 3 = Failed `[FAILED]`, 4 = Reconciled `[RECONCILED]`; Action 7: 1 = Requested, 2 = In Progress, 3 = Rejected, 4 = Refunded)
+  - `@Remarks NVARCHAR(255) = NULL` (Verification, reconciliation, or refund remarks)
+  - `@AdminUUID VARCHAR(36) = NULL` (Acting admin UUID for audit history)
+  - `@OrderIdentifier NVARCHAR(100) = NULL` (Order number lookup for ActionType = 3 or 6)
+  - `@TransactionIdentifier NVARCHAR(100) = NULL` (Gateway transaction ID lookup for ActionType = 3 or 6)
+  - `@RefundMethod NVARCHAR(50) = NULL` (`'Original Method'` or DB payment method)
+  - `@Reason NVARCHAR(255) = NULL` (Refund initiation reason for ActionType = 6)
+  - `@RefundIds VARCHAR(MAX) = NULL` (Comma-separated `TrailId` list for ActionType = 7)
+- **Outputs**:
+  - **ActionType 1 (Overview)**:
+    1. **Result Set 1 (6 KPIs & Previous Period Deltas)**: `TotalTransactions`, `TotalPaymentAmount`, `SuccessfulCount`, `PendingCount`, `FailedCount`, `RefundedCount`, `RefundedAmount`, `PrevTotalTransactions`, `PrevTotalPaymentAmount`, `PrevSuccessfulCount`, `PrevPendingCount`, `PrevFailedCount`
+    2. **Result Set 2 (Daily Trend)**: `RawDate`, `DateLabel`, `TotalAmount`, `TransactionCount`
+    3. **Result Set 3 (Method Breakdown)**: `MethodName`, `TransactionCount`, `TotalAmount`
+    4. **Result Set 4 (Package Breakdown)**: `PackageId`, `PackageName`, `TransactionCount`, `SuccessCount`, `TotalAmount`
+    5. **Result Set 5 (Recent 10 Payments)**: `PaymentId`, `TransactionId`, `OrderId`, `OrderNumber`, `InvoiceNumber`, `HasInvoice`, `BillingName`, `BillingAddress`, `InvoiceSubTotal`, `InvoiceGSTAmount`, `InvoiceTotalAmount`, `InvoiceDate`, `UserID`, `FullName`, `EmailAddress`, `MobileNumber`, `ProfilePicturePath`, `UserRegisteredDate`, `PackageId`, `PackageName`, `PaymentAmount`, `GSTAmount`, `NormalizedMethod`, `PaymentStatusId`, `DisplayStatus`, `OrderStatusId`, `PaymentDate`, `GatewayName`, `GatewayResponse`, `LatestTrailRemarks`
+    6. **Result Set 6 (Active Packages)**: `PackageId`, `PackageName`, `Price`
+    7. **Result Set 7 (Distinct DB Payment Methods)**: `MethodName`
+  - **ActionType 2 (Scoped Transactions List)**:
+    1. **Result Set 1 (5 Global KPIs & Filtered Counts)**: `GlobalTotalTransactions`, `GlobalSuccessfulCount`, `GlobalPendingCount`, `GlobalFailedCount`, `GlobalRefundedCount`, `FilteredCount`, `FilteredSuccessfulCount`, `FilteredPendingCount`, `FilteredFailedCount`, `FilteredRefundedCount`
+    2. **Result Set 2 (Paginated Payments)**: `PaymentId`, `TransactionId`, `OrderId`, `OrderNumber`, `InvoiceNumber`, `HasInvoice`, `BillingName`, `BillingAddress`, `InvoiceSubTotal`, `InvoiceGSTAmount`, `InvoiceTotalAmount`, `InvoiceDate`, `UUID`, `UserID`, `FullName`, `EmailAddress`, `MobileNumber`, `ProfilePicturePath`, `UserRegisteredDate`, `PackageId`, `PackageName`, `PaymentAmount`, `GSTAmount`, `NormalizedMethod`, `PaymentStatusId`, `OrderStatusId`, `PaymentDate`, `GatewayName`, `GatewayResponse`, `DisplayStatus`, `IsReconciled`, `LatestTrailRemarks`
+    3. **Result Set 3 (Active Packages)**: `PackageId`, `PackageName`, `Price`
+    4. **Result Set 4 (Distinct DB Payment Methods)**: `MethodName`
+  - **ActionType 3 (Single Payment Details)**:
+    1. **Result Set 1 (Full Payment Details)**: Payment, Order (`OrderDate`), User (`DateOfBirth`, `City`, `State`, `Country`, `CustomerUUID`), Invoice (`InvoiceNumber`, `HasInvoice`, `BillingName`, `BillingAddress`, `InvoiceSubTotal`, `InvoiceGSTAmount`, `InvoiceTotalAmount`, `InvoicePath`, `InvoiceDate`), Package (`PackagePrice`, `TotalCourses`, `TotalEBooks`, `TotalAudio`, `HasActivePackageAccess`), `LatestTrailRemarks`, and `GatewayResponse`
+    2. **Result Set 2 (Order Trail History)**: `TrailId`, `OrderId`, `PrevStatusId`, `NextStatusId`, `Comments`, `ChangedBy`, `ChangedByName`, `ModifiedDate`
+  - **ActionType 4 (Verify / Reconcile / Status Update)**:
+    1. **Result Set 1 (Execution Status)**: `Success`, `Message`, `AffectedCount`
+  - **ActionType 5 (Refunds List)**:
+    1. **Result Set 1 (5 Refund KPIs)**: `TotalRefunds`, `RefundedCount`, `InProgressCount`, `RejectedCount`, `RequestedCount`, `FilteredCount`
+    2. **Result Set 2 (Paginated Refunds)**: `RefundTrailId`, `RefundId`, `OrderId`, `OrderNumber`, `PaymentId`, `TransactionId`, `UserID`, `FullName`, `EmailAddress`, `ProfilePicturePath`, `PackageId`, `PackageName`, `RefundAmount`, `RequestDate`, `RefundStatus`, `RefundMethod`, `Reason`, `AdminRemarks`
+    3. **Result Set 3 (Active Packages)**: `PackageId`, `PackageName`, `Price`
+    4. **Result Set 4 (Distinct DB Payment Methods)**: `MethodName`
+    5. **Result Set 5 (Eligible Paid Orders)**: `PaymentId`, `TransactionId`, `OrderNumber`, `FullName`, `PackageName`, `PaymentAmount`, `NormalizedMethod`
+  - **ActionType 6 (Initiate Refund Request)**:
+    1. **Result Set 1 (Execution Status)**: `Success`, `Message`, `RefundId`
+  - **ActionType 7 (Update Refund Status)**:
+    1. **Result Set 1 (Execution Status)**: `Success`, `Message`, `AffectedCount`
+- **Updates**:
+  - **ActionType 4**: Updates `Tb_Payment.PaymentStatusId` (`2` or `3`) and `Tb_Order.OrderStatusId` (`2` or `3`), unlocks missing `Tb_UserPackage` entitlements on success, and logs `[VERIFIED]` / `[RECONCILED]` / `[FAILED]` entries into `Tb_OrderStatusTrail`.
+  - **ActionType 6**: Inserts `[REFUND|Requested|<Method>|<Reason>]` into `Tb_OrderStatusTrail` for eligible `PaymentStatusId = 2` orders.
+  - **ActionType 7**: Updates `[REFUND|...]` status/remarks in `Tb_OrderStatusTrail`; when marked `Refunded`, updates `Tb_Order.OrderStatusId = '4'` (`Cancelled`) and deactivates `Tb_UserPackage.IsActive = 0`.
+
 ### `EV_ManageUserKYC`
 Manages KYC operations including retrieving, submitting, and updating the status of a user's KYC application.
 - **Inputs**: `@Action INT` (1 = GET, 2 = SUBMIT, 3 = UPDATE_STATUS), `@UUID VARCHAR(36)`, `@ApplicationId VARCHAR(50)`, `@PanNumber VARCHAR(20)`, `@IdentityTypeId INT`, `@IdentityProofNumber VARCHAR(50)`, `@IdentityProofFrontPath NVARCHAR(MAX)`, `@IdentityProofBackPath NVARCHAR(MAX)`, `@PanCardPath NVARCHAR(MAX)`, `@KYCStatusId INT`, `@RejectionReasonId INT`
