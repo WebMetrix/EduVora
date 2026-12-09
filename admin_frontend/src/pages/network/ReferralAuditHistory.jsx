@@ -387,9 +387,9 @@ export default function ReferralAuditHistory() {
         onSubmit={handleApply}
         className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 p-3.5 sm:p-4 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.08)] hover:border-indigo-300 transition-all duration-300"
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 2xl:flex 2xl:items-end gap-3 items-end">
           {/* Date Range */}
-          <div className="lg:col-span-3">
+          <div className="sm:col-span-2 lg:col-span-4 2xl:w-[225px] 2xl:shrink-0">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1">
               Date Range
             </label>
@@ -404,7 +404,7 @@ export default function ReferralAuditHistory() {
           </div>
 
           {/* Event Type */}
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-4 2xl:w-[175px] 2xl:shrink-0">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1">
               Event Type
             </label>
@@ -431,7 +431,7 @@ export default function ReferralAuditHistory() {
           </div>
 
           {/* Source */}
-          <div className="lg:col-span-1.5 sm:col-span-1 lg:col-span-1">
+          <div className="lg:col-span-4 2xl:w-[135px] 2xl:shrink-0">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1">
               Source
             </label>
@@ -450,7 +450,7 @@ export default function ReferralAuditHistory() {
           </div>
 
           {/* Member User ID */}
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-4 2xl:flex-1 2xl:min-w-[165px]">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1">
               Member User ID
             </label>
@@ -469,7 +469,7 @@ export default function ReferralAuditHistory() {
           </div>
 
           {/* Sponsor User ID */}
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-4 2xl:flex-1 2xl:min-w-[165px]">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1">
               Sponsor User ID
             </label>
@@ -488,17 +488,17 @@ export default function ReferralAuditHistory() {
           </div>
 
           {/* Apply & Reset */}
-          <div className="sm:col-span-2 lg:col-span-2 flex items-center gap-2">
+          <div className="sm:col-span-2 lg:col-span-4 2xl:w-[175px] 2xl:shrink-0 flex items-center gap-2">
             <button
               type="submit"
-              className="flex-1 h-11 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white text-[12.5px] font-bold shadow-sm shadow-indigo-600/20 hover:shadow-md hover:shadow-indigo-600/30 transition-all cursor-pointer"
+              className="flex-1 min-w-0 h-11 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white text-[12.5px] font-bold shadow-sm shadow-indigo-600/20 hover:shadow-md hover:shadow-indigo-600/30 transition-all cursor-pointer"
             >
               Apply
             </button>
             <button
               type="button"
               onClick={handleReset}
-              className="flex-1 h-11 px-4 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 hover:border-indigo-300 hover:text-indigo-600 active:scale-98 text-slate-700 text-[12.5px] font-bold shadow-2xs transition-all cursor-pointer"
+              className="flex-1 min-w-0 h-11 px-3 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 hover:border-indigo-300 hover:text-indigo-600 active:scale-98 text-slate-700 text-[12.5px] font-bold shadow-2xs transition-all cursor-pointer"
             >
               Reset
             </button>

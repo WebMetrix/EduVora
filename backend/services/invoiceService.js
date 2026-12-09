@@ -119,6 +119,74 @@ export async function generateNextInvoiceNumber() {
     return `${prefix}0001`;
 }
 
+// Shared INR currency formatter and plain-text package description builder
+const formatInr = (val) =>
+    new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        minimumFractionDigits: 2,
+    }).format(Number(val || 0));
+
+const formatDisplayDate = (d) => {
+    let dateObj = null;
+    if (d instanceof Date && !isNaN(d.getTime())) {
+        dateObj = d;
+    } else if (typeof d === 'string' || typeof d === 'number') {
+        const parsed = new Date(d);
+        if (!isNaN(parsed.getTime())) {
+            dateObj = parsed;
+        } else {
+            const m = String(d).match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+            if (m) {
+                dateObj = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+            }
+        }
+    }
+    if (!dateObj || isNaN(dateObj.getTime())) {
+        dateObj = new Date();
+    }
+    return dateObj.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+    });
+};
+
+const resolvePackageText = (packageName = '') => {
+    const pkgName = String(packageName || '').toLowerCase();
+    const packageDesc = 'Digital Learning & Affiliate Membership Package';
+    let packageDetailsText = 'Lifetime Access to Courses, Modules & Community';
+
+    if (pkgName.includes('bronze')) {
+        packageDetailsText = 'Basic Courses • Study Materials • Lifetime Access';
+    } else if (pkgName.includes('silver')) {
+        packageDetailsText = 'Intermediate Courses • Study Materials • Member Support • Lifetime Access';
+    } else if (pkgName.includes('gold')) {
+        packageDetailsText = 'Advanced Courses • Priority Member Support • Lifetime Access';
+    }
+    return { packageDesc, packageDetailsText };
+};
+
+const buildCompanyInfo = () => ({
+    name: process.env.COMPANY_NAME,
+    legalName: process.env.COMPANY_LEGAL_NAME,
+    logoUrl: getLogoDataUri(),
+    tagline: process.env.COMPANY_TAGLINE,
+    addressLine1: process.env.COMPANY_ADDRESS_1,
+    addressLine2: process.env.COMPANY_ADDRESS_2,
+    city: process.env.COMPANY_CITY,
+    state: process.env.COMPANY_STATE,
+    postalCode: process.env.COMPANY_POSTAL_CODE,
+    country: process.env.COMPANY_COUNTRY,
+    phone: process.env.COMPANY_PHONE,
+    email: process.env.SUPPORT_EMAIL,
+    website: process.env.WEBSITE_URL,
+    taxNumber: process.env.COMPANY_GSTIN,
+    pan: process.env.COMPANY_PAN,
+    registrationNumber: process.env.COMPANY_CIN,
+    primaryColor: process.env.COMPANY_PRIMARY_COLOR || '#1769E0',
+});
+
 /**
  * Renders the EJS invoice template into HTML string
  */
@@ -146,9 +214,9 @@ export async function renderInvoiceHtml(data) {
 }
 
 /**
- * Generates an A4 PDF from rendered HTML using Puppeteer
+ * Generates an A4 PDF from rendered HTML using Puppeteer (writes to outputPath when provided, else returns Buffer)
  */
-export async function generateInvoicePdf(html, outputPath) {
+async function renderPdfFromHtml(html, outputPath = null) {
     const executablePath = getBrowserExecutablePath();
     const launchOptions = {
         headless: 'new',
@@ -161,9 +229,8 @@ export async function generateInvoicePdf(html, outputPath) {
     const browser = await puppeteer.launch(launchOptions);
     try {
         const page = await browser.newPage();
-        await page.setContent(html, { waitUntil: 'networkidle0' });
-        await page.pdf({
-            path: outputPath,
+        await page.setContent(html, { waitUntil: 'domcontentloaded' });
+        const pdfOptions = {
             format: 'A4',
             printBackground: true,
             margin: {
@@ -172,11 +239,118 @@ export async function generateInvoicePdf(html, outputPath) {
                 bottom: '0',
                 left: '0'
             }
-        });
-        logger.info(`Invoice PDF generated successfully at: ${outputPath}`);
+        };
+        if (outputPath) {
+            pdfOptions.path = outputPath;
+        }
+        const pdfBytes = await page.pdf(pdfOptions);
+        if (outputPath) {
+            logger.info(`Invoice PDF generated successfully at: ${outputPath}`);
+        }
+        return Buffer.from(pdfBytes);
     } finally {
         await browser.close();
     }
+}
+
+export async function generateInvoicePdf(html, outputPath) {
+    await renderPdfFromHtml(html, outputPath);
+}
+
+/**
+ * Generates an in-memory PDF Buffer directly from a database payment + invoice record (used when UNC share is unreachable)
+ */
+export async function renderInvoicePdfBufferFromRecord(raw) {
+    const totalAmount = Number(raw.InvoiceTotalAmount ?? raw.PaymentAmount ?? 0);
+    const gstAmount =
+        raw.InvoiceGSTAmount !== undefined && raw.InvoiceGSTAmount !== null
+            ? Number(raw.InvoiceGSTAmount)
+            : raw.GSTAmount !== undefined && raw.GSTAmount !== null
+            ? Number(raw.GSTAmount)
+            : Number((totalAmount - totalAmount / 1.18).toFixed(2));
+    const subTotal =
+        raw.InvoiceSubTotal !== undefined && raw.InvoiceSubTotal !== null
+            ? Number(raw.InvoiceSubTotal)
+            : Number((totalAmount - gstAmount).toFixed(2));
+
+    const invoiceDateStr = formatDisplayDate(raw.InvoiceDate || raw.PaymentDate);
+    const paymentDateStr = formatDisplayDate(raw.PaymentDate || raw.InvoiceDate);
+    const { packageDesc, packageDetailsText } = resolvePackageText(raw.PackageName);
+
+    let gatewayTxnId = raw.TransactionId;
+    if (gatewayTxnId && /^PAY-\d+$/i.test(String(gatewayTxnId).trim())) {
+        gatewayTxnId = null;
+    }
+    if (!gatewayTxnId && raw.GatewayResponse) {
+        try {
+            const parsed = typeof raw.GatewayResponse === 'string' ? JSON.parse(raw.GatewayResponse) : raw.GatewayResponse;
+            gatewayTxnId = parsed?.data?.payment?.cf_payment_id || parsed?.data?.payment_gateway_details?.gateway_payment_id || null;
+        } catch {
+            // ignore malformed JSON
+        }
+    }
+
+    const invoiceData = {
+        company: buildCompanyInfo(),
+        invoice: {
+            title: 'TAX INVOICE',
+            invoiceNumber: raw.InvoiceNumber || `INV-${raw.OrderNumber || raw.OrderId}`,
+            orderNumber: raw.OrderNumber || `ORD-${raw.OrderId}`,
+            invoiceDate: invoiceDateStr,
+            dueDate: null,
+        },
+        customer: {
+            name: raw.BillingName || raw.FullName || 'Valued Member',
+            email: raw.EmailAddress || '',
+            phone: raw.MobileNumber || '',
+            address: raw.BillingAddress || null,
+            city: raw.BillingAddress ? null : raw.City || null,
+            state: raw.BillingAddress ? null : raw.State || null,
+            postalCode: null,
+            country: raw.Country || 'India',
+            taxNumber: null,
+        },
+        items: [
+            {
+                name: raw.PackageName || 'Course Package',
+                description: packageDesc,
+                details: packageDetailsText,
+                imageUrl: null,
+                quantity: 1,
+                unitPriceFormatted: formatInr(subTotal),
+                taxFormatted: formatInr(gstAmount),
+                amountFormatted: formatInr(totalAmount),
+            },
+        ],
+        totals: {
+            subtotalFormatted: formatInr(subTotal),
+            discount: 0,
+            discountFormatted: '₹0.00',
+            tax: gstAmount,
+            taxLabel: 'GST (18%)',
+            taxFormatted: formatInr(gstAmount),
+            totalFormatted: formatInr(totalAmount),
+        },
+        payment: {
+            paymentDate: paymentDateStr,
+            method: raw.NormalizedMethod || 'Online Payment',
+            transactionId: gatewayTxnId || raw.OrderNumber || 'TXN',
+            status: raw.DisplayStatus === 'Refunded' ? 'Refunded' : 'Success',
+        },
+        termsAndConditions:
+            'This invoice confirms full payment for the digital products and memberships listed above. Digital products and packages are granted lifetime access subject to the standard terms of service.',
+        footer: {
+            message: process.env.INVOICE_FOOTER_MESSAGE || 'Thank you for choosing EduVora!',
+            email: process.env.SUPPORT_EMAIL,
+            phone: process.env.COMPANY_PHONE,
+            website: process.env.WEBSITE_URL,
+            termsUrl: process.env.TERMS_URL,
+            privacyUrl: process.env.PRIVACY_URL,
+        },
+    };
+
+    const renderedHtml = await renderInvoiceHtml(invoiceData);
+    return renderPdfFromHtml(renderedHtml);
 }
 
 /**

@@ -487,9 +487,9 @@ export default function CommissionVerificationSection({ onToast }) {
       </form>
 
       {/* Row 3: Commission Verification Table Card */}
-      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.08)] hover:border-indigo-300 transition-all duration-300">
+      <div className="relative rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.08)] hover:border-indigo-300 transition-all duration-300">
         {/* Card Header + Action Buttons */}
-        <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-indigo-100/60 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="relative z-20 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-indigo-100/60 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
               <ShieldCheck className="w-4 h-4 stroke-[2.2]" />

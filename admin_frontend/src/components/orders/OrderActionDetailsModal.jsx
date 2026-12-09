@@ -1,50 +1,24 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   X, Eye, ShoppingCart, Calendar, User, Mail, Phone, MapPin,
   Layers, BookOpen, Headphones, ExternalLink, CreditCard, Smartphone,
-  Landmark, FileText, Download, ShoppingBag, GitCommitHorizontal, Check
+  Landmark, FileText, Download, ShoppingBag, GitCommitHorizontal, Check, RefreshCw, Clock, Wallet
 } from 'lucide-react';
 
-const PACKAGE_META = {
-  'Elite Package': {
-    subtitle: 'Access to all premium eBooks and audio books',
-    ebooks: '12 eBooks (PDF / ePub)',
-    audio: '12 Audio Books (MP3)',
-    badgeBg: 'bg-rose-50 text-rose-600 border-rose-200/80',
-  },
-  'Pro Package': {
-    subtitle: 'Comprehensive courses, eBooks & mentorship resources',
-    ebooks: '8 eBooks (PDF / ePub)',
-    audio: '8 Audio Books (MP3)',
-    badgeBg: 'bg-amber-50 text-amber-600 border-amber-200/80',
-  },
-  'Growth Package': {
-    subtitle: 'Essential skill-building bundle for growing learners',
-    ebooks: '5 eBooks (PDF / ePub)',
-    audio: '5 Audio Books (MP3)',
-    badgeBg: 'bg-sky-50 text-sky-600 border-sky-200/80',
-  },
-  'Starter Package': {
-    subtitle: 'Foundation courses and starter digital study kit',
-    ebooks: '3 eBooks (PDF / ePub)',
-    audio: '2 Audio Books (MP3)',
-    badgeBg: 'bg-indigo-50 text-indigo-600 border-indigo-200/80',
-  },
-};
+const PACKAGE_VISUALS = [
+  { match: 'diamond', badgeBg: 'bg-rose-50 text-rose-600 border-rose-200/80' },
+  { match: 'gold', badgeBg: 'bg-amber-50 text-amber-600 border-amber-200/80' },
+  { match: 'silver', badgeBg: 'bg-sky-50 text-sky-600 border-sky-200/80' },
+  { match: 'bronze', badgeBg: 'bg-indigo-50 text-indigo-600 border-indigo-200/80' },
+];
 
 const ORDER_STATUS_STYLES = {
   Completed: { pill: 'bg-emerald-50 text-emerald-700 border-emerald-200/70', dot: 'bg-emerald-500' },
   Pending: { pill: 'bg-amber-50 text-amber-700 border-amber-200/70', dot: 'bg-amber-500' },
   Failed: { pill: 'bg-rose-50 text-rose-700 border-rose-200/70', dot: 'bg-rose-500' },
   Refunded: { pill: 'bg-sky-50 text-sky-700 border-sky-200/70', dot: 'bg-sky-500' },
-};
-
-const PAYMENT_STATUS_MAP = {
-  Completed: 'Paid',
-  Pending: 'Pending',
-  Failed: 'Failed',
-  Refunded: 'Refunded',
 };
 
 const PAYMENT_STATUS_STYLES = {
@@ -56,11 +30,15 @@ const PAYMENT_STATUS_STYLES = {
 
 export default function OrderActionDetailsModal({
   order,
+  loading = false,
+  resendingInvoice = false,
   isOpen,
   onClose,
   onViewInvoice,
-  onActionToast,
+  onResendInvoice,
 }) {
+  const navigate = useNavigate();
+
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') onClose();
@@ -79,25 +57,40 @@ export default function OrderActionDetailsModal({
 
   if (!isOpen || !order || typeof document === 'undefined') return null;
 
-  const pkgMeta = PACKAGE_META[order.package] || PACKAGE_META['Elite Package'];
-  const orderStatusCfg = ORDER_STATUS_STYLES[order.status] || ORDER_STATUS_STYLES.Completed;
-  const paymentStatus = PAYMENT_STATUS_MAP[order.status] || 'Paid';
-  const payStatusCfg = PAYMENT_STATUS_STYLES[paymentStatus] || PAYMENT_STATUS_STYLES.Paid;
+  const pkgLower = String(order.package || '').toLowerCase();
+  const pkgMeta = PACKAGE_VISUALS.find((v) => pkgLower.includes(v.match)) || PACKAGE_VISUALS[3];
+  const orderStatusCfg = ORDER_STATUS_STYLES[order.status] || ORDER_STATUS_STYLES.Pending;
+  const paymentStatus = order.paymentStatus || (order.status === 'Completed' ? 'Paid' : order.status);
+  const payStatusCfg = PAYMENT_STATUS_STYLES[paymentStatus] || PAYMENT_STATUS_STYLES.Pending;
 
   const PaymentIcon =
     order.paymentMethod === 'Net Banking'
       ? Landmark
       : order.paymentMethod === 'UPI'
       ? Smartphone
+      : order.paymentMethod === 'Wallet'
+      ? Wallet
+      : order.paymentMethod === 'Not Selected'
+      ? Clock
       : CreditCard;
 
-  const paymentGateway = order.gateway || 'Razorpay';
-  const dob = order.dob || '15 Nov 1998';
-  const location = order.location || 'Mumbai, Maharashtra, India';
+  const paymentGateway = order.gateway || 'Cashfree';
+  const dob = order.dob || '-';
+  const location = order.location || '-';
   const amountFormatted = `₹${order.amount}`;
+  const packagePriceNumeric = Number(order.packagePriceNumeric ?? order.amountNumeric ?? 0);
+  const discountNumeric = Number(order.discountNumeric || 0);
+  const gstNumeric = Number(order.gstAmountNumeric || 0);
+  const subTotalNumeric = Number(
+    order.subTotalNumeric ?? Math.max(0, Number(order.amountNumeric || 0) - gstNumeric)
+  );
+  const hasInvoice = Boolean(order.hasInvoice && order.invoiceNo);
 
   const getTimelineSteps = () => {
-    const dt = order.orderDate || '28 Oct 2026, 09:54 AM';
+    const dt = order.orderDate || '-';
+    const payDt = order.paymentDate || dt;
+    const invDt = order.invoiceDate || payDt;
+
     if (order.status === 'Pending') {
       return [
         { label: 'Order Placed', time: dt, state: 'done' },
@@ -110,8 +103,8 @@ export default function OrderActionDetailsModal({
     if (order.status === 'Failed') {
       return [
         { label: 'Order Placed', time: dt, state: 'done' },
-        { label: 'Payment Failed', time: dt, state: 'failed' },
-        { label: 'Order Cancelled', time: 'Auto-closed', state: 'idle' },
+        { label: 'Payment Failed', time: payDt, state: 'failed' },
+        { label: 'Order Closed', time: 'Failed', state: 'idle' },
         { label: 'Invoice Skipped', time: '-', state: 'idle' },
         { label: 'Content Locked', time: '-', state: 'idle' },
       ];
@@ -119,18 +112,26 @@ export default function OrderActionDetailsModal({
     if (order.status === 'Refunded') {
       return [
         { label: 'Order Placed', time: dt, state: 'done' },
-        { label: 'Payment Verified', time: dt, state: 'done' },
-        { label: 'Order Confirmed', time: dt, state: 'done' },
-        { label: 'Credit Note Issued', time: dt, state: 'done' },
-        { label: 'Refund Processed', time: dt, state: 'done' },
+        { label: 'Payment Verified', time: payDt, state: 'done' },
+        { label: 'Order Confirmed', time: payDt, state: 'done' },
+        { label: hasInvoice ? 'Credit Note / Invoice' : 'Refund Approved', time: invDt, state: 'done' },
+        { label: 'Refund Processed', time: order.trailDate || payDt, state: 'done' },
       ];
     }
     return [
       { label: 'Order Placed', time: dt, state: 'done' },
-      { label: 'Payment Verified', time: dt, state: 'done' },
-      { label: 'Order Confirmed', time: dt, state: 'done' },
-      { label: 'Invoice Generated', time: dt, state: 'done' },
-      { label: 'Content Activated', time: dt, state: 'done' },
+      { label: 'Payment Verified', time: payDt, state: 'done' },
+      { label: 'Order Confirmed', time: payDt, state: 'done' },
+      {
+        label: hasInvoice ? 'Invoice Generated' : 'Invoice Pending',
+        time: hasInvoice ? invDt : 'Not generated',
+        state: hasInvoice ? 'done' : 'pending',
+      },
+      {
+        label: order.hasActivePackageAccess ? 'Content Activated' : 'Package Mapped',
+        time: payDt,
+        state: 'done',
+      },
     ];
   };
 
@@ -140,7 +141,6 @@ export default function OrderActionDetailsModal({
     <div className="fixed inset-0 z-[10000] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity">
       <div className="fixed inset-0" onClick={onClose} />
 
-      {/* Compact Modal Card matching other detail popups + mobile bottom sheet */}
       <div className="w-full h-[92vh] sm:h-[86vh] sm:max-h-[86vh] sm:max-w-[860px] lg:max-w-[920px] bg-white rounded-t-3xl sm:rounded-[22px] flex flex-col shadow-2xl relative mt-auto sm:mt-0 overflow-hidden modal-slide-up sm:modal-fade-in z-10 border border-slate-200/90">
         {/* Mobile Drag Handle */}
         <div
@@ -161,7 +161,9 @@ export default function OrderActionDetailsModal({
                 Order Details
               </h2>
               <p className="text-[10.5px] sm:text-[11px] text-slate-500 font-medium truncate">
-                Complete information of the selected order including user, package, payment and invoice.
+                {loading
+                  ? 'Loading latest database details...'
+                  : 'Complete information of the selected order including user, package, payment and invoice.'}
               </p>
             </div>
           </div>
@@ -180,20 +182,21 @@ export default function OrderActionDetailsModal({
           {/* Top Overview Strip */}
           <div className="relative overflow-hidden rounded-2xl bg-linear-to-br from-white/95 to-indigo-50/35 border border-slate-200/80 p-3 sm:p-3.5 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_25px_rgb(99,102,241,0.10)] hover:border-indigo-200 transition-all duration-300 group">
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 items-center">
-              {/* Order ID */}
               <div className="col-span-2 sm:col-span-1 flex items-center gap-2.5 bg-indigo-50/60 border border-indigo-100 rounded-xl px-2.5 py-2">
                 <div className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
                   <ShoppingCart className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
                   <span className="block text-[10px] font-semibold text-slate-500">Order ID</span>
-                  <span className="block text-[11.5px] font-black text-indigo-700 truncate">
+                  <span
+                    className="block text-[11.5px] font-black text-indigo-700 truncate"
+                    title={order.orderId}
+                  >
                     {order.orderId}
                   </span>
                 </div>
               </div>
 
-              {/* Order Date */}
               <div className="lg:border-l lg:border-slate-100 lg:pl-3">
                 <span className="block text-[10px] font-semibold text-slate-400">Order Date</span>
                 <div className="flex items-center gap-1.5 mt-0.5">
@@ -202,7 +205,6 @@ export default function OrderActionDetailsModal({
                 </div>
               </div>
 
-              {/* Order Status */}
               <div className="lg:border-l lg:border-slate-100 lg:pl-3">
                 <span className="block text-[10px] font-semibold text-slate-400 mb-1">Order Status</span>
                 <span
@@ -213,7 +215,6 @@ export default function OrderActionDetailsModal({
                 </span>
               </div>
 
-              {/* Payment Status */}
               <div className="lg:border-l lg:border-slate-100 lg:pl-3">
                 <span className="block text-[10px] font-semibold text-slate-400 mb-1">Payment Status</span>
                 <span
@@ -224,7 +225,6 @@ export default function OrderActionDetailsModal({
                 </span>
               </div>
 
-              {/* Payment Method */}
               <div className="lg:border-l lg:border-slate-100 lg:pl-3">
                 <span className="block text-[10px] font-semibold text-slate-400 mb-1">Payment Method</span>
                 <div className="inline-flex items-center gap-1.5">
@@ -251,6 +251,12 @@ export default function OrderActionDetailsModal({
                   <img
                     src={order.avatar}
                     alt={order.name}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                        order.name || 'User'
+                      )}&background=eef2ff&color=4f46e5`;
+                    }}
                     className="w-10 h-10 rounded-full object-cover border border-indigo-100 shrink-0 shadow-2xs"
                   />
                   <div className="min-w-0">
@@ -301,8 +307,8 @@ export default function OrderActionDetailsModal({
                       <p className="text-[13px] font-black text-slate-900 leading-tight">
                         {order.package}
                       </p>
-                      <p className="text-[10.5px] text-slate-500 font-medium leading-snug mt-0.5">
-                        {pkgMeta.subtitle}
+                      <p className="text-[10.5px] text-slate-500 font-medium leading-snug mt-0.5 line-clamp-2">
+                        {order.packageDescription || 'Digital Learning Membership Package'}
                       </p>
                     </div>
                   </div>
@@ -314,21 +320,24 @@ export default function OrderActionDetailsModal({
                 <div className="rounded-xl bg-slate-50/80 border border-slate-100 p-2.5 space-y-2">
                   <span className="block text-[11px] font-bold text-indigo-700">Package Includes</span>
                   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-                    <div className="space-y-1.5 text-[11px] font-semibold text-slate-700">
+                    <div className="space-y-1 text-[11px] font-semibold text-slate-700">
                       <div className="flex items-center gap-1.5">
                         <BookOpen className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                        <span>{pkgMeta.ebooks}</span>
+                        <span>
+                          {order.totalCourses ?? 0} Courses • {order.totalEBooks ?? 0} eBooks
+                        </span>
                       </div>
                       <div className="flex items-center gap-1.5">
                         <Headphones className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                        <span>{pkgMeta.audio}</span>
+                        <span>{order.totalAudio ?? 0} Audio Lessons</span>
                       </div>
                     </div>
                     <button
                       type="button"
-                      onClick={() =>
-                        onActionToast?.('info', `Opening ${order.package} curriculum overview...`)
-                      }
+                      onClick={() => {
+                        onClose();
+                        navigate('/packages');
+                      }}
                       className="inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded-lg border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-700 text-[10.5px] font-bold transition-colors cursor-pointer shrink-0"
                     >
                       <ExternalLink className="w-3 h-3" />
@@ -350,7 +359,9 @@ export default function OrderActionDetailsModal({
                 <div className="space-y-2 text-[11.5px]">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500 font-medium">Transaction ID</span>
-                    <span className="font-bold text-slate-800 text-right truncate">{order.txnId}</span>
+                    <span className="font-bold text-slate-800 text-right truncate max-w-[140px]">
+                      {order.txnId || <span className="italic text-slate-400 font-semibold">null</span>}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500 font-medium">Payment Gateway</span>
@@ -358,7 +369,9 @@ export default function OrderActionDetailsModal({
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500 font-medium">Payment Date</span>
-                    <span className="font-bold text-slate-800 text-right">{order.orderDate}</span>
+                    <span className="font-bold text-slate-800 text-right">
+                      {order.paymentDate || order.orderDate}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500 font-medium">Amount</span>
@@ -391,15 +404,19 @@ export default function OrderActionDetailsModal({
                 <div className="space-y-2 text-[11.5px] flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500 font-medium">Invoice No.</span>
-                    <span className="font-bold text-slate-900">{order.invoiceNo}</span>
+                    <span className="font-bold text-slate-900">
+                      {hasInvoice ? order.invoiceNo : 'Not Generated'}
+                    </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500 font-medium">Invoice Date</span>
-                    <span className="font-semibold text-slate-700">{order.orderDate}</span>
+                    <span className="font-semibold text-slate-700">{order.invoiceDate || '-'}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500 font-medium">Invoice Amount</span>
-                    <span className="font-black text-slate-900">{amountFormatted}</span>
+                    <span className="font-black text-slate-900">
+                      {hasInvoice ? amountFormatted : '-'}
+                    </span>
                   </div>
                 </div>
 
@@ -410,17 +427,20 @@ export default function OrderActionDetailsModal({
                     className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-700 text-[11.5px] font-bold shadow-2xs transition-colors cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>Download Invoice</span>
+                    <span>{hasInvoice ? 'View / Download Invoice' : 'Invoice Details'}</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() =>
-                      onActionToast?.('success', `Invoice ${order.invoiceNo} resent to ${order.email}`)
-                    }
-                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-700 text-[11.5px] font-bold shadow-2xs transition-colors cursor-pointer"
+                    disabled={!hasInvoice || resendingInvoice}
+                    onClick={() => onResendInvoice?.(order)}
+                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-indigo-200 bg-white hover:bg-indigo-50 disabled:opacity-45 disabled:cursor-not-allowed text-indigo-700 text-[11.5px] font-bold shadow-2xs transition-colors cursor-pointer"
                   >
-                    <Mail className="w-3.5 h-3.5" />
-                    <span>Resend Invoice</span>
+                    {resendingInvoice ? (
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Mail className="w-3.5 h-3.5" />
+                    )}
+                    <span>{resendingInvoice ? 'Sending...' : 'Resend Invoice'}</span>
                   </button>
                 </div>
               </div>
@@ -436,18 +456,30 @@ export default function OrderActionDetailsModal({
               <div className="space-y-1.5 text-[11.5px]">
                 <div className="flex items-center justify-between">
                   <span className="text-slate-500 font-medium">Package Price</span>
-                  <span className="font-bold text-slate-800">{amountFormatted}</span>
+                  <span className="font-bold text-slate-800">
+                    ₹{packagePriceNumeric.toLocaleString('en-IN')}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-slate-500 font-medium">Discount</span>
-                  <span className="font-bold text-slate-800">- ₹0</span>
+                  <span className="font-bold text-slate-800">
+                    - ₹{discountNumeric.toLocaleString('en-IN')}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500 font-medium">SubTotal (Excl. GST)</span>
+                  <span className="font-bold text-slate-800">
+                    ₹{subTotalNumeric.toLocaleString('en-IN')}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-slate-500 font-medium">Taxes (GST 18%)</span>
-                  <span className="font-bold text-slate-800">₹0</span>
+                  <span className="font-bold text-slate-800">
+                    ₹{gstNumeric.toLocaleString('en-IN')}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between rounded-xl bg-indigo-50/70 border border-indigo-100 px-3 py-2 mt-1.5">
-                  <span className="text-[12.5px] font-black text-indigo-700">Total Paid</span>
+                  <span className="text-[12.5px] font-black text-indigo-700">Total Amount</span>
                   <span className="text-[14px] font-black text-indigo-700">{amountFormatted}</span>
                 </div>
               </div>
@@ -464,8 +496,7 @@ export default function OrderActionDetailsModal({
             {/* Desktop Horizontal Timeline */}
             <div className="hidden md:block pt-1">
               <div className="relative grid grid-cols-5 gap-2">
-                {/* Connecting horizontal line behind circles */}
-                <div className="absolute top-3 left-[10%] right-[10%] h-0.5 bg-emerald-500/80" />
+                <div className="absolute top-3 left-[10%] right-[10%] h-0.5 bg-slate-200" />
 
                 {timelineSteps.map((step, i) => {
                   const circleCls =
@@ -497,7 +528,7 @@ export default function OrderActionDetailsModal({
 
             {/* Mobile Vertical Timeline */}
             <div className="md:hidden relative pl-5 space-y-3">
-              <div className="absolute left-[7px] top-2 bottom-2 w-0.5 bg-emerald-200" />
+              <div className="absolute left-[7px] top-2 bottom-2 w-0.5 bg-slate-200" />
               {timelineSteps.map((step, i) => {
                 const dotCls =
                   step.state === 'done'
@@ -518,6 +549,26 @@ export default function OrderActionDetailsModal({
                 );
               })}
             </div>
+
+            {/* Audit Trail History Logs (from Tb_OrderStatusTrail when available) */}
+            {Array.isArray(order.trail) && order.trail.length > 0 && (
+              <div className="mt-4 pt-3 border-t border-slate-100 space-y-1.5">
+                <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                  Admin Status &amp; Audit Logs
+                </p>
+                {order.trail.map((item) => (
+                  <div
+                    key={item.trailId}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[11px] bg-slate-50/80 border border-slate-100 rounded-lg px-2.5 py-1.5"
+                  >
+                    <span className="font-semibold text-slate-700">{item.comments || 'Status updated'}</span>
+                    <span className="text-[10px] text-slate-400 shrink-0">
+                      {item.changedBy} • {item.modifiedDate}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 

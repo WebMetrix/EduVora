@@ -172,7 +172,7 @@ export default function TransactionManagementSection({
       headers.join(','),
       ...list.map((r) =>
         [
-          `"${r.txnId}"`,
+          `"${r.txnId ?? 'null'}"`,
           `"${r.orderId}"`,
           `"${r.userId}"`,
           `"${r.name}"`,
@@ -504,7 +504,7 @@ export default function TransactionManagementSection({
         <div className="absolute top-0 right-0 w-72 h-72 bg-indigo-400/8 rounded-full blur-[80px] -translate-y-1/2 translate-x-1/3 pointer-events-none group-hover:scale-125 transition-transform duration-700" />
 
         {/* Header */}
-        <div className="relative z-10 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="relative z-20 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 flex-wrap">
             <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0 shadow-2xs">
               <ArrowLeftRight className="w-4 h-4 stroke-[2.2]" />
@@ -613,7 +613,7 @@ export default function TransactionManagementSection({
                           checked={isSelected}
                           onChange={() => handleToggleRow(row.paymentId)}
                           className="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-indigo-600"
-                          aria-label={`Select transaction ${row.txnId}`}
+                          aria-label={`Select transaction ${row.txnId || row.orderId}`}
                         />
                       </td>
 
@@ -623,7 +623,7 @@ export default function TransactionManagementSection({
                           onClick={() => onSelectTransaction?.(row)}
                           className="font-bold text-indigo-600 hover:text-indigo-800 underline underline-offset-2 decoration-indigo-300 hover:decoration-indigo-600 transition-colors cursor-pointer text-left"
                         >
-                          {row.txnId}
+                          {row.txnId || <span className="italic text-slate-400 font-semibold">null</span>}
                         </button>
                       </td>
 
@@ -740,7 +740,7 @@ export default function TransactionManagementSection({
                           onClick={() => onSelectTransaction?.(row)}
                           className="text-[12px] font-extrabold text-indigo-600 underline underline-offset-2 text-left truncate block"
                         >
-                          {row.txnId}
+                          {row.txnId || <span className="italic text-slate-400 font-semibold">null</span>}
                         </button>
                         <span className="text-[10.5px] font-semibold text-slate-400">
                           {row.orderId}

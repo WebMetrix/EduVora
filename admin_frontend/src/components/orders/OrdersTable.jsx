@@ -1,35 +1,25 @@
 import React from 'react';
 import {
-  ShoppingCart, Download, Layers, ChevronDown, Eye, FileText,
-  Crown, Diamond, Star, Sparkles, CreditCard, Landmark, Smartphone,
+  ShoppingCart, Download, Layers, Eye, FileText,
+  Crown, Diamond, Star, Sparkles, CreditCard, Landmark, Smartphone, Wallet, Clock,
   ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight
 } from 'lucide-react';
 import CustomSelect from '../common/CustomSelect';
 
-const PACKAGE_STYLES = {
-  'Elite Package': {
-    icon: Crown,
-    bg: 'bg-rose-50 text-rose-600 border-rose-200/80',
-  },
-  'Pro Package': {
-    icon: Diamond,
-    bg: 'bg-amber-50 text-amber-600 border-amber-200/80',
-  },
-  'Growth Package': {
-    icon: Star,
-    bg: 'bg-sky-50 text-sky-600 border-sky-200/80',
-  },
-  'Starter Package': {
-    icon: Sparkles,
-    bg: 'bg-indigo-50 text-indigo-600 border-indigo-200/80',
-  },
-};
+const PACKAGE_VISUALS = [
+  { match: 'diamond', icon: Crown, bg: 'bg-rose-50 text-rose-600 border-rose-200/80' },
+  { match: 'gold', icon: Diamond, bg: 'bg-amber-50 text-amber-600 border-amber-200/80' },
+  { match: 'silver', icon: Star, bg: 'bg-sky-50 text-sky-600 border-sky-200/80' },
+  { match: 'bronze', icon: Sparkles, bg: 'bg-indigo-50 text-indigo-600 border-indigo-200/80' },
+];
 
 const PAYMENT_STYLES = {
   UPI: { icon: Smartphone, color: 'text-emerald-600 bg-emerald-50 border-emerald-200/70' },
   'Credit Card': { icon: CreditCard, color: 'text-indigo-600 bg-indigo-50 border-indigo-200/70' },
-  'Net Banking': { icon: Landmark, color: 'text-violet-600 bg-violet-50 border-violet-200/70' },
   'Debit Card': { icon: CreditCard, color: 'text-sky-600 bg-sky-50 border-sky-200/70' },
+  'Net Banking': { icon: Landmark, color: 'text-violet-600 bg-violet-50 border-violet-200/70' },
+  Wallet: { icon: Wallet, color: 'text-purple-600 bg-purple-50 border-purple-200/70' },
+  'Not Selected': { icon: Clock, color: 'text-slate-500 bg-slate-50 border-slate-200/80' },
 };
 
 const STATUS_BADGES = {
@@ -51,11 +41,25 @@ const STATUS_BADGES = {
   },
 };
 
+const getVisiblePages = (currentPage, totalPages) => {
+  if (totalPages <= 5) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1);
+  }
+  const pages = [1];
+  const start = Math.max(2, currentPage - 1);
+  const end = Math.min(totalPages - 1, currentPage + 1);
+  if (start > 2) pages.push('...');
+  for (let p = start; p <= end; p += 1) pages.push(p);
+  if (end < totalPages - 1) pages.push('...');
+  pages.push(totalPages);
+  return pages;
+};
+
 export default function OrdersTable({
   sectionTitle = 'Orders',
-  totalLabelCount = '2,846',
-  rows = [],
   totalFilteredCount = 0,
+  rows = [],
+  loading = false,
   selectedIds = [],
   onToggleSelect,
   onToggleSelectAll,
@@ -71,10 +75,11 @@ export default function OrdersTable({
 }) {
   const totalPages = Math.max(1, Math.ceil(totalFilteredCount / pageSize));
   const allCurrentSelected =
-    rows.length > 0 && rows.every((r) => selectedIds.includes(r.orderId));
+    rows.length > 0 && rows.every((r) => selectedIds.includes(r.numericOrderId ?? r.id));
 
-  const renderPackageBadge = (pkg) => {
-    const cfg = PACKAGE_STYLES[pkg] || PACKAGE_STYLES['Starter Package'];
+  const renderPackageBadge = (pkg = 'Package') => {
+    const lower = String(pkg).toLowerCase();
+    const cfg = PACKAGE_VISUALS.find((v) => lower.includes(v.match)) || PACKAGE_VISUALS[3];
     const PkgIcon = cfg.icon;
     return (
       <div className="flex items-center gap-1.5 min-w-0">
@@ -83,13 +88,13 @@ export default function OrdersTable({
         >
           <PkgIcon className="w-3.5 h-3.5" />
         </span>
-        <span className="font-semibold text-slate-800 leading-tight">{pkg}</span>
+        <span className="font-semibold text-slate-800 leading-tight whitespace-nowrap">{pkg}</span>
       </div>
     );
   };
 
-  const renderPaymentBadge = (method) => {
-    const cfg = PAYMENT_STYLES[method] || PAYMENT_STYLES.UPI;
+  const renderPaymentBadge = (method = 'Not Selected') => {
+    const cfg = PAYMENT_STYLES[method] || PAYMENT_STYLES['Not Selected'];
     const PayIcon = cfg.icon;
     return (
       <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
@@ -103,7 +108,7 @@ export default function OrdersTable({
     );
   };
 
-  const renderStatusBadge = (status) => {
+  const renderStatusBadge = (status = 'Pending') => {
     const cfg = STATUS_BADGES[status] || STATUS_BADGES.Pending;
     return (
       <span
@@ -116,16 +121,17 @@ export default function OrdersTable({
   };
 
   const splitDateTime = (val = '') => {
-    const parts = val.split(',');
+    const parts = String(val || '').split(',');
     if (parts.length >= 2) {
       return { date: `${parts[0].trim()},`, time: parts.slice(1).join(',').trim() };
     }
-    return { date: val, time: '' };
+    return { date: val || '-', time: '' };
   };
 
   const bulkOptions = [
     { label: 'Bulk Actions', value: '' },
     { label: 'Mark Completed', value: 'mark_completed' },
+    { label: 'Mark Failed', value: 'mark_failed' },
     { label: 'Generate Invoices', value: 'generate_invoices' },
     { label: 'Export Selected', value: 'export_selected' },
   ];
@@ -134,10 +140,12 @@ export default function OrdersTable({
     { label: '5', value: '5' },
     { label: '10', value: '10' },
     { label: '25', value: '25' },
+    { label: '50', value: '50' },
   ];
 
   const showingFrom = rows.length === 0 ? 0 : (page - 1) * pageSize + 1;
   const showingTo = (page - 1) * pageSize + rows.length;
+  const visiblePages = getVisiblePages(page, totalPages);
 
   return (
     <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.10)] hover:border-indigo-300 transition-all duration-300 group">
@@ -151,7 +159,7 @@ export default function OrdersTable({
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <h3 className="text-[14.5px] sm:text-[16px] font-black text-slate-900 tracking-tight">
-              {sectionTitle} ({totalLabelCount})
+              {sectionTitle} ({Number(totalFilteredCount || 0).toLocaleString('en-IN')})
             </h3>
             {selectedIds.length > 0 && (
               <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10.5px] font-bold">
@@ -187,9 +195,9 @@ export default function OrdersTable({
         </div>
       </div>
 
-      {/* Desktop Table View (>= md) - compact 2-line cells so no horizontal scroll is needed */}
-      <div className="relative z-10 hidden md:block">
-        <table className="w-full text-left text-[11.5px] xl:text-[12px]">
+      {/* Desktop Table View (>= md) */}
+      <div className="relative z-10 hidden md:block overflow-x-auto custom-scrollbar">
+        <table className="w-full text-left text-[11px] xl:text-[11.5px]">
           <thead>
             <tr className="border-b border-slate-200/70 text-slate-700 font-extrabold bg-slate-50/60">
               <th className="py-3 pl-4 pr-2 w-9 text-center">
@@ -201,24 +209,32 @@ export default function OrdersTable({
                   aria-label="Select all orders on page"
                 />
               </th>
-              <th className="py-3 px-2 font-bold">
+              <th className="py-3 px-2 font-bold whitespace-nowrap">
                 {activeTab === 'invoices' ? 'Invoice / Order ID' : 'Order ID'}
               </th>
-              <th className="py-3 px-2 font-bold">User</th>
-              <th className="py-3 px-2 font-bold">Package</th>
+              <th className="py-3 px-2 font-bold whitespace-nowrap">User</th>
+              <th className="py-3 px-2 font-bold whitespace-nowrap">Package</th>
               <th className="py-3 px-2 font-bold whitespace-nowrap">Amount (₹)</th>
-              <th className="py-3 px-2 font-bold">Payment Method</th>
-              <th className="py-3 px-2 font-bold">Order Date</th>
-              <th className="py-3 px-2 font-bold text-center">Status</th>
-              <th className="py-3 pl-2 pr-4 font-bold text-center">Actions</th>
+              <th className="py-3 px-2 font-bold whitespace-nowrap">Payment Method</th>
+              <th className="py-3 px-2 font-bold whitespace-nowrap">Order Date</th>
+              <th className="py-3 px-2 font-bold text-center whitespace-nowrap">Status</th>
+              <th className="py-3 pl-2 pr-4 font-bold text-center whitespace-nowrap">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-indigo-100/35">
-            {rows.length > 0 ? (
+            {loading ? (
+              <tr>
+                <td colSpan={9} className="py-12 text-center text-slate-400 font-semibold">
+                  Loading orders from database...
+                </td>
+              </tr>
+            ) : rows.length > 0 ? (
               rows.map((row) => {
-                const isSelected = selectedIds.includes(row.orderId);
-                const dt = splitDateTime(row.orderDate);
-                const hasInvoice = row.status === 'Completed' || row.status === 'Refunded';
+                const rowKey = row.numericOrderId ?? row.id;
+                const isSelected = selectedIds.includes(rowKey);
+                const displayDate =
+                  activeTab === 'history' && row.trailDate ? row.trailDate : row.orderDate;
+                const dt = splitDateTime(displayDate);
 
                 return (
                   <tr
@@ -231,7 +247,7 @@ export default function OrdersTable({
                       <input
                         type="checkbox"
                         checked={isSelected}
-                        onChange={() => onToggleSelect(row.orderId)}
+                        onChange={() => onToggleSelect(rowKey)}
                         className="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-indigo-600"
                         aria-label={`Select order ${row.orderId}`}
                       />
@@ -241,13 +257,19 @@ export default function OrdersTable({
                       <button
                         type="button"
                         onClick={() => onViewOrder?.(row)}
-                        className="font-bold text-indigo-600 hover:text-indigo-800 underline underline-offset-2 decoration-indigo-300 hover:decoration-indigo-600 transition-colors cursor-pointer text-left"
+                        className="font-bold text-indigo-600 hover:text-indigo-800 underline underline-offset-2 decoration-indigo-300 hover:decoration-indigo-600 transition-colors cursor-pointer text-left whitespace-nowrap"
                       >
                         {row.orderId}
                       </button>
-                      {activeTab === 'invoices' && (
-                        <span className="block text-[10px] font-semibold text-slate-400 mt-0.5">
+                      {activeTab === 'invoices' && row.invoiceNo && (
+                        <span className="block text-[10px] font-semibold text-slate-400 mt-0.5 whitespace-nowrap">
                           {row.invoiceNo}
+                        </span>
+                      )}
+                      {activeTab !== 'invoices' && (
+                        <span className="block text-[10px] font-medium text-slate-400 mt-0.5 whitespace-nowrap">
+                          Txn:{' '}
+                          {row.txnId || <span className="italic text-slate-400">null</span>}
                         </span>
                       )}
                     </td>
@@ -257,13 +279,19 @@ export default function OrdersTable({
                         <img
                           src={row.avatar}
                           alt={row.name}
+                          onError={(e) => {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                              row.name || 'User'
+                            )}&background=eef2ff&color=4f46e5`;
+                          }}
                           className="w-7 h-7 rounded-full object-cover shrink-0 border border-slate-200/90 shadow-2xs transition-transform duration-300 group-hover/row:scale-110"
                         />
-                        <div className="min-w-0 leading-tight">
+                        <div className="min-w-0 leading-tight max-w-[140px] xl:max-w-[175px]">
                           <span className="block font-bold text-slate-900 group-hover/row:text-indigo-950 truncate">
                             {row.name}
                           </span>
-                          <span className="block text-[10.5px] font-semibold text-slate-400">
+                          <span className="block text-[10px] font-semibold text-slate-400 truncate">
                             {row.userId}
                           </span>
                         </div>
@@ -273,14 +301,16 @@ export default function OrdersTable({
                     <td className="py-3 px-2">{renderPackageBadge(row.package)}</td>
 
                     <td className="py-3 px-2 font-black text-slate-900 whitespace-nowrap tabular-nums">
-                      {row.amount}
+                      ₹{row.amount}
                     </td>
 
                     <td className="py-3 px-2">{renderPaymentBadge(row.paymentMethod)}</td>
 
                     <td className="py-3 px-2 text-slate-600 font-medium leading-tight">
                       <span className="block font-semibold text-slate-700 whitespace-nowrap">{dt.date}</span>
-                      <span className="block text-[10.5px] text-slate-400 whitespace-nowrap">{dt.time}</span>
+                      {dt.time && (
+                        <span className="block text-[10px] text-slate-400 whitespace-nowrap">{dt.time}</span>
+                      )}
                     </td>
 
                     <td className="py-3 px-2 text-center">{renderStatusBadge(row.status)}</td>
@@ -295,7 +325,7 @@ export default function OrdersTable({
                         >
                           <Eye className="w-3.5 h-3.5" />
                         </button>
-                        {hasInvoice && (
+                        {row.hasInvoice && (
                           <button
                             type="button"
                             onClick={() => onViewInvoice?.(row)}
@@ -336,10 +366,14 @@ export default function OrdersTable({
             </label>
           </div>
         )}
-        {rows.length > 0 ? (
+        {loading ? (
+          <div className="py-10 text-center text-slate-400 font-semibold text-[12.5px]">
+            Loading orders from database...
+          </div>
+        ) : rows.length > 0 ? (
           rows.map((row) => {
-            const isSelected = selectedIds.includes(row.orderId);
-            const hasInvoice = row.status === 'Completed' || row.status === 'Refunded';
+            const rowKey = row.numericOrderId ?? row.id;
+            const isSelected = selectedIds.includes(rowKey);
             return (
               <div
                 key={row.orderId}
@@ -354,7 +388,7 @@ export default function OrdersTable({
                     <input
                       type="checkbox"
                       checked={isSelected}
-                      onChange={() => onToggleSelect(row.orderId)}
+                      onChange={() => onToggleSelect(rowKey)}
                       className="mt-1 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-indigo-600 shrink-0"
                     />
                     <div className="min-w-0">
@@ -378,6 +412,12 @@ export default function OrdersTable({
                     <img
                       src={row.avatar}
                       alt={row.name}
+                      onError={(e) => {
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                          row.name || 'User'
+                        )}&background=eef2ff&color=4f46e5`;
+                      }}
                       className="w-8 h-8 rounded-full object-cover shrink-0 border border-slate-200"
                     />
                     <div className="min-w-0">
@@ -411,7 +451,7 @@ export default function OrdersTable({
                     <Eye className="w-3.5 h-3.5" />
                     <span>View Order</span>
                   </button>
-                  {hasInvoice && (
+                  {row.hasInvoice && (
                     <button
                       type="button"
                       onClick={() => onViewInvoice?.(row)}
@@ -435,7 +475,7 @@ export default function OrdersTable({
       {/* Pagination Footer */}
       <div className="relative z-10 px-4 sm:px-5 py-3 border-t border-slate-100 bg-slate-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <span className="text-[11.5px] text-slate-500 font-medium">
-          Showing {showingFrom} to {showingTo} of {totalLabelCount} orders
+          Showing {showingFrom} to {showingTo} of {Number(totalFilteredCount || 0).toLocaleString('en-IN')} orders
         </span>
 
         <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3">
@@ -472,9 +512,15 @@ export default function OrdersTable({
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
 
-            {Array.from({ length: totalPages }).map((_, idx) => {
-              const p = idx + 1;
-              return (
+            {visiblePages.map((p, idx) =>
+              p === '...' ? (
+                <span
+                  key={`ellipsis-${idx}`}
+                  className="px-1.5 text-[11px] font-bold text-slate-400 select-none"
+                >
+                  ...
+                </span>
+              ) : (
                 <button
                   key={p}
                   type="button"
@@ -487,8 +533,8 @@ export default function OrdersTable({
                 >
                   {p}
                 </button>
-              );
-            })}
+              )
+            )}
 
             <button
               type="button"

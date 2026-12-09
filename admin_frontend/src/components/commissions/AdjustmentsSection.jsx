@@ -225,7 +225,7 @@ export default function AdjustmentsSection({ onToast }) {
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 2xl:flex 2xl:items-end gap-3 items-end">
           {/* Date Range */}
-          <div className="sm:col-span-2 lg:col-span-3 2xl:w-[235px] 2xl:shrink-0">
+          <div className="sm:col-span-2 lg:col-span-4 2xl:w-[235px] 2xl:shrink-0">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1 whitespace-nowrap">
               Date Range
             </label>
@@ -241,7 +241,7 @@ export default function AdjustmentsSection({ onToast }) {
           </div>
 
           {/* Adjustment Type */}
-          <div className="lg:col-span-2 2xl:w-[155px] 2xl:shrink-0">
+          <div className="lg:col-span-4 2xl:w-[155px] 2xl:shrink-0">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1 whitespace-nowrap">
               Adjustment Type
             </label>
@@ -261,7 +261,7 @@ export default function AdjustmentsSection({ onToast }) {
           </div>
 
           {/* Status */}
-          <div className="lg:col-span-2 2xl:w-[155px] 2xl:shrink-0">
+          <div className="lg:col-span-4 2xl:w-[155px] 2xl:shrink-0">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1 whitespace-nowrap">
               Status
             </label>
@@ -281,7 +281,7 @@ export default function AdjustmentsSection({ onToast }) {
           </div>
 
           {/* Member/User Search */}
-          <div className="sm:col-span-2 lg:col-span-3 2xl:flex-1 2xl:min-w-[220px]">
+          <div className="sm:col-span-2 lg:col-span-8 2xl:flex-1 2xl:min-w-[220px]">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1 whitespace-nowrap">
               Member/User
             </label>
@@ -300,20 +300,20 @@ export default function AdjustmentsSection({ onToast }) {
           </div>
 
           {/* Search & Reset */}
-          <div className="sm:col-span-2 lg:col-span-2 2xl:w-[190px] 2xl:shrink-0 flex items-center gap-2">
+          <div className="sm:col-span-2 lg:col-span-4 2xl:w-[195px] 2xl:shrink-0 flex items-center gap-2">
             <button
               type="submit"
-              className="flex-1 h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white text-[12px] font-bold shadow-sm shadow-indigo-600/20 hover:shadow-md hover:shadow-indigo-600/30 transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="flex-1 min-w-0 h-10 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white text-[12px] font-bold shadow-sm shadow-indigo-600/20 hover:shadow-md hover:shadow-indigo-600/30 transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Search className="w-3.5 h-3.5" />
+              <Search className="w-3.5 h-3.5 shrink-0" />
               <span>Search</span>
             </button>
             <button
               type="button"
               onClick={handleReset}
-              className="flex-1 h-10 px-3.5 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 hover:border-indigo-300 hover:text-indigo-600 active:scale-98 text-slate-700 text-[12px] font-bold shadow-2xs transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="flex-1 min-w-0 h-10 px-3 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 hover:border-indigo-300 hover:text-indigo-600 active:scale-98 text-slate-700 text-[12px] font-bold shadow-2xs transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
               <span>Reset</span>
             </button>
           </div>

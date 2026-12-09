@@ -1,183 +1,32 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
 import {
-  ShoppingCart, FileText, RotateCcw, Clock, AlertTriangle, CheckCircle2, Info, X
+  ShoppingCart, FileText, RotateCcw, Clock, AlertTriangle, CheckCircle2, Info, AlertCircle, X
 } from 'lucide-react';
 import OrderStatsCards from '../../components/orders/OrderStatsCards';
 import OrderFiltersCard from '../../components/orders/OrderFiltersCard';
 import OrdersTable from '../../components/orders/OrdersTable';
 import InvoicePreviewModal from '../../components/orders/InvoicePreviewModal';
 import OrderActionDetailsModal from '../../components/orders/OrderActionDetailsModal';
-import { isDateWithinRange } from '../../utils/dateFilterUtils';
-
-const INITIAL_ORDERS = [
-  {
-    id: 1,
-    orderId: 'ORD-202610280954',
-    invoiceNo: 'INV-2026-10891',
-    userId: 'USR100234',
-    name: 'Priya Sharma',
-    email: 'priya.sharma@example.com',
-    mobile: '+91 98765 43211',
-    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=120&auto=format&fit=crop&q=80',
-    package: 'Elite Package',
-    amount: '9,999',
-    paymentMethod: 'UPI',
-    orderDate: '28 Oct 2026, 09:54 AM',
-    status: 'Completed',
-    txnId: 'UPI202610280954',
-  },
-  {
-    id: 2,
-    orderId: 'ORD-202610271630',
-    invoiceNo: 'INV-2026-10884',
-    userId: 'USR100233',
-    name: 'Rahul Verma',
-    email: 'rahul.verma@example.com',
-    mobile: '+91 98765 43210',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&auto=format&fit=crop&q=80',
-    package: 'Pro Package',
-    amount: '4,899',
-    paymentMethod: 'Credit Card',
-    orderDate: '27 Oct 2026, 04:30 PM',
-    status: 'Completed',
-    txnId: 'CC202610271630',
-  },
-  {
-    id: 3,
-    orderId: 'ORD-202610271410',
-    invoiceNo: 'INV-2026-10879',
-    userId: 'USR100232',
-    name: 'Neha Singh',
-    email: 'neha.singh@example.com',
-    mobile: '+91 98112 34901',
-    avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=120&auto=format&fit=crop&q=80',
-    package: 'Growth Package',
-    amount: '2,799',
-    paymentMethod: 'UPI',
-    orderDate: '27 Oct 2026, 02:10 PM',
-    status: 'Pending',
-    txnId: 'UPI202610271410',
-  },
-  {
-    id: 4,
-    orderId: 'ORD-202610261115',
-    invoiceNo: 'INV-2026-10872',
-    userId: 'USR100231',
-    name: 'Amit Das',
-    email: 'amit.das@example.com',
-    mobile: '+91 98223 11408',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&auto=format&fit=crop&q=80',
-    package: 'Starter Package',
-    amount: '1,199',
-    paymentMethod: 'Net Banking',
-    orderDate: '26 Oct 2026, 11:15 AM',
-    status: 'Failed',
-    txnId: 'NB202610261115',
-  },
-  {
-    id: 5,
-    orderId: 'ORD-202610251905',
-    invoiceNo: 'INV-2026-10865',
-    userId: 'USR100230',
-    name: 'Sneha Roy',
-    email: 'sneha.roy@example.com',
-    mobile: '+91 99104 88321',
-    avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=120&auto=format&fit=crop&q=80',
-    package: 'Pro Package',
-    amount: '4,899',
-    paymentMethod: 'UPI',
-    orderDate: '25 Oct 2026, 07:05 PM',
-    status: 'Refunded',
-    txnId: 'UPI202610251905',
-  },
-  {
-    id: 6,
-    orderId: 'ORD-202610241540',
-    invoiceNo: 'INV-2026-10858',
-    userId: 'USR100229',
-    name: 'Vikram Patel',
-    email: 'vikram.patel@example.com',
-    mobile: '+91 98331 55201',
-    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120&auto=format&fit=crop&q=80',
-    package: 'Elite Package',
-    amount: '9,999',
-    paymentMethod: 'Credit Card',
-    orderDate: '24 Oct 2026, 03:40 PM',
-    status: 'Completed',
-    txnId: 'CC202610241540',
-  },
-  {
-    id: 7,
-    orderId: 'ORD-202610231015',
-    invoiceNo: 'INV-2026-10851',
-    userId: 'USR100228',
-    name: 'Kavya Nair',
-    email: 'kavya.nair@example.com',
-    mobile: '+91 97450 21899',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80',
-    package: 'Growth Package',
-    amount: '2,799',
-    paymentMethod: 'UPI',
-    orderDate: '23 Oct 2026, 10:15 AM',
-    status: 'Completed',
-    txnId: 'UPI202610231015',
-  },
-  {
-    id: 8,
-    orderId: 'ORD-202610221820',
-    invoiceNo: 'INV-2026-10844',
-    userId: 'USR100227',
-    name: 'Arjun Mehta',
-    email: 'arjun.mehta@example.com',
-    mobile: '+91 98201 77412',
-    avatar: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=120&auto=format&fit=crop&q=80',
-    package: 'Starter Package',
-    amount: '1,199',
-    paymentMethod: 'Debit Card',
-    orderDate: '22 Oct 2026, 06:20 PM',
-    status: 'Pending',
-    txnId: 'DC202610221820',
-  },
-  {
-    id: 9,
-    orderId: 'ORD-202610211210',
-    invoiceNo: 'INV-2026-10837',
-    userId: 'USR100226',
-    name: 'Rohan Malhotra',
-    email: 'rohan.malhotra@example.com',
-    mobile: '+91 98119 60345',
-    avatar: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=120&auto=format&fit=crop&q=80',
-    package: 'Pro Package',
-    amount: '4,899',
-    paymentMethod: 'Net Banking',
-    orderDate: '21 Oct 2026, 12:10 PM',
-    status: 'Completed',
-    txnId: 'NB202610211210',
-  },
-  {
-    id: 10,
-    orderId: 'ORD-202610200930',
-    invoiceNo: 'INV-2026-10830',
-    userId: 'USR100225',
-    name: 'Ananya Gupta',
-    email: 'ananya.gupta@example.com',
-    mobile: '+91 98711 45230',
-    avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=120&auto=format&fit=crop&q=80',
-    package: 'Growth Package',
-    amount: '2,799',
-    paymentMethod: 'UPI',
-    orderDate: '20 Oct 2026, 09:30 AM',
-    status: 'Refunded',
-    txnId: 'UPI202610200930',
-  },
-];
+import {
+  fetchOrdersList,
+  fetchOrderDetails,
+  updateOrderStatusBulk,
+  generateOrdersInvoices,
+  exportOrdersCsv,
+  downloadOrderInvoicePdf,
+  resendOrderInvoiceEmail,
+  clearSelectedOrder,
+  clearOrderError,
+} from '../../redux/slices/orderSlice';
 
 const DEFAULT_DATE_RANGE = {
-  preset: 'this_month',
-  label: 'This Month',
-  startDate: new Date(2026, 9, 1),
-  endDate: new Date(2026, 9, 31),
+  preset: 'all',
+  label: 'All Time',
+  startDate: null,
+  endDate: null,
 };
 
 const TABS = [
@@ -188,7 +37,6 @@ const TABS = [
     icon: ShoppingCart,
     subtitle: 'View and manage all user package orders.',
     tableTitle: 'Orders',
-    totalCount: '2,846',
   },
   {
     id: 'invoices',
@@ -197,7 +45,6 @@ const TABS = [
     icon: FileText,
     subtitle: 'Access generated GST invoices and credit notes.',
     tableTitle: 'Invoices',
-    totalCount: '2,586',
   },
   {
     id: 'refunds',
@@ -206,7 +53,6 @@ const TABS = [
     icon: RotateCcw,
     subtitle: 'Track refund requests, cancellations, and reversals.',
     tableTitle: 'Refund & Cancellation Requests',
-    totalCount: '190',
   },
   {
     id: 'history',
@@ -215,7 +61,6 @@ const TABS = [
     icon: Clock,
     subtitle: 'Audit chronological payment and activation updates.',
     tableTitle: 'Order Status Logs',
-    totalCount: '2,846',
   },
   {
     id: 'exceptions',
@@ -224,13 +69,27 @@ const TABS = [
     icon: AlertTriangle,
     subtitle: 'Investigate failed transactions and pending verifications.',
     tableTitle: 'Flagged Orders',
-    totalCount: '210',
   },
 ];
 
 export default function OrderManagement({ defaultTab = 'orders' }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+
+  const {
+    orders,
+    packages,
+    methods,
+    stats,
+    pagination,
+    selectedOrder,
+    loading,
+    detailsLoading,
+    downloadingInvoice,
+    resendingInvoice,
+    error,
+  } = useSelector((state) => state.order);
 
   const resolveTabFromPath = (pathname) => {
     if (pathname.includes('/invoices')) return 'invoices';
@@ -241,7 +100,6 @@ export default function OrderManagement({ defaultTab = 'orders' }) {
   };
 
   const [activeTab, setActiveTab] = useState(() => resolveTabFromPath(location.pathname));
-  const [orders, setOrders] = useState(INITIAL_ORDERS);
 
   useEffect(() => {
     setActiveTab(resolveTabFromPath(location.pathname));
@@ -249,7 +107,7 @@ export default function OrderManagement({ defaultTab = 'orders' }) {
 
   const [draftFilters, setDraftFilters] = useState({
     search: '',
-    packageName: 'all',
+    packageId: 'all',
     status: 'all',
     paymentMethod: 'all',
     dateRange: DEFAULT_DATE_RANGE,
@@ -258,15 +116,40 @@ export default function OrderManagement({ defaultTab = 'orders' }) {
 
   const [selectedIds, setSelectedIds] = useState([]);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(5);
+  const [pageSize, setPageSize] = useState(10);
   const [viewingOrder, setViewingOrder] = useState(null);
   const [viewingInvoice, setViewingInvoice] = useState(null);
   const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
 
   const showToast = (type, message) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     setToast({ type, message });
-    setTimeout(() => setToast(null), 3500);
+    toastTimerRef.current = setTimeout(() => setToast(null), 3500);
   };
+
+  useEffect(() => () => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+  }, []);
+
+  useEffect(() => {
+    if (error) {
+      showToast('error', error);
+      dispatch(clearOrderError());
+    }
+  }, [error, dispatch]);
+
+  // Fetch filtered/paginated orders & global KPIs whenever tab, filters, or pagination change
+  useEffect(() => {
+    dispatch(
+      fetchOrdersList({
+        tabMode: activeTab,
+        ...appliedFilters,
+        page,
+        limit: pageSize,
+      })
+    );
+  }, [dispatch, activeTab, appliedFilters, page, pageSize]);
 
   const currentTabConfig = TABS.find((t) => t.id === activeTab) || TABS[0];
 
@@ -278,12 +161,13 @@ export default function OrderManagement({ defaultTab = 'orders' }) {
     e.preventDefault();
     setAppliedFilters(draftFilters);
     setPage(1);
+    setSelectedIds([]);
   };
 
   const handleResetFilters = () => {
     const reset = {
       search: '',
-      packageName: 'all',
+      packageId: 'all',
       status: 'all',
       paymentMethod: 'all',
       dateRange: DEFAULT_DATE_RANGE,
@@ -291,61 +175,20 @@ export default function OrderManagement({ defaultTab = 'orders' }) {
     setDraftFilters(reset);
     setAppliedFilters(reset);
     setPage(1);
+    setSelectedIds([]);
+    showToast('info', 'Filters reset to All Time.');
   };
 
-  const filteredOrders = useMemo(() => {
-    const q = appliedFilters.search.trim().toLowerCase();
-
-    return orders.filter((row) => {
-      if (activeTab === 'invoices' && row.status !== 'Completed' && row.status !== 'Refunded') {
-        return false;
-      }
-      if (activeTab === 'refunds' && row.status !== 'Refunded' && row.status !== 'Failed' && row.status !== 'Pending') {
-        return false;
-      }
-      if (activeTab === 'exceptions' && row.status !== 'Failed' && row.status !== 'Pending') {
-        return false;
-      }
-
-      if (appliedFilters.packageName !== 'all' && row.package !== appliedFilters.packageName) {
-        return false;
-      }
-      if (appliedFilters.status !== 'all' && row.status !== appliedFilters.status) {
-        return false;
-      }
-      if (appliedFilters.paymentMethod !== 'all' && row.paymentMethod !== appliedFilters.paymentMethod) {
-        return false;
-      }
-      if (q) {
-        const match =
-          row.orderId.toLowerCase().includes(q) ||
-          row.userId.toLowerCase().includes(q) ||
-          row.name.toLowerCase().includes(q) ||
-          row.email.toLowerCase().includes(q);
-        if (!match) return false;
-      }
-      if (
-        appliedFilters.dateRange?.preset !== 'this_month' &&
-        !isDateWithinRange(row.orderDate, appliedFilters.dateRange)
-      ) {
-        return false;
-      }
-      return true;
-    });
-  }, [orders, activeTab, appliedFilters]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / pageSize));
-  const safePage = Math.min(page, totalPages);
-  const pagedOrders = filteredOrders.slice((safePage - 1) * pageSize, safePage * pageSize);
-
-  const handleToggleSelect = (orderId) => {
+  const handleToggleSelect = (numericOrderId) => {
     setSelectedIds((prev) =>
-      prev.includes(orderId) ? prev.filter((id) => id !== orderId) : [...prev, orderId]
+      prev.includes(numericOrderId)
+        ? prev.filter((id) => id !== numericOrderId)
+        : [...prev, numericOrderId]
     );
   };
 
   const handleToggleSelectAll = () => {
-    const pageIds = pagedOrders.map((r) => r.orderId);
+    const pageIds = orders.map((r) => r.numericOrderId ?? r.id);
     const allSelected = pageIds.length > 0 && pageIds.every((id) => selectedIds.includes(id));
     if (allSelected) {
       setSelectedIds((prev) => prev.filter((id) => !pageIds.includes(id)));
@@ -354,101 +197,182 @@ export default function OrderManagement({ defaultTab = 'orders' }) {
     }
   };
 
-  const exportCsv = (list, filename = 'orders_report.csv') => {
-    const headers = ['Order ID', 'Invoice No', 'User ID', 'User Name', 'Package', 'Amount (INR)', 'Payment Method', 'Order Date', 'Status'];
-    const csv = [
-      headers.join(','),
-      ...list.map((r) =>
-        [
-          `"${r.orderId}"`,
-          `"${r.invoiceNo}"`,
-          `"${r.userId}"`,
-          `"${r.name}"`,
-          `"${r.package}"`,
-          `"${r.amount}"`,
-          `"${r.paymentMethod}"`,
-          `"${r.orderDate}"`,
-          `"${r.status}"`,
-        ].join(',')
-      ),
-    ].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
+  const handleOpenOrderDetails = (orderRow) => {
+    setViewingOrder(orderRow);
+    const targetId = orderRow?.numericOrderId ?? orderRow?.id ?? orderRow?.orderId;
+    if (targetId) {
+      dispatch(fetchOrderDetails(targetId));
+    }
   };
 
-  const handleBulkAction = (action) => {
+  const handleCloseOrderDetails = () => {
+    setViewingOrder(null);
+    dispatch(clearSelectedOrder());
+  };
+
+  const handleOpenInvoicePreview = (orderRow) => {
+    setViewingInvoice(orderRow);
+    const targetId = orderRow?.numericOrderId ?? orderRow?.id ?? orderRow?.orderId;
+    if (targetId && selectedOrder?.numericOrderId !== orderRow?.numericOrderId) {
+      dispatch(fetchOrderDetails(targetId));
+    }
+  };
+
+  const handleDownloadInvoicePdf = async (orderRow) => {
+    const res = await dispatch(
+      downloadOrderInvoicePdf({
+        numericOrderId: orderRow?.numericOrderId ?? orderRow?.id,
+        orderId: orderRow?.orderId,
+        invoiceNo: orderRow?.invoiceNo,
+      })
+    );
+    if (downloadOrderInvoicePdf.fulfilled.match(res)) {
+      showToast('success', `Downloaded invoice ${orderRow.invoiceNo || orderRow.orderId}.`);
+    } else {
+      showToast('error', res.payload || 'Invoice PDF does not exist at the configured path.');
+    }
+  };
+
+  const handleResendInvoice = async (orderRow) => {
+    const targetId = orderRow?.numericOrderId ?? orderRow?.id ?? orderRow?.orderId;
+    if (!targetId) return;
+    const res = await dispatch(resendOrderInvoiceEmail(targetId));
+    if (resendOrderInvoiceEmail.fulfilled.match(res) && res.payload?.success) {
+      showToast('success', res.payload.message || `Invoice resent to ${orderRow.email}.`);
+    } else {
+      showToast('error', res.payload || 'Unable to resend invoice email.');
+    }
+  };
+
+  const handleExportAll = async () => {
+    const res = await dispatch(
+      exportOrdersCsv({
+        tabMode: activeTab,
+        ...appliedFilters,
+        filename: `${activeTab}_export.csv`,
+      })
+    );
+    if (exportOrdersCsv.fulfilled.match(res)) {
+      showToast('success', 'Exported orders to CSV.');
+    } else {
+      showToast('error', res.payload || 'Failed to export orders.');
+    }
+  };
+
+  const handleBulkAction = async (action) => {
     if (selectedIds.length === 0) {
       showToast('info', 'Select at least one order to run a bulk action.');
       return;
     }
 
-    if (action === 'mark_completed') {
-      setOrders((prev) =>
-        prev.map((row) =>
-          selectedIds.includes(row.orderId) ? { ...row, status: 'Completed' } : row
-        )
+    if (action === 'mark_completed' || action === 'mark_failed') {
+      const res = await dispatch(
+        updateOrderStatusBulk({
+          orderIds: selectedIds,
+          action,
+        })
       );
-      showToast('success', `${selectedIds.length} order(s) marked Completed.`);
-      setSelectedIds([]);
-    } else if (action === 'generate_invoices') {
-      showToast('success', `Generated invoices for ${selectedIds.length} order(s).`);
-    } else if (action === 'export_selected') {
-      const subset = orders.filter((o) => selectedIds.includes(o.orderId));
-      exportCsv(subset, 'selected_orders.csv');
-      showToast('success', `Exported ${subset.length} selected order(s).`);
+      if (updateOrderStatusBulk.fulfilled.match(res) && res.payload?.success) {
+        showToast('success', res.payload.message || 'Orders updated.');
+        setSelectedIds([]);
+        dispatch(
+          fetchOrdersList({
+            tabMode: activeTab,
+            ...appliedFilters,
+            page,
+            limit: pageSize,
+          })
+        );
+      } else {
+        showToast('error', res.payload || 'Failed to update selected orders.');
+      }
+      return;
+    }
+
+    if (action === 'generate_invoices') {
+      const res = await dispatch(generateOrdersInvoices({ orderIds: selectedIds }));
+      if (generateOrdersInvoices.fulfilled.match(res) && res.payload?.success) {
+        showToast('success', res.payload.message || 'Invoices generated.');
+        setSelectedIds([]);
+        dispatch(
+          fetchOrdersList({
+            tabMode: activeTab,
+            ...appliedFilters,
+            page,
+            limit: pageSize,
+          })
+        );
+      } else {
+        showToast('info', res.payload || 'Unable to generate invoices.');
+      }
+      return;
+    }
+
+    if (action === 'export_selected') {
+      const res = await dispatch(
+        exportOrdersCsv({
+          tabMode: activeTab,
+          orderIds: selectedIds,
+          filename: 'selected_orders.csv',
+        })
+      );
+      if (exportOrdersCsv.fulfilled.match(res)) {
+        showToast('success', `Exported ${selectedIds.length} selected order(s).`);
+      } else {
+        showToast('error', res.payload || 'Failed to export selected orders.');
+      }
     }
   };
 
-  const dynamicStats = useMemo(() => {
-    const completedDelta = orders.filter((o) => o.status === 'Completed').length - INITIAL_ORDERS.filter((o) => o.status === 'Completed').length;
-    const pendingDelta = orders.filter((o) => o.status === 'Pending').length - INITIAL_ORDERS.filter((o) => o.status === 'Pending').length;
-    const failedDelta = orders.filter((o) => o.status === 'Failed').length - INITIAL_ORDERS.filter((o) => o.status === 'Failed').length;
-    const refundedDelta = orders.filter((o) => o.status === 'Refunded').length - INITIAL_ORDERS.filter((o) => o.status === 'Refunded').length;
+  const modalOrder =
+    selectedOrder && viewingOrder && selectedOrder.numericOrderId === viewingOrder.numericOrderId
+      ? selectedOrder
+      : viewingOrder;
 
-    return {
-      total: '2,846',
-      completed: (2538 + completedDelta).toLocaleString(),
-      pending: (68 + pendingDelta).toLocaleString(),
-      failed: (142 + failedDelta).toLocaleString(),
-      refunded: (48 + refundedDelta).toLocaleString(),
-    };
-  }, [orders]);
+  const modalInvoice =
+    selectedOrder &&
+    viewingInvoice &&
+    selectedOrder.numericOrderId === viewingInvoice.numericOrderId
+      ? selectedOrder
+      : viewingInvoice;
 
   return (
     <div className="flex flex-col gap-4 sm:gap-5 animate-fade-in relative pb-1 sm:pb-2">
-      {/* Toast Notification */}
-      {toast && (
-        <div
-          className={`fixed top-4 sm:top-5 left-4 right-4 sm:left-auto sm:right-5 z-[10030] flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-xl border animate-slide-in-right ${
-            toast.type === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              : 'bg-indigo-50 border-indigo-200 text-indigo-800'
-          }`}
-        >
-          <div className="flex items-center gap-2 text-[12px] font-bold">
-            {toast.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            ) : (
-              <Info className="w-4 h-4 text-indigo-600 shrink-0" />
-            )}
-            <span>{toast.message}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setToast(null)}
-            className="p-0.5 rounded-md hover:bg-black/5 cursor-pointer"
+      {/* Toast Notification (Portaled above Header & Modals) */}
+      {toast &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className={`fixed top-16 sm:top-[68px] left-4 right-4 sm:left-auto sm:right-5 z-[10050] flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-xl border animate-slide-in-right max-w-md ${
+              toast.type === 'success'
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                : toast.type === 'error'
+                ? 'bg-rose-50 border-rose-200 text-rose-800'
+                : 'bg-indigo-50 border-indigo-200 text-indigo-800'
+            }`}
           >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
+            <div className="flex items-center gap-2 text-[12px] font-bold">
+              {toast.type === 'success' ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+              ) : toast.type === 'error' ? (
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              ) : (
+                <Info className="w-4 h-4 text-indigo-600 shrink-0" />
+              )}
+              <span>{toast.message}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setToast(null)}
+              className="p-0.5 rounded-md hover:bg-black/5 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>,
+          document.body
+        )}
 
-      {/* Header + Breadcrumbs matching Dashboard & Network pages */}
+      {/* Header + Breadcrumbs */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3">
         <div>
           <h1 className="text-[20px] sm:text-[26px] lg:text-[28px] font-black text-slate-900 tracking-tight leading-tight">
@@ -472,7 +396,7 @@ export default function OrderManagement({ defaultTab = 'orders' }) {
         </nav>
       </div>
 
-      {/* 5 Top Navigation Tab Cards (py-1.5 -my-1 prevents hover:-translate-y-0.5 from clipping inside overflow-x-auto) */}
+      {/* 5 Top Navigation Tab Cards */}
       <div className="overflow-x-auto no-scrollbar py-1.5 -my-1 px-0.5 -mx-0.5">
         <div className="grid grid-flow-col auto-cols-max lg:grid-flow-row lg:grid-cols-5 gap-2.5 min-w-max lg:min-w-0">
           {TABS.map((tab) => {
@@ -502,39 +426,34 @@ export default function OrderManagement({ defaultTab = 'orders' }) {
         </div>
       </div>
 
-      {/* Row 2: 5 Stat Cards */}
-      <OrderStatsCards stats={dynamicStats} />
+      {/* Row 2: 5 Live DB Stat Cards */}
+      <OrderStatsCards stats={stats} />
 
-      {/* Row 3: Glassmorphic Filter Bar */}
+      {/* Row 3: Dynamic Filter Bar */}
       <OrderFiltersCard
         filters={draftFilters}
+        packages={packages}
+        methods={methods}
         onChange={handleFilterFieldChange}
         onApply={handleApplyFilters}
         onReset={handleResetFilters}
       />
 
-      {/* Row 4: Orders Table Card */}
+      {/* Row 4: Dynamic Orders Table Card */}
       <OrdersTable
         sectionTitle={currentTabConfig.tableTitle}
-        totalLabelCount={
-          filteredOrders.length === orders.length
-            ? currentTabConfig.totalCount
-            : String(filteredOrders.length)
-        }
-        rows={pagedOrders}
-        totalFilteredCount={filteredOrders.length}
+        totalFilteredCount={pagination.total}
+        rows={orders}
+        loading={loading}
         selectedIds={selectedIds}
         onToggleSelect={handleToggleSelect}
         onToggleSelectAll={handleToggleSelectAll}
-        onExport={() => {
-          exportCsv(filteredOrders, `${activeTab}_export.csv`);
-          showToast('success', `Exported ${filteredOrders.length} record(s) to CSV.`);
-        }}
+        onExport={handleExportAll}
         onBulkAction={handleBulkAction}
-        onViewOrder={(order) => setViewingOrder(order)}
-        onViewInvoice={(order) => setViewingInvoice(order)}
-        page={safePage}
-        pageSize={pageSize}
+        onViewOrder={handleOpenOrderDetails}
+        onViewInvoice={handleOpenInvoicePreview}
+        page={pagination.page || page}
+        pageSize={pagination.limit || pageSize}
         onPageChange={setPage}
         onPageSizeChange={(newSize) => {
           setPageSize(newSize);
@@ -543,24 +462,27 @@ export default function OrderManagement({ defaultTab = 'orders' }) {
         activeTab={activeTab}
       />
 
-      {/* Order Details Modal matching design */}
+      {/* Order Details Modal */}
       <OrderActionDetailsModal
-        order={viewingOrder}
+        order={modalOrder}
+        loading={detailsLoading}
+        resendingInvoice={resendingInvoice}
         isOpen={Boolean(viewingOrder)}
-        onClose={() => setViewingOrder(null)}
+        onClose={handleCloseOrderDetails}
         onViewInvoice={(order) => {
           setViewingOrder(null);
-          setViewingInvoice(order);
+          handleOpenInvoicePreview(order);
         }}
-        onActionToast={showToast}
+        onResendInvoice={handleResendInvoice}
       />
 
-      {/* Tax Invoice Preview Modal */}
+      {/* Tax Invoice Preview Modal (Strictly path-based PDF downloads) */}
       <InvoicePreviewModal
-        order={viewingInvoice}
+        order={modalInvoice}
+        downloading={downloadingInvoice}
         isOpen={Boolean(viewingInvoice)}
         onClose={() => setViewingInvoice(null)}
-        onDownloadToast={(msg) => showToast('success', msg)}
+        onDownloadPdf={handleDownloadInvoicePdf}
       />
     </div>
   );

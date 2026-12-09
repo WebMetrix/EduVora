@@ -25,6 +25,7 @@ import courseRoutes from './routes/courseRoutes.js';
 import supportRoutes from './routes/support.js';
 import adminCommissionRoutes from './routes/admin/commissionRoutes.js';
 import adminPaymentRoutes from './routes/admin/paymentRoutes.js';
+import adminOrderRoutes from './routes/admin/orderRoutes.js';
 
 
 
@@ -89,6 +90,7 @@ app.use('/courses', courseRoutes);
 app.use('/support', supportRoutes);
 app.use('/admin/commissions', adminCommissionRoutes);
 app.use('/admin/payments', adminPaymentRoutes);
+app.use('/admin/orders', adminOrderRoutes);
 
 const userDataPath = process.env.USER_DATA_PATH;
 app.use('/UserData', express.static(userDataPath));

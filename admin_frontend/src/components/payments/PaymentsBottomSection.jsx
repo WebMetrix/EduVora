@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import {
   Layers, Clock, ArrowRight, Crown, Diamond, Star, Sparkles
 } from 'lucide-react';
@@ -31,7 +31,7 @@ const renderStatusPill = (status) => {
   const cfg = STATUS_BADGES[status] || STATUS_BADGES.Pending;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border whitespace-nowrap shadow-2xs ${cfg.pill}`}
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] xl:text-[10.5px] font-bold border whitespace-nowrap shadow-2xs ${cfg.pill}`}
     >
       <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot}`} />
       <span>{status}</span>
@@ -47,16 +47,52 @@ const splitDateTime = (val = '') => {
   return { date: val, time: '' };
 };
 
+// Minimum container width required for side-by-side 5/7 layout without horizontal scroll on either table
+const SIDE_BY_SIDE_MIN_WIDTH = 980;
+
 export function PaymentsOverviewBottom({
   packageBreakdown = [],
   recentPayments = [],
   onViewAll,
   onSelectPayment,
 }) {
+  const containerRef = useRef(null);
+  const [stackTables, setStackTables] = useState(false);
+
+  useLayoutEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof window === 'undefined') return undefined;
+
+    const updateLayout = () => {
+      const width = el.getBoundingClientRect().width;
+      if (width > 0) {
+        setStackTables(width < SIDE_BY_SIDE_MIN_WIDTH);
+      }
+    };
+
+    updateLayout();
+    if (typeof ResizeObserver === 'function') {
+      const observer = new ResizeObserver(updateLayout);
+      observer.observe(el);
+      return () => observer.disconnect();
+    }
+    window.addEventListener('resize', updateLayout);
+    return () => window.removeEventListener('resize', updateLayout);
+  }, []);
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+    <div
+      ref={containerRef}
+      className={`grid grid-cols-1 gap-4 sm:gap-5 items-stretch ${
+        stackTables ? '' : 'lg:grid-cols-12'
+      }`}
+    >
       {/* Left: Payments by Package */}
-      <div className="lg:col-span-5 relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.10)] hover:border-indigo-300 transition-all duration-300 group flex flex-col">
+      <div
+        className={`${
+          stackTables ? '' : 'lg:col-span-5'
+        } relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.10)] hover:border-indigo-300 transition-all duration-300 group flex flex-col`}
+      >
         <div className="absolute top-0 right-0 w-44 h-44 bg-indigo-400/8 rounded-full blur-[65px] -translate-y-1/2 translate-x-1/3 pointer-events-none group-hover:scale-125 transition-transform duration-700" />
 
         <div className="relative z-10 px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center gap-2.5">
@@ -69,7 +105,7 @@ export function PaymentsOverviewBottom({
         </div>
 
         {/* Desktop Table */}
-        <div className="relative z-10 hidden sm:flex flex-col flex-1">
+        <div className="relative z-10 hidden sm:flex flex-col flex-1 overflow-x-auto">
           <table className="w-full h-full text-left text-[10.5px] xl:text-[11px]">
             <thead>
               <tr className="h-[48px] border-b border-slate-200/60 text-slate-600 font-bold bg-slate-50/50">
@@ -95,8 +131,8 @@ export function PaymentsOverviewBottom({
                       key={pkg.packageId || pkg.name}
                       className="group/row hover:bg-white hover:shadow-md hover:-translate-y-0.5 hover:z-10 relative transition-all duration-300"
                     >
-                      <td className="py-3.5 pl-4 pr-2">
-                        <div className="flex items-center gap-2">
+                      <td className="py-3.5 pl-3.5 pr-1.5">
+                        <div className="flex items-center gap-1.5 xl:gap-2">
                           <span
                             className={`w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 ${visual.badgeCls}`}
                           >
@@ -105,10 +141,10 @@ export function PaymentsOverviewBottom({
                           <span className="font-bold text-slate-800 whitespace-nowrap">{pkg.name}</span>
                         </div>
                       </td>
-                      <td className="py-3.5 px-2 text-center font-bold text-slate-700">{pkg.txns}</td>
-                      <td className="py-3.5 px-2 font-black text-slate-900 whitespace-nowrap tabular-nums">{pkg.amount}</td>
-                      <td className="py-3.5 pl-2 pr-4 text-right">
-                        <span className="inline-flex px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[10.5px] font-bold">
+                      <td className="py-3.5 px-1.5 text-center font-bold text-slate-700">{pkg.txns}</td>
+                      <td className="py-3.5 px-1.5 font-black text-slate-900 whitespace-nowrap tabular-nums">{pkg.amount}</td>
+                      <td className="py-3.5 pl-1.5 pr-3.5 text-right">
+                        <span className="inline-flex px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[10px] xl:text-[10.5px] font-bold">
                           {pkg.rate}
                         </span>
                       </td>
@@ -166,7 +202,11 @@ export function PaymentsOverviewBottom({
       </div>
 
       {/* Right: Recent Payments */}
-      <div className="lg:col-span-7 relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.10)] hover:border-indigo-300 transition-all duration-300 group flex flex-col">
+      <div
+        className={`${
+          stackTables ? '' : 'lg:col-span-7'
+        } relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.10)] hover:border-indigo-300 transition-all duration-300 group flex flex-col`}
+      >
         <div className="absolute top-0 right-0 w-52 h-52 bg-indigo-400/8 rounded-full blur-[70px] -translate-y-1/2 translate-x-1/3 pointer-events-none group-hover:scale-125 transition-transform duration-700" />
 
         <div className="relative z-10 px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2">
@@ -190,11 +230,11 @@ export function PaymentsOverviewBottom({
         </div>
 
         {/* Desktop Table */}
-        <div className="relative z-10 hidden md:block flex-1">
+        <div className="relative z-10 hidden md:block flex-1 overflow-x-auto">
           <table className="w-full text-left text-[10.5px] xl:text-[11px]">
             <thead>
               <tr className="h-[48px] border-b border-slate-200/60 text-slate-600 font-bold bg-slate-50/50">
-                <th className="py-2.5 pl-3.5 pr-1.5 whitespace-nowrap">Txn ID</th>
+                <th className="py-2.5 pl-3 pr-1.5 whitespace-nowrap">Txn ID</th>
                 <th className="py-2.5 px-1.5 whitespace-nowrap">Order ID</th>
                 <th className="py-2.5 px-1.5 whitespace-nowrap">User</th>
                 <th className="py-2.5 px-1.5 leading-tight whitespace-nowrap">
@@ -219,19 +259,19 @@ export function PaymentsOverviewBottom({
                       className="group/row hover:bg-white hover:shadow-md hover:-translate-y-0.5 hover:z-10 relative transition-all duration-300 cursor-pointer"
                     >
                       <td
-                        className="py-2.5 pl-3.5 pr-1.5 font-bold text-indigo-600 group-hover/row:text-indigo-800 underline underline-offset-2 decoration-indigo-300 max-w-[92px] xl:max-w-[115px] 2xl:max-w-[138px] truncate"
-                        title={row.txnId}
+                        className="py-2.5 pl-3 pr-1.5 font-bold text-indigo-600 group-hover/row:text-indigo-800 underline underline-offset-2 decoration-indigo-300 max-w-[78px] xl:max-w-[96px] 2xl:max-w-[125px] truncate"
+                        title={row.txnId || 'null'}
                       >
-                        {row.txnId}
+                        {row.txnId || <span className="italic text-slate-400 font-semibold">null</span>}
                       </td>
                       <td
-                        className="py-2.5 px-1.5 font-semibold text-slate-700 max-w-[110px] xl:max-w-[135px] 2xl:max-w-[168px] truncate"
+                        className="py-2.5 px-1.5 font-semibold text-slate-700 max-w-[98px] xl:max-w-[122px] 2xl:max-w-[155px] truncate"
                         title={row.orderId}
                       >
                         {row.orderId}
                       </td>
                       <td
-                        className="py-2.5 px-1.5 font-bold text-slate-900 max-w-[100px] xl:max-w-[125px] 2xl:max-w-none truncate"
+                        className="py-2.5 px-1.5 font-bold text-slate-900 max-w-[95px] xl:max-w-[115px] 2xl:max-w-[145px] truncate"
                         title={row.name}
                       >
                         {row.name}
@@ -272,7 +312,7 @@ export function PaymentsOverviewBottom({
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-[12px] font-extrabold text-indigo-600 underline underline-offset-2 truncate">
-                      {row.txnId}
+                      {row.txnId || <span className="italic text-slate-400 font-semibold">null</span>}
                     </p>
                     <p className="text-[10.5px] font-semibold text-slate-400">{row.orderId}</p>
                   </div>

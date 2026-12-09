@@ -329,7 +329,7 @@ export default function PaymentOrderDetailsModal({
               </div>
               <div className="flex justify-between gap-2">
                 <span className="text-slate-500">Txn ID</span>
-                <span className="font-bold text-slate-800 truncate max-w-[115px]">{order.txnId}</span>
+                <span className="font-bold text-slate-800 truncate max-w-[115px]">{order.txnId || 'null'}</span>
               </div>
               <div className="flex justify-between gap-2">
                 <span className="text-slate-500">SubTotal</span>

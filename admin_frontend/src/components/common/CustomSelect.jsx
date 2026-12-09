@@ -1,8 +1,9 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown, Check } from 'lucide-react';
 
 /**
- * Glassmorphic dropdown select ported from frontend/src/components/common/CustomSelect.jsx
+ * Dropdown select with solid portal menu (prevents table/card clipping or stacking overlap)
  */
 export default function CustomSelect({
   options = [],
@@ -20,44 +21,78 @@ export default function CustomSelect({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [selected, setSelected] = useState(value !== undefined ? value : '');
-  const [computedAlign, setComputedAlign] = useState(align);
+  const [menuStyle, setMenuStyle] = useState({ position: 'fixed', zIndex: 10040 });
 
   useEffect(() => {
     if (value !== undefined) setSelected(value);
   }, [value]);
 
   const dropdownRef = useRef(null);
+  const menuRef = useRef(null);
+
+  const computeMenuPosition = useCallback(() => {
+    if (!dropdownRef.current) return { position: 'fixed', zIndex: 10040 };
+    const rect = dropdownRef.current.getBoundingClientRect();
+    const margin = 8;
+    const spaceBelow = window.innerHeight - rect.bottom - margin;
+    const spaceAbove = rect.top - margin;
+    const openUp = spaceBelow < 180 && spaceAbove > spaceBelow;
+    const maxHeight = Math.max(120, Math.min(256, openUp ? spaceAbove : spaceBelow));
+    const useRight = align === 'right' || window.innerWidth - rect.left < 180;
+
+    return {
+      position: 'fixed',
+      zIndex: 10040,
+      minWidth: `${rect.width}px`,
+      maxWidth: `${Math.max(180, window.innerWidth - 24)}px`,
+      maxHeight: `${maxHeight}px`,
+      ...(openUp
+        ? { bottom: `${Math.max(margin, window.innerHeight - rect.top + 6)}px`, top: 'auto' }
+        : { top: `${Math.max(margin, rect.bottom + 6)}px`, bottom: 'auto' }),
+      ...(useRight
+        ? { right: `${Math.max(12, window.innerWidth - rect.right)}px`, left: 'auto' }
+        : { left: `${Math.max(12, rect.left)}px`, right: 'auto' }),
+    };
+  }, [align]);
+
+  const updateMenuPosition = useCallback(() => {
+    setMenuStyle(computeMenuPosition());
+  }, [computeMenuPosition]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+      const inTrigger = dropdownRef.current?.contains(event.target);
+      const inMenu = menuRef.current?.contains(event.target);
+      if (!inTrigger && !inMenu) {
         setIsOpen(false);
       }
     };
+    const handleEsc = (event) => {
+      if (event.key === 'Escape') setIsOpen(false);
+    };
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('touchstart', handleClickOutside);
+    document.addEventListener('keydown', handleEsc);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('touchstart', handleClickOutside);
+      document.removeEventListener('keydown', handleEsc);
     };
   }, []);
 
-  useEffect(() => {
-    if (isOpen && dropdownRef.current) {
-      if (align === 'right') {
-        setComputedAlign('right');
-      } else {
-        const rect = dropdownRef.current.getBoundingClientRect();
-        if (window.innerWidth - rect.left < 180) {
-          setComputedAlign('right');
-        } else {
-          setComputedAlign('left');
-        }
-      }
-    }
-  }, [isOpen, align]);
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    updateMenuPosition();
+    const onViewportChange = () => updateMenuPosition();
+    window.addEventListener('resize', onViewportChange);
+    window.addEventListener('scroll', onViewportChange, true);
+    return () => {
+      window.removeEventListener('resize', onViewportChange);
+      window.removeEventListener('scroll', onViewportChange, true);
+    };
+  }, [isOpen, updateMenuPosition]);
 
-  const defaultButton = `w-full px-3.5 py-2.5 bg-white/70 backdrop-blur-sm border rounded-xl flex items-center justify-between transition-all touch-manipulation select-none ${!disabled ? 'hover:bg-white hover:shadow-[0_2px_12px_rgba(0,0,0,0.03)]' : ''
+  const defaultButton = `w-full px-3.5 py-2.5 bg-white border rounded-xl flex items-center justify-between transition-all touch-manipulation select-none ${!disabled ? 'hover:bg-white hover:shadow-[0_2px_12px_rgba(0,0,0,0.03)]' : ''
     } ${isOpen ? 'bg-white border-[#4f3bf3] ring-4 ring-indigo-500/10' : 'border-slate-200/80'}`;
 
   const btnClasses = buttonClassName
@@ -78,7 +113,13 @@ export default function CustomSelect({
       ref={dropdownRef}
     >
       <div
-        onClick={() => !disabled && setIsOpen((prev) => !prev)}
+        onClick={() => {
+          if (disabled) return;
+          if (!isOpen) {
+            setMenuStyle(computeMenuPosition());
+          }
+          setIsOpen((prev) => !prev);
+        }}
         className={`${btnClasses} ${!disabled ? 'cursor-pointer' : ''}`}
       >
         <div className="flex items-center gap-2 min-w-0">
@@ -102,34 +143,38 @@ export default function CustomSelect({
         </div>
       </div>
 
-      {isOpen && (
-        <div
-          className={`absolute top-full ${computedAlign === 'right' ? 'right-0' : 'left-0'
-            } min-w-full w-max max-w-[calc(100vw-24px)] max-h-64 overflow-y-auto custom-scrollbar mt-1.5 bg-white/95 backdrop-blur-xl border border-slate-200 shadow-[0_10px_40px_rgba(0,0,0,0.12)] rounded-xl z-[100] py-1 ${dropdownClassName}`}
-        >
-          {options.map((opt) => {
-            const isOptSelected = String(selected) === String(opt.value);
-            return (
-              <div
-                key={opt.value}
-                onClick={() => {
-                  setSelected(opt.value);
-                  setIsOpen(false);
-                  onChange?.(opt.value, opt);
-                }}
-                className={`px-3.5 py-2 text-[12px] font-semibold cursor-pointer transition-colors flex items-center justify-between whitespace-nowrap gap-3 touch-manipulation active:bg-indigo-50/70 ${isOptSelected ? 'bg-indigo-50 text-[#4f3bf3]' : 'text-slate-600 hover:bg-slate-50'
-                  }`}
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  {opt.icon && <span className="shrink-0">{opt.icon}</span>}
-                  <span>{opt.label}</span>
+      {isOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={menuRef}
+            style={menuStyle}
+            className={`fixed w-max overflow-y-auto custom-scrollbar bg-white border border-slate-200 shadow-[0_12px_36px_rgba(15,23,42,0.14)] rounded-xl py-1 ${dropdownClassName}`}
+          >
+            {options.map((opt) => {
+              const isOptSelected = String(selected) === String(opt.value);
+              return (
+                <div
+                  key={opt.value}
+                  onClick={() => {
+                    setSelected(opt.value);
+                    setIsOpen(false);
+                    onChange?.(opt.value, opt);
+                  }}
+                  className={`px-3.5 py-2 text-[12px] font-semibold cursor-pointer transition-colors flex items-center justify-between whitespace-nowrap gap-3 touch-manipulation active:bg-indigo-50/70 ${isOptSelected ? 'bg-indigo-50 text-[#4f3bf3]' : 'text-slate-600 hover:bg-slate-50'
+                    }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    {opt.icon && <span className="shrink-0">{opt.icon}</span>}
+                    <span>{opt.label}</span>
+                  </div>
+                  {isOptSelected && <Check className="w-3.5 h-3.5 shrink-0 text-[#4f3bf3]" />}
                 </div>
-                {isOptSelected && <Check className="w-3.5 h-3.5 shrink-0 text-[#4f3bf3]" />}
-              </div>
-            );
-          })}
-        </div>
-      )}
+              );
+            })}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

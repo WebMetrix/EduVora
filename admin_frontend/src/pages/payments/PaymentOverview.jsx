@@ -201,11 +201,11 @@ export default function PaymentOverview({ defaultTab = 'overview' }) {
         paymentId: txn.paymentId,
         refundMethod: 'Original Method',
         reason: 'Admin initiated refund from transaction details',
-        remarks: `Initiated for payment ${txn.txnId}`,
+        remarks: `Initiated for payment ${txn.txnId || txn.orderId}`,
       })
     );
     if (initiatePaymentRefund.fulfilled.match(res) && res.payload?.success) {
-      showToast('success', res.payload.message || `Refund initiated for ${txn.txnId}.`);
+      showToast('success', res.payload.message || `Refund initiated for ${txn.txnId || txn.orderId}.`);
       handleCloseTransactionModal();
       if (activeTab === 'overview') {
         dispatch(fetchPaymentOverview(appliedFilters));
@@ -394,7 +394,11 @@ export default function PaymentOverview({ defaultTab = 'overview' }) {
 
       {/* Invoice Preview Modal (Payments-owned, sourced from Tb_Invoice & PDF endpoint) */}
       <PaymentInvoiceModal
-        payment={viewingInvoice}
+        payment={
+          detailedPayment && viewingInvoice && detailedPayment.paymentId === viewingInvoice.paymentId
+            ? detailedPayment
+            : viewingInvoice
+        }
         downloading={downloadingInvoice}
         isOpen={Boolean(viewingInvoice)}
         onClose={() => setViewingInvoice(null)}

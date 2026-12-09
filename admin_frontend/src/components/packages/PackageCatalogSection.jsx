@@ -317,9 +317,9 @@ export default function PackageCatalogSection({
       {/* Row 2: Filters Bar */}
       <form
         onSubmit={handleApply}
-        className="relative z-20 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 p-3.5 sm:p-4 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.08)] hover:border-indigo-300 transition-all duration-300 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end"
+        className="relative z-20 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 p-3.5 sm:p-4 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.08)] hover:border-indigo-300 transition-all duration-300 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 2xl:flex 2xl:items-end gap-3 items-end"
       >
-        <div className="sm:col-span-2 lg:col-span-4">
+        <div className="sm:col-span-2 lg:col-span-4 2xl:flex-1 2xl:min-w-[200px]">
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
@@ -332,7 +332,7 @@ export default function PackageCatalogSection({
           </div>
         </div>
 
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-4 2xl:w-[155px] 2xl:shrink-0">
           <label className="block text-[11px] font-bold text-slate-500 mb-1">Status</label>
           <CustomSelect
             options={[
@@ -348,7 +348,7 @@ export default function PackageCatalogSection({
           />
         </div>
 
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-4 2xl:w-[155px] 2xl:shrink-0">
           <label className="block text-[11px] font-bold text-slate-500 mb-1">Visibility</label>
           <CustomSelect
             options={[
@@ -364,7 +364,7 @@ export default function PackageCatalogSection({
           />
         </div>
 
-        <div className="lg:col-span-2">
+        <div className="sm:col-span-2 lg:col-span-8 2xl:w-[180px] 2xl:shrink-0">
           <label className="block text-[11px] font-bold text-slate-500 mb-1">Price Range</label>
           <CustomSelect
             options={[
@@ -381,19 +381,19 @@ export default function PackageCatalogSection({
           />
         </div>
 
-        <div className="sm:col-span-2 lg:col-span-2 flex items-center gap-2">
+        <div className="sm:col-span-2 lg:col-span-4 2xl:w-[195px] 2xl:shrink-0 flex items-center gap-2">
           <button
             type="submit"
-            className="flex-1 h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[12px] font-bold shadow-xs shadow-indigo-600/20 cursor-pointer transition-colors"
+            className="flex-1 min-w-0 h-10 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[12px] font-bold shadow-xs shadow-indigo-600/20 cursor-pointer transition-colors"
           >
             Apply
           </button>
           <button
             type="button"
             onClick={handleReset}
-            className="flex-1 lg:flex-none h-10 px-4 rounded-xl border border-indigo-200/80 bg-white hover:bg-indigo-50/70 text-slate-700 text-[12px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
+            className="flex-1 min-w-0 h-10 px-3 rounded-xl border border-indigo-200/80 bg-white hover:bg-indigo-50/70 text-slate-700 text-[12px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-indigo-600" />
+            <RotateCcw className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
             <span>Reset</span>
           </button>
         </div>

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { formatDateRangeLabel, formatDisplayDate, parseFlexibleDate } from '../../utils/dateFilterUtils';
@@ -116,7 +116,7 @@ export default function DateRangePicker({
     setCoords({ top, left });
   };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isOpen) return;
     updatePosition();
 
@@ -539,7 +539,7 @@ export default function DateRangePicker({
             <div
               ref={popoverRef}
               style={{ top: `${coords.top}px`, left: `${coords.left}px` }}
-              className="hidden md:block fixed w-[316px] bg-white/92 backdrop-blur-3xl border border-white/80 shadow-[0_14px_45px_rgba(15,23,42,0.14)] rounded-[18px] overflow-hidden z-[10020] p-4 animate-fade-in"
+              className="hidden md:block fixed w-[316px] bg-white border border-slate-200 shadow-[0_14px_45px_rgba(15,23,42,0.16)] rounded-[18px] overflow-hidden z-[10020] p-4 animate-fade-in"
             >
               {renderPopoverBody()}
             </div>

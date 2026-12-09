@@ -35,6 +35,7 @@ export default function PaymentInvoiceModal({
       : Number((numericTotal - gst).toFixed(2));
   const isRefunded = payment.status === 'Refunded' || payment.paymentStatus === 'Refunded';
   const hasInvoice = Boolean(payment.hasInvoice && payment.invoiceNo);
+  const canDownloadInvoice = Boolean(hasInvoice && payment.invoiceFileExists === true);
 
   return createPortal(
     <div className="fixed inset-0 z-[10000] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity">
@@ -131,7 +132,7 @@ export default function PaymentInvoiceModal({
                 Payment Reference
               </span>
               <p className="text-[13px] font-black text-slate-900">{payment.paymentMethod}</p>
-              <p className="text-[11.5px] text-slate-500 font-medium">Txn ID: {payment.txnId}</p>
+              <p className="text-[11.5px] text-slate-500 font-medium">Txn ID: {payment.txnId || 'null'}</p>
               <p className="text-[11.5px] text-slate-500 font-medium">
                 Gateway: {payment.gateway || 'Cashfree'}
               </p>
@@ -180,8 +181,15 @@ export default function PaymentInvoiceModal({
           </button>
           <button
             type="button"
-            disabled={!hasInvoice || downloading}
+            disabled={!canDownloadInvoice || downloading}
             onClick={() => onDownloadPdf?.(payment)}
+            title={
+              !hasInvoice
+                ? 'Invoice not generated'
+                : !canDownloadInvoice
+                ? 'Invoice PDF does not exist at the configured path'
+                : 'Download Invoice PDF'
+            }
             className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-45 text-white text-[12px] font-bold shadow-xs shadow-indigo-200 transition-all cursor-pointer disabled:cursor-not-allowed active:scale-95"
           >
             <Download className="w-3.5 h-3.5" />

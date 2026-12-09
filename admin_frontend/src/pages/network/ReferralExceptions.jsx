@@ -399,9 +399,9 @@ export default function ReferralExceptions() {
         onSubmit={handleApplyFilters}
         className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 p-3.5 sm:p-4 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.08)] hover:border-indigo-300 transition-all duration-300"
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 sm:gap-3 items-end">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 2xl:flex 2xl:items-end gap-2.5 sm:gap-3 items-end">
           {/* Date Range */}
-          <div className="lg:col-span-2">
+          <div className="sm:col-span-2 lg:col-span-3 2xl:w-[215px] 2xl:shrink-0">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1">
               Date Range
             </label>
@@ -416,7 +416,7 @@ export default function ReferralExceptions() {
           </div>
 
           {/* Exception Type */}
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-3 2xl:flex-1 2xl:min-w-[140px]">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1">
               Exception Type
             </label>
@@ -443,7 +443,7 @@ export default function ReferralExceptions() {
           </div>
 
           {/* Severity */}
-          <div className="lg:col-span-1">
+          <div className="lg:col-span-3 2xl:w-[130px] 2xl:shrink-0">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1">Severity</label>
             <div className="relative">
               <select
@@ -464,7 +464,7 @@ export default function ReferralExceptions() {
           </div>
 
           {/* Status */}
-          <div className="lg:col-span-1">
+          <div className="lg:col-span-3 2xl:w-[130px] 2xl:shrink-0">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1">Status</label>
             <div className="relative">
               <select
@@ -483,7 +483,7 @@ export default function ReferralExceptions() {
           </div>
 
           {/* Assigned Admin */}
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-4 2xl:w-[145px] 2xl:shrink-0">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1">
               Assigned Admin
             </label>
@@ -506,7 +506,7 @@ export default function ReferralExceptions() {
           </div>
 
           {/* Search Input */}
-          <div className="sm:col-span-2 lg:col-span-2">
+          <div className="sm:col-span-2 lg:col-span-4 2xl:flex-1 2xl:min-w-[165px]">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1">Search</label>
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -521,17 +521,17 @@ export default function ReferralExceptions() {
           </div>
 
           {/* Apply & Reset */}
-          <div className="sm:col-span-2 lg:col-span-2 flex items-center gap-2">
+          <div className="sm:col-span-2 lg:col-span-4 2xl:w-[175px] 2xl:shrink-0 flex items-center gap-2">
             <button
               type="submit"
-              className="flex-1 h-11 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white text-[12px] font-bold shadow-sm shadow-indigo-600/20 hover:shadow-md hover:shadow-indigo-600/30 transition-all cursor-pointer"
+              className="flex-1 min-w-0 h-11 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white text-[12px] font-bold shadow-sm shadow-indigo-600/20 hover:shadow-md hover:shadow-indigo-600/30 transition-all cursor-pointer"
             >
               Apply
             </button>
             <button
               type="button"
               onClick={handleResetFilters}
-              className="flex-1 h-11 px-3 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 hover:border-indigo-300 hover:text-indigo-600 active:scale-98 text-slate-700 text-[12px] font-bold shadow-2xs transition-all cursor-pointer"
+              className="flex-1 min-w-0 h-11 px-3 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 hover:border-indigo-300 hover:text-indigo-600 active:scale-98 text-slate-700 text-[12px] font-bold shadow-2xs transition-all cursor-pointer"
             >
               Reset
             </button>

@@ -2,11 +2,13 @@ import React from 'react';
 import { ShoppingCart, CheckCircle2, Clock, XCircle, RotateCcw } from 'lucide-react';
 
 export default function OrderStatsCards({ stats }) {
+  const fmt = (val) => Number(val ?? 0).toLocaleString('en-IN');
+
   const cards = [
     {
       id: 'total',
       title: 'Total Orders',
-      value: stats?.total ?? '2,846',
+      value: fmt(stats?.total),
       icon: ShoppingCart,
       cardBg: 'from-white/95 to-indigo-50/50',
       borderColor: 'border-indigo-100/70',
@@ -17,7 +19,7 @@ export default function OrderStatsCards({ stats }) {
     {
       id: 'completed',
       title: 'Successful Orders',
-      value: stats?.completed ?? '2,538',
+      value: fmt(stats?.completed),
       icon: CheckCircle2,
       cardBg: 'from-white/95 to-emerald-50/55',
       borderColor: 'border-emerald-100/80',
@@ -28,7 +30,7 @@ export default function OrderStatsCards({ stats }) {
     {
       id: 'pending',
       title: 'Pending Orders',
-      value: stats?.pending ?? '68',
+      value: fmt(stats?.pending),
       icon: Clock,
       cardBg: 'from-white/95 to-amber-50/55',
       borderColor: 'border-amber-100/80',
@@ -39,7 +41,7 @@ export default function OrderStatsCards({ stats }) {
     {
       id: 'failed',
       title: 'Failed Orders',
-      value: stats?.failed ?? '142',
+      value: fmt(stats?.failed),
       icon: XCircle,
       cardBg: 'from-white/95 to-rose-50/55',
       borderColor: 'border-rose-100/80',
@@ -50,7 +52,7 @@ export default function OrderStatsCards({ stats }) {
     {
       id: 'refunded',
       title: 'Refunded Orders',
-      value: stats?.refunded ?? '48',
+      value: fmt(stats?.refunded),
       icon: RotateCcw,
       cardBg: 'from-white/95 to-sky-50/55',
       borderColor: 'border-sky-100/80',

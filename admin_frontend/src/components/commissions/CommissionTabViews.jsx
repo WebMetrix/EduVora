@@ -553,16 +553,16 @@ export function CommissionLedgerView({ mode = 'transactions', onToast }) {
           e.preventDefault();
           setAppliedFilters(draftFilters);
         }}
-        className="bg-white/90 backdrop-blur-xl rounded-[16px] sm:rounded-[18px] p-3.5 sm:p-4 border border-indigo-100/60 shadow-[0_6px_24px_-6px_rgba(79,70,229,0.08)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end"
+        className="bg-white/90 backdrop-blur-xl rounded-[16px] sm:rounded-[18px] p-3.5 sm:p-4 border border-indigo-100/60 shadow-[0_6px_24px_-6px_rgba(79,70,229,0.08)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 2xl:flex 2xl:items-end gap-3 items-end"
       >
-        <div className="lg:col-span-3">
+        <div className="sm:col-span-2 lg:col-span-4 2xl:w-[225px] 2xl:shrink-0">
           <label className="block text-[11.5px] font-bold text-slate-700 mb-1">Date Range</label>
           <DateRangePicker
             value={draftFilters.dateRange}
             onChange={(val) => setDraftFilters((prev) => ({ ...prev, dateRange: val }))}
           />
         </div>
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-4 2xl:w-[165px] 2xl:shrink-0">
           <label className="block text-[11.5px] font-bold text-slate-700 mb-1">Level</label>
           <CustomSelect
             value={draftFilters.level}
@@ -574,7 +574,7 @@ export function CommissionLedgerView({ mode = 'transactions', onToast }) {
             ]}
           />
         </div>
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-4 2xl:w-[150px] 2xl:shrink-0">
           <label className="block text-[11.5px] font-bold text-slate-700 mb-1">Status</label>
           <CustomSelect
             value={draftFilters.status}
@@ -587,7 +587,7 @@ export function CommissionLedgerView({ mode = 'transactions', onToast }) {
             ]}
           />
         </div>
-        <div className="lg:col-span-3">
+        <div className="sm:col-span-2 lg:col-span-8 2xl:flex-1 2xl:min-w-[200px]">
           <label className="block text-[11.5px] font-bold text-slate-700 mb-1">Search</label>
           <div className="relative">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -600,10 +600,10 @@ export function CommissionLedgerView({ mode = 'transactions', onToast }) {
             />
           </div>
         </div>
-        <div className="lg:col-span-2 flex gap-2">
+        <div className="sm:col-span-2 lg:col-span-4 2xl:w-[170px] 2xl:shrink-0 flex gap-2">
           <button
             type="submit"
-            className="flex-1 h-9.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[12px] font-bold cursor-pointer transition-colors"
+            className="flex-1 min-w-0 h-9.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[12px] font-bold cursor-pointer transition-colors"
           >
             Search
           </button>
@@ -619,9 +619,9 @@ export function CommissionLedgerView({ mode = 'transactions', onToast }) {
               setDraftFilters(reset);
               setAppliedFilters(reset);
             }}
-            className="h-9.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] font-bold cursor-pointer inline-flex items-center justify-center gap-1"
+            className="h-9.5 px-3 shrink-0 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[12px] font-bold cursor-pointer inline-flex items-center justify-center gap-1"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="w-3.5 h-3.5 shrink-0" />
           </button>
         </div>
       </form>

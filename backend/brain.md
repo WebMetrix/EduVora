@@ -847,6 +847,35 @@ Powers all 6 tabs and detail modals of Admin Payments Management dynamically acr
   - **ActionType 6**: Inserts `[REFUND|Requested|<Method>|<Reason>]` into `Tb_OrderStatusTrail` for eligible `PaymentStatusId = 2` orders.
   - **ActionType 7**: Updates `[REFUND|...]` status/remarks in `Tb_OrderStatusTrail`; when marked `Refunded`, updates `Tb_Order.OrderStatusId = '4'` (`Cancelled`) and deactivates `Tb_UserPackage.IsActive = 0`.
 
+### `EV_AdminManageOrders`
+*(Pending Manual Execution — script saved at `backend/database/order_management_sp.sql`)*  
+Powers all 5 tabs and detail modals of Admin Orders & Invoices Management across Scoped Orders List & Stats (`1`: Orders, Invoices, Refunds & Cancellations, Order Status History, Order Exceptions), Single Order Details & Timeline (`2`), Update Order Status (`3`), and Export Dataset (`4`) using existing `Tb_OrderStatus` (`1 = Pending`, `2 = Completed`, `3 = Failed`, `4 = Cancelled`), `Tb_PaymentStatusMaster`, and `Tb_OrderStatusTrail`.
+- **Inputs**:
+  - `@ActionType INT = 1` (`1` = Scoped List & Stats, `2` = Single Order Details & Trail, `3` = Update Order Status, `4` = Export Dataset)
+  - `@TabMode INT = 1` (`1` = Orders, `2` = Invoices, `3` = Refunds & Cancellations, `4` = Order Status History, `5` = Order Exceptions)
+  - `@StartDate DATETIME = NULL`, `@EndDate DATETIME = NULL` (inclusive through `23:59:59.997`)
+  - `@PackageId INT = NULL` (Optional `PackageId` filter)
+  - `@PaymentMethod VARCHAR(50) = NULL` (Normalized method: `'UPI'`, `'Credit Card'`, `'Debit Card'`, `'Net Banking'`, `'Wallet'`, `'Not Selected'`)
+  - `@StatusFilter VARCHAR(50) = NULL` (`'Completed'`, `'Pending'`, `'Failed'`, `'Refunded'`)
+  - `@SearchQuery NVARCHAR(150) = NULL` (OrderNumber, InvoiceNumber, TransactionId, UserID, FullName, EmailAddress)
+  - `@PageNumber INT = 1`, `@PageSize INT = 10`
+  - `@OrderId INT = NULL`, `@OrderIds VARCHAR(MAX) = NULL`, `@OrderIdentifier NVARCHAR(100) = NULL`
+  - `@TargetStatusId INT = NULL` (`1` = Pending, `2` = Completed, `3` = Failed, `4` = Cancelled/Refunded)
+  - `@Remarks NVARCHAR(255) = NULL`, `@AdminUUID VARCHAR(36) = NULL`
+- **Outputs**:
+  - **ActionType 1 (Scoped List & Stats)**:
+    1. **Result Set 1 (Global & Tab Stats + FilteredCount)**: `TotalOrders`, `CompletedOrders`, `PendingOrders`, `FailedOrders`, `RefundedOrders`, `InvoicesCount`, `RefundsTabCount`, `HistoryTabCount`, `ExceptionsTabCount`, `FilteredCount`
+    2. **Result Set 2 (Paginated Orders)**: `OrderId`, `OrderNumber`, `UUID`, `UserID`, `FullName`, `EmailAddress`, `MobileNumber`, `ProfilePicturePath`, `PackageId`, `PackageName`, `PackagePrice`, `TotalAmount`, `GSTAmount`, `SubTotal`, `OrderStatusId`, `DisplayStatus`, `PaymentId`, `PaymentStatusId`, `PaymentStatusDisplay`, `NormalizedMethod`, `TransactionId`, `GatewayName`, `OrderDate`, `PaymentDate`, `InvoiceId`, `InvoiceNumber`, `HasInvoice`, `BillingName`, `BillingAddress`, `InvoiceSubTotal`, `InvoiceGSTAmount`, `InvoiceTotalAmount`, `InvoiceDate`, `InvoicePath`, `IsRefunded`, `LatestTrailRemarks`, `TrailDate`, `LatestChangedByName`
+    3. **Result Set 3 (Active Packages)**: `PackageId`, `PackageName`, `Price`
+    4. **Result Set 4 (Distinct Normalized Payment Methods)**: `MethodName`
+  - **ActionType 2 (Single Order Details & Trail)**:
+    1. **Result Set 1**: Order, User (`DateOfBirth`, resolved `CityName` via `Tb_Cities`, `StateName`, `CountryName`, `CustomerUUID`), Package (`PackageDescription`, `TotalCourses`, `TotalEBooks`, `TotalAudio`, `HasActivePackageAccess`), Payment (`TransactionId`, `NormalizedMethod`, `GatewayName`, `GatewayResponse`), and Invoice (`InvoiceNumber`, `HasInvoice`, `BillingName`, `BillingAddress`, `InvoiceSubTotal`, `InvoiceGSTAmount`, `InvoiceTotalAmount`, `InvoiceDate`, `InvoicePath`)
+    2. **Result Set 2 (Audit Trail)**: `TrailId`, `OrderId`, `PrevStatusId`, `NextStatusId`, `Comments`, `ChangedBy`, `ChangedByName`, `ModifiedDate`
+  - **ActionType 3 (Update Order Status)**: `Success`, `Message`, `AffectedCount`
+  - **ActionType 4 (Export Dataset)**: Unpaginated filtered or selected `@OrderIds` dataset for CSV export
+- **Updates**:
+  - **ActionType 3**: Logs `[STATUS|<StatusLabel>]` entries to `Tb_OrderStatusTrail`, updates `Tb_Order.OrderStatusId`, syncs `Tb_Payment.PaymentStatusId` (`1`, `2`, `3`), inserts missing `Tb_UserPackage` entitlement when `Completed` (`2`), and deactivates `Tb_UserPackage` when `Cancelled/Refunded` (`4`).
+
 ### `EV_ManageUserKYC`
 Manages KYC operations including retrieving, submitting, and updating the status of a user's KYC application.
 - **Inputs**: `@Action INT` (1 = GET, 2 = SUBMIT, 3 = UPDATE_STATUS), `@UUID VARCHAR(36)`, `@ApplicationId VARCHAR(50)`, `@PanNumber VARCHAR(20)`, `@IdentityTypeId INT`, `@IdentityProofNumber VARCHAR(50)`, `@IdentityProofFrontPath NVARCHAR(MAX)`, `@IdentityProofBackPath NVARCHAR(MAX)`, `@PanCardPath NVARCHAR(MAX)`, `@KYCStatusId INT`, `@RejectionReasonId INT`

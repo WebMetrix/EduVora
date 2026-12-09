@@ -103,7 +103,7 @@ export default function CommissionOverviewSection({ onViewAll }) {
     setAppliedFilters(reset);
   };
 
-  const { kpis, trendData, donutData, totalCommission, packageRows, recentTxns } = useMemo(() => {
+  const { kpis, trendData, donutData, levelLegendItems, totalCommission, packageRows, recentTxns } = useMemo(() => {
     const rawKpis = overview.kpis || {};
     const total = Number(rawKpis.totalCommission || 0);
     const paid = Number(rawKpis.paidCommission || 0);
@@ -173,6 +173,10 @@ export default function CommissionOverviewSection({ onViewAll }) {
         },
       ],
       trendData: overview.trendData || [],
+      levelLegendItems: [
+        { name: 'Level 1 Commission', value: l1Total, pct: `${l1Pct}%`, amount: formatINR(l1Total), color: '#4F46E5' },
+        { name: 'Level 2 Commission', value: l2Total, pct: `${l2Pct}%`, amount: formatINR(l2Total), color: '#C4B5FD' },
+      ],
       donutData: [
         { name: 'Level 1 Commission', value: l1Total, pct: `${l1Pct}%`, amount: formatINR(l1Total), color: '#4F46E5' },
         { name: 'Level 2 Commission', value: l2Total, pct: `${l2Pct}%`, amount: formatINR(l2Total), color: '#C4B5FD' },
@@ -201,9 +205,9 @@ export default function CommissionOverviewSection({ onViewAll }) {
       {/* Row 1: Filters Card */}
       <form
         onSubmit={handleApply}
-        className="relative z-20 rounded-2xl sm:rounded-3xl bg-white/95 backdrop-blur-xl border border-indigo-100/70 p-3.5 sm:p-4 shadow-[0_6px_24px_-6px_rgba(79,70,229,0.08)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end"
+        className="relative z-20 rounded-2xl sm:rounded-3xl bg-white/95 backdrop-blur-xl border border-indigo-100/70 p-3.5 sm:p-4 shadow-[0_6px_24px_-6px_rgba(79,70,229,0.08)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 2xl:flex 2xl:items-end gap-3 items-end"
       >
-        <div className="lg:col-span-4">
+        <div className="sm:col-span-2 lg:col-span-4 xl:col-span-3 2xl:w-[235px] 2xl:shrink-0">
           <label className="block text-[11.5px] font-bold text-slate-700 mb-1.5">
             Date Range
           </label>
@@ -216,7 +220,7 @@ export default function CommissionOverviewSection({ onViewAll }) {
           />
         </div>
 
-        <div className="lg:col-span-3">
+        <div className="lg:col-span-4 xl:col-span-3 2xl:flex-1 2xl:min-w-[160px]">
           <label className="block text-[11.5px] font-bold text-slate-700 mb-1.5">
             Package
           </label>
@@ -230,7 +234,7 @@ export default function CommissionOverviewSection({ onViewAll }) {
           />
         </div>
 
-        <div className="lg:col-span-3">
+        <div className="lg:col-span-4 xl:col-span-3 2xl:flex-1 2xl:min-w-[175px]">
           <label className="block text-[11.5px] font-bold text-slate-700 mb-1.5">
             Commission Level
           </label>
@@ -248,20 +252,20 @@ export default function CommissionOverviewSection({ onViewAll }) {
           />
         </div>
 
-        <div className="sm:col-span-2 lg:col-span-2 flex items-center gap-2">
+        <div className="sm:col-span-2 lg:col-span-4 xl:col-span-3 2xl:w-[195px] 2xl:shrink-0 flex items-center gap-2">
           <button
             type="submit"
-            className="flex-1 h-10 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[12px] font-bold shadow-xs shadow-indigo-600/20 inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+            className="flex-1 min-w-0 h-10 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[12px] font-bold shadow-xs shadow-indigo-600/20 inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
           >
-            <Search className="w-3.5 h-3.5" />
+            <Search className="w-3.5 h-3.5 shrink-0" />
             <span>Apply</span>
           </button>
           <button
             type="button"
             onClick={handleReset}
-            className="flex-1 lg:flex-none h-10 px-3.5 rounded-xl border border-indigo-200/80 bg-white hover:bg-indigo-50/70 text-slate-700 text-[12px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+            className="flex-1 min-w-0 h-10 px-3 rounded-xl border border-indigo-200/80 bg-white hover:bg-indigo-50/70 text-slate-700 text-[12px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-indigo-600" />
+            <RotateCcw className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
             <span>Reset</span>
           </button>
         </div>
@@ -335,65 +339,71 @@ export default function CommissionOverviewSection({ onViewAll }) {
             </div>
           </div>
 
-          <div className="relative z-10 w-full flex-1 min-h-[225px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={trendData} margin={{ top: 10, right: 10, left: 4, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="commTrendL1" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#4F46E5" stopOpacity={0.2} />
-                    <stop offset="95%" stopColor="#4F46E5" stopOpacity={0.01} />
-                  </linearGradient>
-                  <linearGradient id="commTrendL2" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#A78BFA" stopOpacity={0.2} />
-                    <stop offset="95%" stopColor="#A78BFA" stopOpacity={0.01} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" opacity={0.7} />
-                <XAxis
-                  dataKey="date"
-                  tickLine={false}
-                  axisLine={{ stroke: '#CBD5E1' }}
-                  interval={1}
-                  tick={{ fill: '#64748B', fontSize: 10, fontWeight: 600 }}
-                  dy={6}
-                />
-                <YAxis
-                  tickLine={false}
-                  axisLine={false}
-                  tickFormatter={(v) => (v === 0 ? '₹0' : `₹${Number(v).toLocaleString('en-IN')}`)}
-                  tick={{ fill: '#64748B', fontSize: 10, fontWeight: 600 }}
-                />
-                <Tooltip content={<CustomCommissionTooltip />} />
-                {appliedFilters.level !== 'L2' && (
-                  <Area
-                    type="monotone"
-                    dataKey="l1"
-                    name="Level 1 Commission"
-                    stroke="#4F46E5"
-                    strokeWidth={2.3}
-                    fillOpacity={1}
-                    fill="url(#commTrendL1)"
-                    dot={{ stroke: '#4F46E5', strokeWidth: 2, fill: '#FFFFFF', r: 3 }}
-                    activeDot={{ stroke: '#4F46E5', strokeWidth: 2, fill: '#4F46E5', r: 5 }}
-                    isAnimationActive={false}
+          <div className="relative z-10 w-full flex-1 min-h-[225px] flex items-center justify-center">
+            {trendData.length > 0 ? (
+              <ResponsiveContainer width="100%" height={225}>
+                <AreaChart data={trendData} margin={{ top: 10, right: 10, left: 4, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="commTrendL1" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#4F46E5" stopOpacity={0.2} />
+                      <stop offset="95%" stopColor="#4F46E5" stopOpacity={0.01} />
+                    </linearGradient>
+                    <linearGradient id="commTrendL2" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#A78BFA" stopOpacity={0.2} />
+                      <stop offset="95%" stopColor="#A78BFA" stopOpacity={0.01} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" opacity={0.7} />
+                  <XAxis
+                    dataKey="date"
+                    tickLine={false}
+                    axisLine={{ stroke: '#CBD5E1' }}
+                    interval={1}
+                    tick={{ fill: '#64748B', fontSize: 10, fontWeight: 600 }}
+                    dy={6}
                   />
-                )}
-                {appliedFilters.level !== 'L1' && (
-                  <Area
-                    type="monotone"
-                    dataKey="l2"
-                    name="Level 2 Commission"
-                    stroke="#A78BFA"
-                    strokeWidth={2}
-                    fillOpacity={1}
-                    fill="url(#commTrendL2)"
-                    dot={{ stroke: '#A78BFA', strokeWidth: 2, fill: '#FFFFFF', r: 2.8 }}
-                    activeDot={{ stroke: '#A78BFA', strokeWidth: 2, fill: '#A78BFA', r: 4.5 }}
-                    isAnimationActive={false}
+                  <YAxis
+                    tickLine={false}
+                    axisLine={false}
+                    tickFormatter={(v) => (v === 0 ? '₹0' : `₹${Number(v).toLocaleString('en-IN')}`)}
+                    tick={{ fill: '#64748B', fontSize: 10, fontWeight: 600 }}
                   />
-                )}
-              </AreaChart>
-            </ResponsiveContainer>
+                  <Tooltip content={<CustomCommissionTooltip />} />
+                  {appliedFilters.level !== 'L2' && (
+                    <Area
+                      type="monotone"
+                      dataKey="l1"
+                      name="Level 1 Commission"
+                      stroke="#4F46E5"
+                      strokeWidth={2.3}
+                      fillOpacity={1}
+                      fill="url(#commTrendL1)"
+                      dot={{ stroke: '#4F46E5', strokeWidth: 2, fill: '#FFFFFF', r: 3 }}
+                      activeDot={{ stroke: '#4F46E5', strokeWidth: 2, fill: '#4F46E5', r: 5 }}
+                      isAnimationActive={false}
+                    />
+                  )}
+                  {appliedFilters.level !== 'L1' && (
+                    <Area
+                      type="monotone"
+                      dataKey="l2"
+                      name="Level 2 Commission"
+                      stroke="#A78BFA"
+                      strokeWidth={2}
+                      fillOpacity={1}
+                      fill="url(#commTrendL2)"
+                      dot={{ stroke: '#A78BFA', strokeWidth: 2, fill: '#FFFFFF', r: 2.8 }}
+                      activeDot={{ stroke: '#A78BFA', strokeWidth: 2, fill: '#A78BFA', r: 4.5 }}
+                      isAnimationActive={false}
+                    />
+                  )}
+                </AreaChart>
+              </ResponsiveContainer>
+            ) : (
+              <p className="text-[12px] font-semibold text-slate-400">
+                No commission trend data available for the selected filters.
+              </p>
+            )}
           </div>
         </div>
 
@@ -415,7 +425,11 @@ export default function CommissionOverviewSection({ onViewAll }) {
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
-                    data={donutData}
+                    data={
+                      donutData.length > 0
+                        ? donutData
+                        : [{ name: 'No Commission', value: 1, color: '#E2E8F0' }]
+                    }
                     cx="50%"
                     cy="50%"
                     innerRadius={48}
@@ -427,7 +441,10 @@ export default function CommissionOverviewSection({ onViewAll }) {
                     stroke="none"
                     isAnimationActive={false}
                   >
-                    {donutData.map((entry, idx) => (
+                    {(donutData.length > 0
+                      ? donutData
+                      : [{ name: 'No Commission', value: 1, color: '#E2E8F0' }]
+                    ).map((entry, idx) => (
                       <Cell key={idx} fill={entry.color} />
                     ))}
                   </Pie>
@@ -443,7 +460,7 @@ export default function CommissionOverviewSection({ onViewAll }) {
             </div>
 
             <div className="flex-1 min-w-0 w-full space-y-3">
-              {donutData.map((item) => (
+              {levelLegendItems.map((item) => (
                 <div
                   key={item.name}
                   className="flex items-start gap-2.5 p-2 rounded-xl hover:bg-slate-50/90 transition-colors"

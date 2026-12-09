@@ -139,7 +139,16 @@ export const downloadPaymentInvoice = createAsyncThunk(
       window.URL.revokeObjectURL(downloadUrl);
       return { paymentId };
     } catch (error) {
-      return rejectWithValue(error.response?.data?.message || 'Invoice PDF file not found on server.');
+      let message = error.response?.data?.message;
+      if (!message && error.response?.data instanceof Blob) {
+        try {
+          const text = await error.response.data.text();
+          message = JSON.parse(text)?.message;
+        } catch {
+          // ignore non-JSON blob payload
+        }
+      }
+      return rejectWithValue(message || 'Invoice PDF file not found on server.');
     }
   }
 );

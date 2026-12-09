@@ -4,7 +4,7 @@ import pool, { sql } from '../../config/db.js';
 import logger from '../../utils/logger.js';
 import { sendEmail } from '../../services/emailService.js';
 import EmailEvents from '../../utils/emailEvents.js';
-import { getInvoicesRepositoryPath } from '../../services/invoiceService.js';
+import { resolveInvoicePdfPath } from '../../utils/invoicePathResolver.js';
 
 const METHOD_COLORS = {
     UPI: '#4F46E5',
@@ -71,10 +71,12 @@ const stripHtmlText = (html = '') => {
 };
 
 // Parse Cashfree GatewayResponse JSON safely for gateway IDs, bank ref & message
-const parseGatewayMeta = (rawJson, fallbackTxnId) => {
+const parseGatewayMeta = (rawJson, fallbackTxnId, paymentId) => {
+    const syntheticId = paymentId ? `PAY-${paymentId}` : null;
+    const realDbTxnId = fallbackTxnId && fallbackTxnId !== syntheticId ? String(fallbackTxnId) : null;
     if (!rawJson) {
         return {
-            gatewayTxnId: fallbackTxnId || '-',
+            gatewayTxnId: realDbTxnId || '-',
             gatewayRefNo: '-',
             gatewayMessage: '',
             webhookType: 'Initiated (No Webhook)',
@@ -86,7 +88,7 @@ const parseGatewayMeta = (rawJson, fallbackTxnId) => {
         const pay = parsed?.data?.payment || {};
         const gw = parsed?.data?.payment_gateway_details || {};
         return {
-            gatewayTxnId: String(pay.cf_payment_id || gw.gateway_payment_id || fallbackTxnId || '-'),
+            gatewayTxnId: String(pay.cf_payment_id || gw.gateway_payment_id || realDbTxnId || '-'),
             gatewayRefNo: String(pay.bank_reference || gw.gateway_order_id || '-'),
             gatewayMessage: String(pay.payment_message || ''),
             webhookType: String(parsed?.type || 'PAYMENT_WEBHOOK'),
@@ -94,7 +96,7 @@ const parseGatewayMeta = (rawJson, fallbackTxnId) => {
         };
     } catch {
         return {
-            gatewayTxnId: fallbackTxnId || '-',
+            gatewayTxnId: realDbTxnId || '-',
             gatewayRefNo: '-',
             gatewayMessage: '',
             webhookType: 'PAYMENT_WEBHOOK',
@@ -123,7 +125,11 @@ const computeDeltaLabel = (current, prev) => {
 
 // Normalize DB payment row into unified shape shared by Overview, Tables, Modals & CSV export
 const mapPaymentRow = (row) => {
-    const gwMeta = parseGatewayMeta(row.GatewayResponse, row.TransactionId);
+    const rawTxnId =
+        row.TransactionId && !/^PAY-\d+$/i.test(String(row.TransactionId).trim())
+            ? String(row.TransactionId).trim()
+            : null;
+    const gwMeta = parseGatewayMeta(row.GatewayResponse, rawTxnId, row.PaymentId);
     const displayStatus = row.DisplayStatus || 'Pending';
     const orderStatus =
         displayStatus === 'Refunded'
@@ -136,7 +142,7 @@ const mapPaymentRow = (row) => {
 
     return {
         paymentId: row.PaymentId,
-        txnId: row.TransactionId || `PAY-${row.PaymentId}`,
+        txnId: rawTxnId,
         orderId: row.OrderNumber || `ORD-${row.OrderId}`,
         numericOrderId: row.OrderId,
         invoiceNo: row.InvoiceNumber || null,
@@ -415,6 +421,8 @@ export const getPaymentDetails = async (req, res) => {
         }
 
         const mapped = mapPaymentRow(raw);
+        const resolvedInvoicePath =
+            raw.InvoicePath || raw.InvoiceNumber ? await resolveInvoicePdfPath(raw) : null;
         const cityLabel = raw.City && !/^\d+$/.test(String(raw.City).trim()) ? raw.City : null;
         const locationParts = [cityLabel, raw.State, raw.Country].filter(Boolean);
 
@@ -426,6 +434,7 @@ export const getPaymentDetails = async (req, res) => {
                 location: locationParts.length > 0 ? locationParts.join(', ') : '-',
                 packageDescription: stripHtmlText(raw.PackageDescription),
                 invoicePath: raw.InvoicePath || null,
+                invoiceFileExists: Boolean(resolvedInvoicePath),
                 customerUuid: raw.CustomerUUID || null,
                 totalCourses: Number(raw.TotalCourses || 0),
                 totalEBooks: Number(raw.TotalEBooks || 0),
@@ -533,7 +542,10 @@ export const getPaymentRefunds = async (req, res) => {
                 refundId: r.RefundId,
                 orderId: r.OrderNumber,
                 paymentId: r.PaymentId,
-                txnId: r.TransactionId,
+                txnId:
+                    r.TransactionId && !/^PAY-\d+$/i.test(String(r.TransactionId).trim())
+                        ? String(r.TransactionId).trim()
+                        : null,
                 userId: r.UserID || '-',
                 name: r.FullName || 'User',
                 email: r.EmailAddress || '-',
@@ -673,32 +685,7 @@ export const updateRefundStatus = async (req, res) => {
     }
 };
 
-// Resolve invoice file path on disk from Tb_Invoice.InvoicePath or Invoices repository folder
-const resolveInvoicePdfPath = async (raw) => {
-    if (raw?.InvoicePath && fs.existsSync(raw.InvoicePath)) {
-        return raw.InvoicePath;
-    }
-    if (raw?.CustomerUUID && raw?.OrderNumber) {
-        try {
-            const baseRepoPath = await getInvoicesRepositoryPath();
-            const userFolder = path.join(baseRepoPath, raw.CustomerUUID);
-            if (fs.existsSync(userFolder)) {
-                const files = fs.readdirSync(userFolder);
-                const byOrder = files.find((f) => f.includes(raw.OrderNumber) && f.endsWith('.pdf'));
-                if (byOrder) return path.join(userFolder, byOrder);
-                const byInv = raw.InvoiceNumber
-                    ? files.find((f) => f.includes(raw.InvoiceNumber) && f.endsWith('.pdf'))
-                    : null;
-                if (byInv) return path.join(userFolder, byInv);
-            }
-        } catch (err) {
-            logger.warn(`Failed looking up invoice repository path: ${err.message}`);
-        }
-    }
-    return null;
-};
-
-// GET /admin/payments/:paymentId/invoice (Streams real Invoice PDF from Tb_Invoice / repository)
+// GET /admin/payments/:paymentId/invoice (Streams real Invoice PDF strictly from file path on disk/UNC)
 export const downloadPaymentInvoice = async (req, res) => {
     // #swagger.tags = ['Admin Payment']
     try {
@@ -721,7 +708,7 @@ export const downloadPaymentInvoice = async (req, res) => {
         if (!filePath) {
             return res.status(404).json({
                 success: false,
-                message: 'Invoice PDF is not available on disk for this payment.',
+                message: 'Invoice PDF does not exist at the configured path.',
             });
         }
 
@@ -733,7 +720,7 @@ export const downloadPaymentInvoice = async (req, res) => {
     }
 };
 
-// POST /admin/payments/:paymentId/resend-invoice (Dispatches INVOICE_GENERATED email with PDF attachment)
+// POST /admin/payments/:paymentId/resend-invoice (Dispatches INVOICE_GENERATED email with PDF attachment if present at path)
 export const resendPaymentInvoice = async (req, res) => {
     // #swagger.tags = ['Admin Payment']
     try {
@@ -754,7 +741,7 @@ export const resendPaymentInvoice = async (req, res) => {
         if (!raw.EmailAddress) {
             return res.status(400).json({ success: false, message: 'Customer email address is missing.' });
         }
-        if (!raw.InvoiceNumber) {
+        if (!raw.InvoiceNumber && !raw.InvoicePath) {
             return res.status(400).json({
                 success: false,
                 message: 'No generated invoice exists in Tb_Invoice for this order yet.',
@@ -765,7 +752,7 @@ export const resendPaymentInvoice = async (req, res) => {
         const attachments = filePath
             ? [
                   {
-                      filename: `Invoice_${raw.InvoiceNumber}.pdf`,
+                      filename: `Invoice_${raw.InvoiceNumber || path.basename(filePath, '.pdf')}.pdf`,
                       path: filePath,
                       contentType: 'application/pdf',
                   },

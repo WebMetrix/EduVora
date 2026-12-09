@@ -94,7 +94,7 @@ export default function TransactionDetailsModal({
   const MethodIcon = methodCfg.icon;
 
   const gateway = transaction.gateway || 'Cashfree';
-  const gatewayTxnId = transaction.gatewayTxnId || transaction.txnId || '-';
+  const gatewayTxnId = transaction.gatewayTxnId || '-';
   const gatewayRefNo = transaction.gatewayRefNo || '-';
   const registeredOn = transaction.registeredOn || '-';
   const verifiedAt =
@@ -116,6 +116,7 @@ export default function TransactionDetailsModal({
   };
 
   const CopyBtn = ({ fieldKey, value, label }) => {
+    if (!value || value === '-') return null;
     const copied = copiedKey === fieldKey;
     return (
       <button
@@ -294,7 +295,7 @@ export default function TransactionDetailsModal({
                       </span>
                       <div className="flex items-center gap-1 min-w-0">
                         <span className="text-[12.5px] sm:text-[13.5px] font-black text-indigo-700 truncate">
-                          {transaction.txnId}
+                          {transaction.txnId || <span className="italic text-slate-400 font-semibold">null</span>}
                         </span>
                         <CopyBtn
                           fieldKey="txnId"
@@ -642,7 +643,11 @@ export default function TransactionDetailsModal({
                   className="w-full py-2 px-3 rounded-xl border border-indigo-200/80 bg-white hover:bg-indigo-50 text-indigo-700 text-[11.5px] font-bold shadow-2xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>{transaction.hasInvoice ? 'View / Download Invoice' : 'Invoice Details'}</span>
+                  <span>
+                    {transaction.hasInvoice && transaction.invoiceFileExists === true
+                      ? 'View / Download Invoice'
+                      : 'Invoice Details'}
+                  </span>
                 </button>
 
                 <button

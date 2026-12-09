@@ -9,6 +9,7 @@ import CommissionAuditEventModal from './CommissionAuditEventModal';
 import {
   Layers,
   FileSearch,
+  FileText,
   Coins,
   Check,
   Clock,
@@ -345,8 +346,8 @@ export default function CommissionHistorySection({ onToast }) {
             onSubmit={handleSearch}
             className="relative z-20 rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 p-3.5 sm:p-4 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.08)] hover:border-indigo-300 transition-all duration-300"
           >
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
-              <div className="sm:col-span-2 lg:col-span-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 2xl:flex 2xl:items-end gap-3 items-end">
+              <div className="sm:col-span-2 lg:col-span-4 2xl:w-[215px] 2xl:shrink-0">
                 <label className="block text-[11.5px] font-bold text-slate-600 mb-1 whitespace-nowrap">
                   Date Range
                 </label>
@@ -359,7 +360,7 @@ export default function CommissionHistorySection({ onToast }) {
                 />
               </div>
 
-              <div className="lg:col-span-2">
+              <div className="lg:col-span-4 2xl:flex-1 2xl:min-w-[140px]">
                 <label className="block text-[11.5px] font-bold text-slate-600 mb-1 whitespace-nowrap">
                   Package
                 </label>
@@ -373,7 +374,7 @@ export default function CommissionHistorySection({ onToast }) {
                 />
               </div>
 
-              <div className="lg:col-span-2">
+              <div className="lg:col-span-4 2xl:flex-1 2xl:min-w-[135px]">
                 <label className="block text-[11.5px] font-bold text-slate-600 mb-1 whitespace-nowrap">
                   Commission Type
                 </label>
@@ -392,7 +393,7 @@ export default function CommissionHistorySection({ onToast }) {
                 />
               </div>
 
-              <div className="lg:col-span-2">
+              <div className="lg:col-span-4 2xl:flex-1 2xl:min-w-[130px]">
                 <label className="block text-[11.5px] font-bold text-slate-600 mb-1 whitespace-nowrap">
                   Level
                 </label>
@@ -410,7 +411,7 @@ export default function CommissionHistorySection({ onToast }) {
                 />
               </div>
 
-              <div className="lg:col-span-1">
+              <div className="lg:col-span-4 2xl:flex-1 2xl:min-w-[130px]">
                 <label className="block text-[11.5px] font-bold text-slate-600 mb-1 whitespace-nowrap">
                   Status
                 </label>
@@ -430,20 +431,20 @@ export default function CommissionHistorySection({ onToast }) {
                 />
               </div>
 
-              <div className="sm:col-span-2 lg:col-span-2 flex items-center gap-2">
+              <div className="sm:col-span-2 lg:col-span-4 2xl:w-[190px] 2xl:shrink-0 flex items-center gap-2">
                 <button
                   type="submit"
-                  className="flex-1 h-10 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[12px] font-bold shadow-xs shadow-indigo-600/20 inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  className="flex-1 min-w-0 h-10 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[12px] font-bold shadow-xs shadow-indigo-600/20 inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
-                  <Search className="w-3.5 h-3.5" />
+                  <Search className="w-3.5 h-3.5 shrink-0" />
                   <span>Search</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="h-10 px-3.5 rounded-xl border border-indigo-200/80 bg-white hover:bg-indigo-50/70 text-slate-700 text-[12px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  className="flex-1 min-w-0 h-10 px-3 rounded-xl border border-indigo-200/80 bg-white hover:bg-indigo-50/70 text-slate-700 text-[12px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
-                  <RotateCcw className="w-3.5 h-3.5 text-indigo-600" />
+                  <RotateCcw className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
                   <span>Reset</span>
                 </button>
               </div>
@@ -451,9 +452,9 @@ export default function CommissionHistorySection({ onToast }) {
           </form>
 
           {/* Row 3: Commission History Table Card */}
-          <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.08)] hover:border-indigo-300 transition-all duration-300">
+          <div className="relative rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.08)] hover:border-indigo-300 transition-all duration-300">
             {/* Table Card Header */}
-            <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-indigo-100/60 flex flex-wrap items-center justify-between gap-3">
+            <div className="relative z-20 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-indigo-100/60 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
                   <Layers className="w-4 h-4 stroke-[2.2]" />
@@ -820,7 +821,14 @@ export default function CommissionHistorySection({ onToast }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-[12.5px]">
-                {filteredAudit.map((log) => (
+                {filteredAudit.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-12 text-center text-slate-400 font-semibold">
+                      No audit trail records found.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredAudit.map((log) => (
                   <tr key={log.id} className="hover:bg-indigo-50/35 transition-colors">
                     <td className="py-2.5 px-4">
                       <button
@@ -849,7 +857,7 @@ export default function CommissionHistorySection({ onToast }) {
                       {log.ip}
                     </td>
                   </tr>
-                ))}
+                )))}
               </tbody>
             </table>
           </div>
