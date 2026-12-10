@@ -2,13 +2,25 @@ import React from 'react';
 import { GitFork } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 
-export default function UserStatusDistributionCard() {
-  const data = [
-    { name: 'Active', count: '10,230', value: 10230, percentage: '79.6%', color: '#10B981' },
-    { name: 'Inactive', count: '1,842', value: 1842, percentage: '14.3%', color: '#EF4444' },
-    { name: 'Pending KYC', count: '614', value: 614, percentage: '4.8%', color: '#F59E0B' },
-    { name: 'Suspended', count: '160', value: 160, percentage: '1.3%', color: '#6366F1' },
+export default function UserStatusDistributionCard({ kpis = {} }) {
+  const totalUsers = Number(kpis.totalUsers || 0);
+  const active = Number(kpis.activeUsers || 0);
+  const inactive = Number(kpis.inactiveUsers || 0);
+  const pendingKyc = Number(kpis.pendingKycUsers || 0);
+  const kycRejected = Number(kpis.kycRejectedUsers || 0);
+
+  const pct = (n) => (totalUsers > 0 ? `${((n * 100) / totalUsers).toFixed(1)}%` : '0.0%');
+
+  const rawRows = [
+    { name: 'Active', count: active.toLocaleString('en-IN'), value: active, percentage: pct(active), color: '#10B981' },
+    { name: 'Inactive', count: inactive.toLocaleString('en-IN'), value: inactive, percentage: pct(inactive), color: '#EF4444' },
+    { name: 'Pending KYC', count: pendingKyc.toLocaleString('en-IN'), value: pendingKyc, percentage: pct(pendingKyc), color: '#F59E0B' },
+    { name: 'KYC Rejected', count: kycRejected.toLocaleString('en-IN'), value: kycRejected, percentage: pct(kycRejected), color: '#6366F1' },
   ];
+
+  const nonZero = rawRows.filter((d) => d.value > 0);
+  const pieData = nonZero.length > 0 ? nonZero : [{ name: 'No Users', value: 1, color: '#E2E8F0' }];
+  const data = rawRows;
 
   return (
     <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 p-4 sm:p-5 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.12)] hover:border-indigo-300 transition-all duration-300 group flex flex-col justify-between h-full w-full">
@@ -34,7 +46,7 @@ export default function UserStatusDistributionCard() {
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
-                data={data}
+                data={pieData}
                 cx="50%"
                 cy="50%"
                 innerRadius={42}
@@ -46,7 +58,7 @@ export default function UserStatusDistributionCard() {
                 stroke="none"
                 isAnimationActive={false}
               >
-                {data.map((entry, index) => (
+                {pieData.map((entry, index) => (
                   <Cell key={`cell-${index}`} fill={entry.color} />
                 ))}
               </Pie>
@@ -56,7 +68,7 @@ export default function UserStatusDistributionCard() {
           {/* Centered Total Label */}
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
             <span className="text-[17px] sm:text-[18px] font-black text-slate-900 leading-tight">
-              12,846
+              {totalUsers.toLocaleString('en-IN')}
             </span>
             <span className="text-[10px] font-bold text-slate-400 leading-tight mt-0.5">
               Total Users

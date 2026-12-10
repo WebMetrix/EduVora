@@ -237,6 +237,14 @@ export default function GenealogyTreeCanvas({
           </>
         )}
 
+        {level1Groups.length === 0 && (
+          <div className="mt-4">
+            <span className="px-4 py-1.5 rounded-xl bg-slate-100 text-slate-500 border border-slate-200/80 text-[11px] font-bold">
+              No direct downline referrals
+            </span>
+          </div>
+        )}
+
         {level1Groups.length > 0 && !rootExpanded && (
           <div className="mt-4">
             <button

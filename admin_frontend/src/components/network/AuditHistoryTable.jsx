@@ -4,13 +4,33 @@ import {
 } from 'lucide-react';
 
 const STATUS_STYLE = {
+  Completed: {
+    pill: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
+    dot: 'bg-emerald-500',
+  },
+  Active: {
+    pill: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
+    dot: 'bg-emerald-500',
+  },
   Recorded: {
     pill: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
     dot: 'bg-emerald-500',
   },
+  'Pending Review': {
+    pill: 'bg-amber-50 text-amber-700 border-amber-200/80',
+    dot: 'bg-amber-400',
+  },
   Review: {
     pill: 'bg-amber-50 text-amber-700 border-amber-200/80',
     dot: 'bg-amber-400',
+  },
+  Reversed: {
+    pill: 'bg-rose-50 text-rose-600 border-rose-200/80',
+    dot: 'bg-rose-500',
+  },
+  Inactive: {
+    pill: 'bg-slate-100 text-slate-600 border-slate-200/80',
+    dot: 'bg-slate-400',
   },
   Open: {
     pill: 'bg-rose-50 text-rose-600 border-rose-200/80',
@@ -269,7 +289,7 @@ export default function AuditHistoryTable({
       <div className="relative z-10 px-4 sm:px-5 py-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[11.5px] text-slate-500">
         <span className="font-medium">
           Showing {events.length === 0 ? 0 : (safePage - 1) * pageSize + 1} to{' '}
-          {Math.min(safePage * pageSize, events.length)} of 1,245 entries
+          {Math.min(safePage * pageSize, events.length)} of {events.length} entries
         </span>
 
         <div className="flex items-center gap-1 self-end sm:self-auto">
@@ -282,11 +302,11 @@ export default function AuditHistoryTable({
           >
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
-          {[1, 2, 3, 4, 5].map((pNum) => (
+          {Array.from({ length: totalPages }, (_, i) => i + 1).map((pNum) => (
             <button
               key={pNum}
               type="button"
-              onClick={() => setPage(pNum <= totalPages ? pNum : 1)}
+              onClick={() => setPage(pNum)}
               className={`w-7 h-7 rounded-lg text-[11.5px] font-bold flex items-center justify-center cursor-pointer transition-colors ${
                 safePage === pNum
                   ? 'bg-indigo-600 text-white shadow-xs'
@@ -296,14 +316,6 @@ export default function AuditHistoryTable({
               {pNum}
             </button>
           ))}
-          <span className="px-1 text-slate-400 font-bold">...</span>
-          <button
-            type="button"
-            onClick={() => setPage(totalPages)}
-            className="h-7 px-2 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-[11.5px] font-bold flex items-center justify-center cursor-pointer"
-          >
-            156
-          </button>
           <button
             type="button"
             disabled={safePage >= totalPages}

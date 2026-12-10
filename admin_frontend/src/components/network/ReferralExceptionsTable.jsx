@@ -170,7 +170,7 @@ export default function ReferralExceptionsTable({
                               type="button"
                               onClick={() => {
                                 setOpenMenuId(null);
-                                onQuickResolve?.(row.id);
+                                onQuickResolve?.(row);
                               }}
                               className="w-full px-3 py-1.5 text-[11.5px] font-semibold text-emerald-700 hover:bg-emerald-50 flex items-center gap-2 cursor-pointer"
                             >
@@ -275,7 +275,7 @@ export default function ReferralExceptionsTable({
       <div className="relative z-10 px-4 sm:px-5 py-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[11.5px] text-slate-500">
         <span className="font-medium">
           Showing {exceptions.length === 0 ? 0 : (safePage - 1) * pageSize + 1} to{' '}
-          {Math.min(safePage * pageSize, exceptions.length)} of 24 entries
+          {Math.min(safePage * pageSize, exceptions.length)} of {exceptions.length} entries
         </span>
 
         <div className="flex items-center gap-1 self-end sm:self-auto">
@@ -288,11 +288,11 @@ export default function ReferralExceptionsTable({
           >
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
-          {[1, 2, 3, 4].map((pNum) => (
+          {Array.from({ length: totalPages }, (_, i) => i + 1).map((pNum) => (
             <button
               key={pNum}
               type="button"
-              onClick={() => setPage(pNum <= totalPages ? pNum : 1)}
+              onClick={() => setPage(pNum)}
               className={`w-7 h-7 rounded-lg text-[11.5px] font-bold flex items-center justify-center cursor-pointer transition-colors ${
                 safePage === pNum
                   ? 'bg-indigo-600 text-white shadow-xs'

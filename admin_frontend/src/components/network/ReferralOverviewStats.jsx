@@ -1,14 +1,21 @@
 import React from 'react';
 import { Users, GitFork, User } from 'lucide-react';
 
-export default function ReferralOverviewStats() {
+export default function ReferralOverviewStats({ kpis = {} }) {
+  const formatNum = (val) => Number(val || 0).toLocaleString('en-IN');
+  const formatPct = (val) => {
+    const n = Number(val || 0);
+    return `${Math.abs(n).toFixed(1).replace(/\.0$/, '')}%`;
+  };
+
   const stats = [
     {
       id: 'total-users',
       label: 'Total Users',
-      value: '12,846',
-      trend: '12%',
-      trendLabel: 'vs last month',
+      value: formatNum(kpis.totalUsers),
+      trend: formatPct(kpis.usersGrowthPct),
+      isDown: Number(kpis.usersGrowthPct || 0) < 0,
+      trendLabel: 'vs prior period',
       icon: Users,
       iconBg: 'bg-indigo-50',
       iconColor: 'text-indigo-600',
@@ -17,9 +24,10 @@ export default function ReferralOverviewStats() {
     {
       id: 'total-referrals',
       label: 'Total Referrals',
-      value: '24,312',
-      trend: '14%',
-      trendLabel: 'vs last month',
+      value: formatNum(kpis.totalReferrals),
+      trend: formatPct(kpis.referralsGrowthPct),
+      isDown: Number(kpis.referralsGrowthPct || 0) < 0,
+      trendLabel: 'L1 + L2 connections',
       icon: GitFork,
       iconBg: 'bg-sky-50',
       iconColor: 'text-sky-600',
@@ -28,9 +36,10 @@ export default function ReferralOverviewStats() {
     {
       id: 'direct-referrals',
       label: 'Direct Referrals (Level 1)',
-      value: '16,420',
-      trend: '11%',
-      trendLabel: 'vs last month',
+      value: formatNum(kpis.directReferrals),
+      trend: `${Number(kpis.directSharePct || 0).toFixed(1).replace(/\.0$/, '')}%`,
+      isDown: false,
+      trendLabel: 'share of referrals',
       icon: User,
       iconBg: 'bg-emerald-50',
       iconColor: 'text-emerald-600',
@@ -39,9 +48,10 @@ export default function ReferralOverviewStats() {
     {
       id: 'indirect-referrals',
       label: 'Indirect Referrals (Level 2)',
-      value: '7,892',
-      trend: '21%',
-      trendLabel: 'vs last month',
+      value: formatNum(kpis.indirectReferrals),
+      trend: `${Number(kpis.indirectSharePct || 0).toFixed(1).replace(/\.0$/, '')}%`,
+      isDown: false,
+      trendLabel: 'share of referrals',
       icon: Users,
       iconBg: 'bg-orange-50',
       iconColor: 'text-orange-600',
@@ -76,8 +86,12 @@ export default function ReferralOverviewStats() {
                 <span className="text-[11.5px] sm:text-[12.5px] font-semibold text-slate-500 truncate group-hover:text-slate-700 transition-colors">
                   {s.label}
                 </span>
-                <span className="text-[9.5px] sm:text-[10.5px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full inline-flex items-center gap-0.5 shrink-0 bg-emerald-50 text-emerald-600 border border-emerald-100/60">
-                  <span>↑</span>
+                <span className={`text-[9.5px] sm:text-[10.5px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full inline-flex items-center gap-0.5 shrink-0 border ${
+                  s.isDown
+                    ? 'bg-rose-50 text-rose-600 border-rose-100/60'
+                    : 'bg-emerald-50 text-emerald-600 border-emerald-100/60'
+                }`}>
+                  <span>{s.isDown ? '↓' : '↑'}</span>
                   <span>{s.trend}</span>
                 </span>
               </div>

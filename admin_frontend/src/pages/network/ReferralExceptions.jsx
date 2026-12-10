@@ -1,220 +1,30 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronDown, Search, Download } from 'lucide-react';
+import { useDispatch, useSelector } from 'react-redux';
+import { Search, Download, AlertCircle, CheckCircle2, X } from 'lucide-react';
 import ReferralExceptionsStats from '../../components/network/ReferralExceptionsStats';
 import ReferralExceptionsTable from '../../components/network/ReferralExceptionsTable';
 import ExceptionDetailsModal from '../../components/network/ExceptionDetailsModal';
 import DateRangePicker from '../../components/common/DateRangePicker';
-import { isDateWithinRange } from '../../utils/dateFilterUtils';
-
-const INITIAL_EXCEPTIONS = [
-  {
-    id: 'EXC-00041',
-    exceptionType: 'Invalid Sponsor Relationship',
-    memberId: 'EV1025',
-    memberName: 'Rohan Mehta',
-    sponsorId: 'EV9999',
-    sponsorSub: '(Does not exist)',
-    severity: 'High',
-    status: 'Open',
-    detectedDate: '12 Oct 2026',
-    detectedTime: '10:24 AM',
-    assignedAdmin: 'Unassigned',
-    shortSummary: 'Member EV1025 references sponsor EV9999, but the sponsor does not exist.',
-    description:
-      'Member EV1025 (Rohan Mehta) is assigned to sponsor EV9999, but the sponsor does not exist in the system.',
-    recommendedAction:
-      'Verify the correct sponsor for this member. If required, contact the member or review registration logs.',
-    orderRecordNote: 'No orders found for this member.',
-    commissionRecordNote: 'No commission records found.',
-    evidenceEvents: [
-      {
-        title: 'Member Registered',
-        detail: 'Sponsor ID: EV9999 (Not found)',
-        time: '12 Oct 2026, 10:24 AM',
-        dotColor: 'bg-emerald-500',
-      },
-      {
-        title: 'Referral Link Used',
-        detail: 'Link: https://eduvora.com/r/EV9999',
-        time: '12 Oct 2026, 10:23 AM',
-        dotColor: 'bg-amber-400',
-      },
-      {
-        title: 'System Validation Failed',
-        detail: 'Sponsor EV9999 does not exist.',
-        time: '12 Oct 2026, 10:24 AM',
-        dotColor: 'bg-emerald-500',
-        isError: true,
-      },
-    ],
-  },
-  {
-    id: 'EXC-00042',
-    exceptionType: 'Missing Referral Attribution',
-    memberId: 'EV1088',
-    memberName: 'Priya Sharma',
-    sponsorId: '-',
-    sponsorSub: '',
-    severity: 'Medium',
-    status: 'Under Investigation',
-    detectedDate: '11 Oct 2026',
-    detectedTime: '04:18 PM',
-    assignedAdmin: 'Admin User',
-    shortSummary: 'Member EV1088 completed checkout without a tracked sponsor attribution.',
-    description:
-      'Member EV1088 (Priya Sharma) submitted an invite claim post-signup, requiring manual sponsor attribution check.',
-    recommendedAction:
-      'Review referral session cookies and confirm invite link timestamp before assigning sponsor.',
-    orderRecordNote: 'Order #ORD-5521 verified (Pro Package).',
-    commissionRecordNote: 'Pending attribution lock.',
-    evidenceEvents: [
-      {
-        title: 'Member Registered',
-        detail: 'No referral token captured during signup',
-        time: '11 Oct 2026, 04:18 PM',
-        dotColor: 'bg-amber-400',
-      },
-      {
-        title: 'Post-Signup Claim Filed',
-        detail: 'Ticket #REQ-000142 opened by user',
-        time: '11 Oct 2026, 05:05 PM',
-        dotColor: 'bg-indigo-500',
-      },
-    ],
-  },
-  {
-    id: 'EXC-00043',
-    exceptionType: 'Duplicate Referral Records',
-    memberId: 'EV1102',
-    memberName: 'Amit Kumar',
-    sponsorId: 'EV1021',
-    sponsorSub: 'Neha Singh',
-    severity: 'High',
-    status: 'Open',
-    detectedDate: '10 Oct 2026',
-    detectedTime: '11:06 AM',
-    assignedAdmin: 'Unassigned',
-    shortSummary: 'Duplicate referral record detected between EV1102 and sponsor EV1021.',
-    description:
-      'Two concurrent referral entries were created for EV1102 (Amit Kumar) under sponsor EV1021 (Neha Singh).',
-    recommendedAction:
-      'Merge duplicate relationship rows and keep the earliest timestamped entry.',
-    orderRecordNote: 'Order #ORD-5498 (Standard Package).',
-    commissionRecordNote: 'Commission payout temporarily held.',
-    evidenceEvents: [
-      {
-        title: 'Duplicate Edge Flagged',
-        detail: 'Sponsor EV1021 → Member EV1102 recorded twice',
-        time: '10 Oct 2026, 11:06 AM',
-        dotColor: 'bg-rose-500',
-        isError: true,
-      },
-    ],
-  },
-  {
-    id: 'EXC-00044',
-    exceptionType: 'Genealogy Data Inconsistency',
-    memberId: 'EV1145',
-    memberName: 'Sneha Patel',
-    sponsorId: 'EV1080',
-    sponsorSub: 'Suresh Yadav',
-    severity: 'Critical',
-    status: 'Open',
-    detectedDate: '09 Oct 2026',
-    detectedTime: '03:52 PM',
-    assignedAdmin: 'Admin User',
-    shortSummary: 'Tree depth mismatch between EV1145 and sponsor EV1080.',
-    description:
-      'Genealogy level cache shows EV1145 (Sneha Patel) at Level 3 instead of Level 2 under EV1080.',
-    recommendedAction:
-      'Rebuild subtree hierarchy cache and confirm commission tier calculation.',
-    orderRecordNote: 'Order #ORD-5412 active.',
-    commissionRecordNote: 'Tier adjustment pending verification.',
-    evidenceEvents: [
-      {
-        title: 'Depth Check Mismatch',
-        detail: 'Expected Level 2, Cached Level 3',
-        time: '09 Oct 2026, 03:52 PM',
-        dotColor: 'bg-rose-500',
-        isError: true,
-      },
-    ],
-  },
-  {
-    id: 'EXC-00045',
-    exceptionType: 'Suspicious Referral Activity',
-    memberId: 'EV1201',
-    memberName: 'Vikram Das',
-    sponsorId: 'EV1034',
-    sponsorSub: 'Karan Mehta',
-    severity: 'Medium',
-    status: 'Under Investigation',
-    detectedDate: '08 Oct 2026',
-    detectedTime: '09:15 AM',
-    assignedAdmin: 'Admin User',
-    shortSummary: 'Multiple signups from identical IP subnet under sponsor EV1034.',
-    description:
-      'Detected 4 rapid registrations linked to EV1201 sharing device metadata with EV1034.',
-    recommendedAction:
-      'Verify KYC documents of flagged accounts before approving commission payout.',
-    orderRecordNote: 'Order #ORD-5380 pending KYC clearance.',
-    commissionRecordNote: 'Held until KYC approval.',
-    evidenceEvents: [
-      {
-        title: 'Velocity Rule Triggered',
-        detail: '4 signups within 12 minutes from subnet 192.168.1.*',
-        time: '08 Oct 2026, 09:15 AM',
-        dotColor: 'bg-amber-400',
-      },
-    ],
-  },
-  {
-    id: 'EXC-00046',
-    exceptionType: 'Referral to Commission Mismatch',
-    memberId: 'EV1188',
-    memberName: 'Neha Singh',
-    sponsorId: 'EV1047',
-    sponsorSub: 'Priya Verma',
-    severity: 'Low',
-    status: 'Resolved',
-    detectedDate: '06 Oct 2026',
-    detectedTime: '01:20 PM',
-    assignedAdmin: 'System',
-    shortSummary: 'Commission rate mismatch resolved for EV1188 under EV1047.',
-    description:
-      'Initial Level 1 commission was calculated on base price before upgrade; delta credited automatically.',
-    recommendedAction: 'No further action needed. Exception verified and closed.',
-    orderRecordNote: 'Order #ORD-5299 (Pro Upgrade).',
-    commissionRecordNote: 'Credit #COM-9182 settled (₹ 1,200).',
-    evidenceEvents: [
-      {
-        title: 'Commission Delta Adjusted',
-        detail: 'Credited ₹ 400 adjustment to EV1047 wallet',
-        time: '06 Oct 2026, 02:10 PM',
-        dotColor: 'bg-emerald-500',
-      },
-    ],
-  },
-];
-
-const DEFAULT_EXCEPTIONS_DATE_RANGE = {
-  preset: 'this_month',
-  label: 'This Month',
-  startDate: new Date(2026, 9, 1),
-  endDate: new Date(2026, 9, 31),
-};
+import CustomSelect from '../../components/common/CustomSelect';
+import {
+  fetchReferralExceptions,
+  resolveReferralException,
+} from '../../redux/slices/networkSlice';
 
 export default function ReferralExceptions() {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const { exceptions, loadingExceptions, mutating, error } = useSelector((state) => state.network);
 
-  const [exceptions, setExceptions] = useState(INITIAL_EXCEPTIONS);
   const [selectedExceptionId, setSelectedExceptionId] = useState(null);
   const [exportFormat, setExportFormat] = useState('CSV');
+  const [toast, setToast] = useState(null);
 
   const [draftFilters, setDraftFilters] = useState({
-    dateRange: DEFAULT_EXCEPTIONS_DATE_RANGE,
-    exceptionType: 'all',
+    dateRange: null,
+    issueType: 'all',
     severity: 'all',
     status: 'all',
     assignedAdmin: 'all',
@@ -222,56 +32,110 @@ export default function ReferralExceptions() {
   });
   const [appliedFilters, setAppliedFilters] = useState(draftFilters);
 
-  const selectedException = useMemo(
-    () => exceptions.find((e) => e.id === selectedExceptionId) || null,
-    [exceptions, selectedExceptionId]
+  useEffect(() => {
+    dispatch(fetchReferralExceptions(appliedFilters));
+  }, [dispatch, appliedFilters]);
+
+  const showToast = (type, message) => {
+    setToast({ type, message });
+    setTimeout(() => setToast(null), 4000);
+  };
+
+  const normalizedExceptions = useMemo(
+    () =>
+      (exceptions.rows || []).map((r) => ({
+        id: r.id,
+        referralId: r.referralId,
+        exceptionType: r.issueType,
+        memberId: r.userId,
+        memberName: r.memberName,
+        memberEmail: r.memberEmail,
+        memberStatus: r.memberStatus,
+        sponsorId: r.sponsorId,
+        sponsorSub: r.sponsorName && r.sponsorName !== 'No Sponsor Linked' ? r.sponsorName : '',
+        sponsorStatus: r.sponsorStatus,
+        severity: r.severity,
+        status: r.status,
+        detectedDate: r.detectedDate,
+        detectedTime: r.detectedTime,
+        assignedAdmin: r.assignedAdmin,
+        shortSummary: r.rootCause,
+        description: r.rootCause,
+        recommendedAction: r.recommendedAction,
+        orderRecordNote:
+          r.memberOrderCount > 0
+            ? `${r.memberOrderCount} order(s) found (Completed value: ₹${r.memberCompletedOrderValue || '0'}).`
+            : 'No orders found for this member.',
+        commissionRecordNote:
+          r.memberCommissionCount > 0
+            ? `${r.memberCommissionCount} ledger entry(ies) (Total: ₹${r.memberCommissionTotal || '0'}).`
+            : 'No commission records found.',
+        evidenceEvents: [
+          {
+            title: r.issueType,
+            detail: r.rootCause,
+            time: `${r.detectedDate}, ${r.detectedTime}`,
+            dotColor: r.severity === 'Critical' ? 'bg-rose-500' : 'bg-amber-400',
+            isError: true,
+          },
+        ],
+      })),
+    [exceptions.rows]
   );
 
-  const filteredExceptions = useMemo(() => {
-    const q = appliedFilters.search.trim().toLowerCase();
-    return exceptions.filter((row) => {
-      if (
-        appliedFilters.exceptionType !== 'all' &&
-        row.exceptionType !== appliedFilters.exceptionType
-      ) {
-        return false;
-      }
-      if (appliedFilters.severity !== 'all' && row.severity !== appliedFilters.severity) {
-        return false;
-      }
-      if (appliedFilters.status !== 'all' && row.status !== appliedFilters.status) {
-        return false;
-      }
-      if (
-        appliedFilters.assignedAdmin !== 'all' &&
-        row.assignedAdmin !== appliedFilters.assignedAdmin
-      ) {
-        return false;
-      }
-      if (
-        q &&
-        !row.id.toLowerCase().includes(q) &&
-        !row.memberId.toLowerCase().includes(q) &&
-        !row.memberName.toLowerCase().includes(q) &&
-        !row.sponsorId.toLowerCase().includes(q) &&
-        !(row.sponsorSub || '').toLowerCase().includes(q)
-      ) {
-        return false;
-      }
-      if (
-        (appliedFilters.dateRange?.preset === 'custom' ||
-          appliedFilters.dateRange?.preset === 'today' ||
-          appliedFilters.dateRange?.preset === 'week') &&
-        !isDateWithinRange(row.detectedDate, appliedFilters.dateRange)
-      ) {
-        return false;
-      }
-      return true;
-    });
-  }, [exceptions, appliedFilters]);
+  const selectedException = useMemo(
+    () => normalizedExceptions.find((e) => e.id === selectedExceptionId) || null,
+    [normalizedExceptions, selectedExceptionId]
+  );
 
-  const handleUpdateException = (id, patch) => {
-    setExceptions((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+  const handleUpdateException = async (rowOrId, patch) => {
+    const targetRow =
+      typeof rowOrId === 'string'
+        ? normalizedExceptions.find((e) => e.id === rowOrId)
+        : rowOrId;
+    if (!targetRow) return;
+
+    if (!targetRow.referralId) {
+      showToast(
+        'error',
+        'Use "Assign Sponsor" inside View Details to resolve a missing sponsor attribution exception.'
+      );
+      setSelectedExceptionId(targetRow.id);
+      return;
+    }
+
+    try {
+      const res = await dispatch(
+        resolveReferralException({
+          referralId: targetRow.referralId,
+          memberIdentifier: targetRow.memberId,
+          status: patch.status,
+        })
+      ).unwrap();
+      showToast('success', res.message || 'Exception updated successfully.');
+      setSelectedExceptionId(null);
+      dispatch(fetchReferralExceptions(appliedFilters));
+    } catch (errMsg) {
+      showToast('error', typeof errMsg === 'string' ? errMsg : 'Failed to update exception.');
+    }
+  };
+
+  const handleAssignSponsor = async (targetRow, sponsorId) => {
+    if (!targetRow?.memberId || !sponsorId) return;
+    try {
+      const res = await dispatch(
+        resolveReferralException({
+          referralId: targetRow.referralId || undefined,
+          memberIdentifier: targetRow.memberId,
+          sponsorIdentifier: sponsorId,
+        })
+      ).unwrap();
+      showToast('success', res.message || 'Sponsor assigned successfully.');
+      setSelectedExceptionId(null);
+      dispatch(fetchReferralExceptions(appliedFilters));
+    } catch (errMsg) {
+      showToast('error', typeof errMsg === 'string' ? errMsg : 'Failed to assign sponsor.');
+    }
   };
 
   const handleApplyFilters = (e) => {
@@ -281,8 +145,8 @@ export default function ReferralExceptions() {
 
   const handleResetFilters = () => {
     const reset = {
-      dateRange: DEFAULT_EXCEPTIONS_DATE_RANGE,
-      exceptionType: 'all',
+      dateRange: null,
+      issueType: 'all',
       severity: 'all',
       status: 'all',
       assignedAdmin: 'all',
@@ -306,7 +170,7 @@ export default function ReferralExceptions() {
     ];
     const rows = [
       headers.join(','),
-      ...filteredExceptions.map((r) =>
+      ...normalizedExceptions.map((r) =>
         [
           `"${r.id}"`,
           `"${r.exceptionType}"`,
@@ -365,7 +229,7 @@ export default function ReferralExceptions() {
             <span className="text-indigo-600 font-bold">Referral Exceptions</span>
           </nav>
 
-          {/* Export | CSV Split Button */}
+          {/* Export Split Control */}
           <div className="inline-flex items-center bg-white border border-slate-200/90 rounded-xl shadow-2xs overflow-hidden self-start sm:self-end hover:border-indigo-300 transition-colors">
             <button
               type="button"
@@ -375,33 +239,40 @@ export default function ReferralExceptions() {
               <Download className="w-3.5 h-3.5 text-indigo-600" />
               <span>Export</span>
             </button>
-            <div className="relative">
-              <select
+            <div className="w-[74px]">
+              <CustomSelect
                 value={exportFormat}
-                onChange={(e) => setExportFormat(e.target.value)}
-                aria-label="Export format"
-                className="bg-transparent pl-2.5 pr-6 py-1.5 text-[11.5px] font-bold text-slate-600 appearance-none focus:outline-none cursor-pointer"
-              >
-                <option value="CSV">CSV</option>
-                <option value="XLSX">XLSX</option>
-              </select>
-              <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                onChange={setExportFormat}
+                align="right"
+                options={[
+                  { value: 'CSV', label: 'CSV' },
+                  { value: 'XLSX', label: 'XLSX' },
+                ]}
+                buttonClassName="w-full px-2.5 py-1.5 bg-transparent border-0 text-[11.5px] font-bold text-slate-600"
+              />
             </div>
           </div>
         </div>
       </div>
 
+      {error && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50/90 px-4 py-3 text-[12.5px] font-semibold text-rose-700 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
       {/* Row 1: 4 Stat Cards */}
-      <ReferralExceptionsStats exceptions={exceptions} />
+      <ReferralExceptionsStats stats={exceptions.stats} />
 
       {/* Row 2: Filters Card */}
       <form
         onSubmit={handleApplyFilters}
         className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 p-3.5 sm:p-4 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.08)] hover:border-indigo-300 transition-all duration-300"
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 2xl:flex 2xl:items-end gap-2.5 sm:gap-3 items-end">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
           {/* Date Range */}
-          <div className="sm:col-span-2 lg:col-span-3 2xl:w-[215px] 2xl:shrink-0">
+          <div className="sm:col-span-2 lg:col-span-3 min-w-0">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1">
               Date Range
             </label>
@@ -411,102 +282,88 @@ export default function ReferralExceptions() {
               onChange={(val) =>
                 setDraftFilters((prev) => ({ ...prev, dateRange: val }))
               }
-              initialMonth={new Date(2026, 9, 1)}
+              placeholder="All Time"
+              clearable
             />
           </div>
 
-          {/* Exception Type */}
-          <div className="lg:col-span-3 2xl:flex-1 2xl:min-w-[140px]">
+          {/* Issue Type */}
+          <div className="lg:col-span-3 min-w-0">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1">
               Exception Type
             </label>
-            <div className="relative">
-              <select
-                value={draftFilters.exceptionType}
-                onChange={(e) =>
-                  setDraftFilters((prev) => ({ ...prev, exceptionType: e.target.value }))
-                }
-                className="w-full h-11 bg-white border border-slate-200/90 hover:border-indigo-300 focus:border-indigo-500 rounded-xl pl-2.5 pr-6 text-[11.5px] font-bold text-slate-700 appearance-none focus:outline-none cursor-pointer shadow-2xs"
-              >
-                <option value="all">All Types</option>
-                <option value="Invalid Sponsor Relationship">Invalid Sponsor Relationship</option>
-                <option value="Missing Referral Attribution">Missing Referral Attribution</option>
-                <option value="Duplicate Referral Records">Duplicate Referral Records</option>
-                <option value="Genealogy Data Inconsistency">Genealogy Data Inconsistency</option>
-                <option value="Suspicious Referral Activity">Suspicious Referral Activity</option>
-                <option value="Referral to Commission Mismatch">
-                  Referral to Commission Mismatch
-                </option>
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+            <CustomSelect
+              value={draftFilters.issueType}
+              onChange={(val) =>
+                setDraftFilters((prev) => ({ ...prev, issueType: val }))
+              }
+              options={[
+                { value: 'all', label: 'All Types' },
+                { value: 'Self-Referral Detected', label: 'Self-Referral Detected' },
+                { value: 'Missing Sponsor Attribution', label: 'Missing Sponsor Attribution' },
+                { value: 'Duplicate Referral Mapping', label: 'Duplicate Referral Mapping' },
+                { value: 'Pending Referral Sync', label: 'Pending Referral Sync' },
+                { value: 'Cancelled Referral', label: 'Cancelled Referral' },
+              ]}
+              buttonClassName="w-full h-11 bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl px-3 text-[11.5px] font-bold text-slate-700 shadow-2xs"
+            />
           </div>
 
           {/* Severity */}
-          <div className="lg:col-span-3 2xl:w-[130px] 2xl:shrink-0">
+          <div className="lg:col-span-2 min-w-0">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1">Severity</label>
-            <div className="relative">
-              <select
-                value={draftFilters.severity}
-                onChange={(e) =>
-                  setDraftFilters((prev) => ({ ...prev, severity: e.target.value }))
-                }
-                className="w-full h-11 bg-white border border-slate-200/90 hover:border-indigo-300 focus:border-indigo-500 rounded-xl pl-2.5 pr-6 text-[11.5px] font-bold text-slate-700 appearance-none focus:outline-none cursor-pointer shadow-2xs"
-              >
-                <option value="all">All Severities</option>
-                <option value="Critical">Critical</option>
-                <option value="High">High</option>
-                <option value="Medium">Medium</option>
-                <option value="Low">Low</option>
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+            <CustomSelect
+              value={draftFilters.severity}
+              onChange={(val) =>
+                setDraftFilters((prev) => ({ ...prev, severity: val }))
+              }
+              options={[
+                { value: 'all', label: 'All Severities' },
+                { value: 'Critical', label: 'Critical' },
+                { value: 'High', label: 'High' },
+                { value: 'Medium', label: 'Medium' },
+                { value: 'Low', label: 'Low' },
+              ]}
+              buttonClassName="w-full h-11 bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl px-3 text-[11.5px] font-bold text-slate-700 shadow-2xs"
+            />
           </div>
 
           {/* Status */}
-          <div className="lg:col-span-3 2xl:w-[130px] 2xl:shrink-0">
+          <div className="lg:col-span-2 min-w-0">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1">Status</label>
-            <div className="relative">
-              <select
-                value={draftFilters.status}
-                onChange={(e) => setDraftFilters((prev) => ({ ...prev, status: e.target.value }))}
-                className="w-full h-11 bg-white border border-slate-200/90 hover:border-indigo-300 focus:border-indigo-500 rounded-xl pl-2.5 pr-6 text-[11.5px] font-bold text-slate-700 appearance-none focus:outline-none cursor-pointer shadow-2xs"
-              >
-                <option value="all">All Status</option>
-                <option value="Open">Open</option>
-                <option value="Under Investigation">Under Investigation</option>
-                <option value="Resolved">Resolved</option>
-                <option value="Dismissed">Dismissed</option>
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+            <CustomSelect
+              value={draftFilters.status}
+              onChange={(val) => setDraftFilters((prev) => ({ ...prev, status: val }))}
+              options={[
+                { value: 'all', label: 'All Status' },
+                { value: 'Open', label: 'Open' },
+                { value: 'Under Investigation', label: 'Under Investigation' },
+                { value: 'Resolved', label: 'Resolved' },
+                { value: 'Dismissed', label: 'Dismissed' },
+              ]}
+              buttonClassName="w-full h-11 bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl px-3 text-[11.5px] font-bold text-slate-700 shadow-2xs"
+            />
           </div>
 
           {/* Assigned Admin */}
-          <div className="lg:col-span-4 2xl:w-[145px] 2xl:shrink-0">
+          <div className="lg:col-span-2 min-w-0">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1">
               Assigned Admin
             </label>
-            <div className="relative">
-              <select
-                value={draftFilters.assignedAdmin}
-                onChange={(e) =>
-                  setDraftFilters((prev) => ({ ...prev, assignedAdmin: e.target.value }))
-                }
-                className="w-full h-11 bg-white border border-slate-200/90 hover:border-indigo-300 focus:border-indigo-500 rounded-xl pl-3 pr-7 text-[11.5px] font-bold text-slate-700 appearance-none focus:outline-none cursor-pointer shadow-2xs"
-              >
-                <option value="all">All Admins</option>
-                <option value="Unassigned">Unassigned</option>
-                <option value="Admin User">Admin User</option>
-                <option value="System">System</option>
-                <option value="Compliance Team">Compliance Team</option>
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+            <CustomSelect
+              value={draftFilters.assignedAdmin}
+              onChange={(val) => setDraftFilters((prev) => ({ ...prev, assignedAdmin: val }))}
+              options={[
+                { value: 'all', label: 'All Admins' },
+                { value: 'Unassigned', label: 'Unassigned' },
+                { value: 'Admin Team', label: 'Admin Team' },
+              ]}
+              buttonClassName="w-full h-11 bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl px-3 text-[11.5px] font-bold text-slate-700 shadow-2xs"
+            />
           </div>
 
           {/* Search Input */}
-          <div className="sm:col-span-2 lg:col-span-4 2xl:flex-1 2xl:min-w-[165px]">
+          <div className="sm:col-span-2 lg:col-span-9 min-w-0">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1">Search</label>
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -521,12 +378,13 @@ export default function ReferralExceptions() {
           </div>
 
           {/* Apply & Reset */}
-          <div className="sm:col-span-2 lg:col-span-4 2xl:w-[175px] 2xl:shrink-0 flex items-center gap-2">
+          <div className="sm:col-span-2 lg:col-span-3 min-w-0 flex items-center gap-2">
             <button
               type="submit"
-              className="flex-1 min-w-0 h-11 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white text-[12px] font-bold shadow-sm shadow-indigo-600/20 hover:shadow-md hover:shadow-indigo-600/30 transition-all cursor-pointer"
+              disabled={loadingExceptions}
+              className="flex-1 min-w-0 h-11 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white text-[12px] font-bold shadow-sm shadow-indigo-600/20 hover:shadow-md hover:shadow-indigo-600/30 transition-all cursor-pointer disabled:opacity-60"
             >
-              Apply
+              {loadingExceptions ? '...' : 'Apply'}
             </button>
             <button
               type="button"
@@ -541,19 +399,53 @@ export default function ReferralExceptions() {
 
       {/* Row 3: Exceptions Table + Mobile Cards */}
       <ReferralExceptionsTable
-        exceptions={filteredExceptions}
+        exceptions={normalizedExceptions}
         onViewDetails={(row) => setSelectedExceptionId(row.id)}
-        onQuickResolve={(id) => handleUpdateException(id, { status: 'Resolved' })}
-        onNavigateMember={() => navigate('/network/referral-details')}
+        onQuickResolve={(row) => handleUpdateException(row, { status: 'Resolved' })}
+        onNavigateMember={(row) =>
+          navigate(`/network/referral-details?memberId=${encodeURIComponent(row?.memberId || '')}`)
+        }
       />
 
-      {/* Exception Details Modal Window (Desktop wide popup + Mobile bottom sheet) */}
+      {/* Exception Details Modal */}
       <ExceptionDetailsModal
         exceptionItem={selectedException}
         isOpen={Boolean(selectedException)}
         onClose={() => setSelectedExceptionId(null)}
         onUpdateException={handleUpdateException}
+        onAssignSponsor={handleAssignSponsor}
+        mutating={mutating}
       />
+
+      {/* Portaled Toast above Header & Modals */}
+      {toast &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div className="fixed top-5 right-5 z-[10050] max-w-sm animate-fade-in">
+            <div
+              className={`flex items-start gap-2.5 px-4 py-3 rounded-2xl shadow-2xl border text-[12.5px] font-bold ${
+                toast.type === 'error'
+                  ? 'bg-rose-50 border-rose-200 text-rose-800'
+                  : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              }`}
+            >
+              {toast.type === 'error' ? (
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              ) : (
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+              )}
+              <span className="flex-1 leading-snug">{toast.message}</span>
+              <button
+                type="button"
+                onClick={() => setToast(null)}
+                className="text-slate-400 hover:text-slate-600 cursor-pointer shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

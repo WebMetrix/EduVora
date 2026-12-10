@@ -4,6 +4,7 @@ import dashboardReducer from './slices/dashboardSlice';
 import commissionReducer from './slices/commissionSlice';
 import paymentReducer from './slices/paymentSlice';
 import orderReducer from './slices/orderSlice';
+import networkReducer from './slices/networkSlice';
 
 export const store = configureStore({
   reducer: {
@@ -12,6 +13,7 @@ export const store = configureStore({
     commission: commissionReducer,
     payment: paymentReducer,
     order: orderReducer,
+    network: networkReducer,
   },
 });
 

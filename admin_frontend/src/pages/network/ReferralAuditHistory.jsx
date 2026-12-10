@@ -1,227 +1,21 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronDown, Search, Download } from 'lucide-react';
+import { useDispatch, useSelector } from 'react-redux';
+import { Search, Download, AlertCircle } from 'lucide-react';
 import AuditHistoryStats from '../../components/network/AuditHistoryStats';
 import AuditHistoryTable from '../../components/network/AuditHistoryTable';
 import AuditEventDetailsModal from '../../components/network/AuditEventDetailsModal';
 import DateRangePicker from '../../components/common/DateRangePicker';
-import { isDateWithinRange } from '../../utils/dateFilterUtils';
-
-const AUDIT_EVENTS = [
-  {
-    id: 'AUD-000845',
-    eventType: 'User Registered',
-    memberId: 'EV1025',
-    memberName: 'Rohan Mehta',
-    sponsorPrimary: 'EV1008',
-    sponsorSub: '',
-    sourceShort: 'System',
-    sourceSub: '',
-    sourceCategory: 'System',
-    sourceLabel: 'System Automated',
-    actorLabel: 'System Engine',
-    performedBy: 'System',
-    date: '12 Oct 2026,',
-    time: '10:32 AM',
-    reason: 'Registered with valid referral code',
-    fullReason: 'User registered with valid referral code EV1008 during onboarding.',
-    status: 'Recorded',
-    previousSponsor: { id: '-', name: 'None' },
-    newSponsor: { id: 'EV1008', name: 'Amit Kumar' },
-    referenceId: 'REG-000845',
-    correlationId: 'CORR-4A1D9',
-    ipAddress: '192.168.1.22',
-    utcTime: '12 Oct 2026, 05:02 AM',
-  },
-  {
-    id: 'AUD-000846',
-    eventType: 'Referral Code Validated',
-    memberId: 'EV1025',
-    memberName: 'Rohan Mehta',
-    sponsorPrimary: 'EV1008',
-    sponsorSub: '(Valid)',
-    sourceShort: 'System',
-    sourceSub: '',
-    sourceCategory: 'System',
-    sourceLabel: 'System Automated',
-    actorLabel: 'Validation Service',
-    performedBy: 'System',
-    date: '12 Oct 2026,',
-    time: '10:32 AM',
-    reason: 'Referral code EV1008 validated successfully',
-    fullReason: 'Referral code EV1008 passed format, active status, and hierarchy checks.',
-    status: 'Recorded',
-    previousSponsor: { id: 'EV1008', name: 'Amit Kumar' },
-    newSponsor: { id: 'EV1008', name: 'Amit Kumar' },
-    referenceId: 'VAL-000846',
-    correlationId: 'CORR-4A1D9',
-    ipAddress: '192.168.1.22',
-    utcTime: '12 Oct 2026, 05:02 AM',
-  },
-  {
-    id: 'AUD-000847',
-    eventType: 'Sponsor Assigned',
-    memberId: 'EV1025',
-    memberName: 'Rohan Mehta',
-    sponsorPrimary: '- → EV1008',
-    sponsorSub: '',
-    sourceShort: 'System',
-    sourceSub: '',
-    sourceCategory: 'System',
-    sourceLabel: 'System Automated',
-    actorLabel: 'Genealogy Assigner',
-    performedBy: 'System',
-    date: '12 Oct 2026,',
-    time: '10:32 AM',
-    reason: 'Initial sponsor assignment during registration',
-    fullReason: 'Assigned EV1008 (Amit Kumar) as initial Level 1 upline sponsor.',
-    status: 'Recorded',
-    previousSponsor: { id: '-', name: 'Unassigned' },
-    newSponsor: { id: 'EV1008', name: 'Amit Kumar' },
-    referenceId: 'ASG-000847',
-    correlationId: 'CORR-4A1D9',
-    ipAddress: '192.168.1.22',
-    utcTime: '12 Oct 2026, 05:02 AM',
-  },
-  {
-    id: 'AUD-000852',
-    eventType: 'Sponsor Changed',
-    memberId: 'EV1025',
-    memberName: 'Rohan Mehta',
-    sponsorPrimary: 'EV1008 → EV1012',
-    sponsorSub: '',
-    sourceShort: 'Admin',
-    sourceSub: '(EV0001)',
-    sourceCategory: 'Admin',
-    sourceLabel: 'Admin Action',
-    actorLabel: 'EV0001 (Admin User)',
-    performedBy: 'Admin User (EV0001)',
-    date: '12 Oct 2026,',
-    time: '11:05 AM',
-    reason: 'User request - corrected sponsor as per evidence',
-    fullReason: 'User raised a request to correct sponsor. Verified documents and approved.',
-    status: 'Review',
-    previousSponsor: { id: 'EV1008', name: 'Amit Kumar' },
-    newSponsor: { id: 'EV1012', name: 'Vikram Das' },
-    referenceId: 'REQ-000123',
-    correlationId: 'CORR-8F3A2',
-    ipAddress: '192.168.1.45',
-    utcTime: '12 Oct 2026, 05:35 AM',
-  },
-  {
-    id: 'AUD-000861',
-    eventType: 'Referral Exception Created',
-    memberId: 'EV1030',
-    memberName: 'Priya Sharma',
-    sponsorPrimary: 'EV9999',
-    sponsorSub: '(Not found)',
-    sourceShort: 'System',
-    sourceSub: '',
-    sourceCategory: 'System',
-    sourceLabel: 'System Integrity Guard',
-    actorLabel: 'Audit Monitor',
-    performedBy: 'System',
-    date: '12 Oct 2026,',
-    time: '11:20 AM',
-    reason: 'Invalid sponsor reference detected',
-    fullReason: 'Submitted sponsor code EV9999 does not exist in active member directory.',
-    status: 'Open',
-    previousSponsor: { id: 'EV9999', name: 'Not Found' },
-    newSponsor: { id: '-', name: 'Pending Review' },
-    referenceId: 'EXC-000861',
-    correlationId: 'CORR-9B2C1',
-    ipAddress: '192.168.1.88',
-    utcTime: '12 Oct 2026, 05:50 AM',
-  },
-  {
-    id: 'AUD-000865',
-    eventType: 'Referral Link Used',
-    memberId: 'EV1040',
-    memberName: 'Amit Kumar',
-    sponsorPrimary: 'EV1003',
-    sponsorSub: '',
-    sourceShort: 'System',
-    sourceSub: '',
-    sourceCategory: 'System',
-    sourceLabel: 'System Automated',
-    actorLabel: 'Referral Tracker',
-    performedBy: 'System',
-    date: '11 Oct 2026,',
-    time: '09:14 AM',
-    reason: 'Registered via referral link (TKN-8F3A2)',
-    fullReason: 'Member signed up through verified invite URL token TKN-8F3A2.',
-    status: 'Recorded',
-    previousSponsor: { id: '-', name: 'None' },
-    newSponsor: { id: 'EV1003', name: 'Deepak Seth' },
-    referenceId: 'LNK-000865',
-    correlationId: 'CORR-7C4E1',
-    ipAddress: '192.168.1.94',
-    utcTime: '11 Oct 2026, 03:44 AM',
-  },
-  {
-    id: 'AUD-000872',
-    eventType: 'Referral Attribute Failed',
-    memberId: 'EV1045',
-    memberName: 'Neha Singh',
-    sponsorPrimary: '-',
-    sponsorSub: '',
-    sourceShort: 'System',
-    sourceSub: '',
-    sourceCategory: 'System',
-    sourceLabel: 'System Automated',
-    actorLabel: 'Attribution Worker',
-    performedBy: 'System',
-    date: '10 Oct 2026,',
-    time: '03:45 PM',
-    reason: 'Missing sponsor for end-user registration',
-    fullReason: 'No referral cookie or sponsor code provided during checkout attribution.',
-    status: 'Recorded',
-    previousSponsor: { id: '-', name: 'None' },
-    newSponsor: { id: '-', name: 'Unattributed' },
-    referenceId: 'ATR-000872',
-    correlationId: 'CORR-3D9F0',
-    ipAddress: '192.168.1.102',
-    utcTime: '10 Oct 2026, 10:15 AM',
-  },
-  {
-    id: 'AUD-000881',
-    eventType: 'Exception Resolved',
-    memberId: 'EV1030',
-    memberName: 'Priya Sharma',
-    sponsorPrimary: 'EV1001',
-    sponsorSub: '',
-    sourceShort: 'Admin',
-    sourceSub: '(EV0001)',
-    sourceCategory: 'Admin',
-    sourceLabel: 'Admin Action',
-    actorLabel: 'EV0001 (Admin User)',
-    performedBy: 'Admin User (EV0001)',
-    date: '09 Oct 2026,',
-    time: '04:10 PM',
-    reason: 'Correct sponsor assigned after verification',
-    fullReason: 'Confirmed sponsor EV1001 (Amit Kumar) via KYC verification and closed exception.',
-    status: 'Resolved',
-    previousSponsor: { id: 'EV9999', name: 'Invalid Code' },
-    newSponsor: { id: 'EV1001', name: 'Amit Kumar' },
-    referenceId: 'RES-000881',
-    correlationId: 'CORR-9B2C1',
-    ipAddress: '192.168.1.45',
-    utcTime: '09 Oct 2026, 10:40 AM',
-  },
-];
-
-const DEFAULT_AUDIT_DATE_RANGE = {
-  preset: 'this_month',
-  label: 'This Month',
-  startDate: new Date(2026, 9, 1),
-  endDate: new Date(2026, 9, 31),
-};
+import CustomSelect from '../../components/common/CustomSelect';
+import { fetchReferralAuditHistory } from '../../redux/slices/networkSlice';
 
 export default function ReferralAuditHistory() {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const { auditHistory, loadingAudit, error } = useSelector((state) => state.network);
 
   const [draftFilters, setDraftFilters] = useState({
-    dateRange: DEFAULT_AUDIT_DATE_RANGE,
+    dateRange: null,
     eventType: 'all',
     source: 'all',
     memberQuery: '',
@@ -231,42 +25,41 @@ export default function ReferralAuditHistory() {
   const [exportFormat, setExportFormat] = useState('CSV');
   const [selectedEvent, setSelectedEvent] = useState(null);
 
-  const filteredEvents = useMemo(() => {
-    const mq = appliedFilters.memberQuery.trim().toLowerCase();
-    const sq = appliedFilters.sponsorQuery.trim().toLowerCase();
+  useEffect(() => {
+    dispatch(fetchReferralAuditHistory(appliedFilters));
+  }, [dispatch, appliedFilters]);
 
-    return AUDIT_EVENTS.filter((ev) => {
-      if (appliedFilters.eventType !== 'all' && ev.eventType !== appliedFilters.eventType) {
-        return false;
-      }
-      if (appliedFilters.source !== 'all' && ev.sourceCategory !== appliedFilters.source) {
-        return false;
-      }
-      if (
-        mq &&
-        !ev.memberId.toLowerCase().includes(mq) &&
-        !ev.memberName.toLowerCase().includes(mq)
-      ) {
-        return false;
-      }
-      if (
-        sq &&
-        !ev.sponsorPrimary.toLowerCase().includes(sq) &&
-        !(ev.newSponsor?.name || '').toLowerCase().includes(sq)
-      ) {
-        return false;
-      }
-      if (
-        (appliedFilters.dateRange?.preset === 'custom' ||
-          appliedFilters.dateRange?.preset === 'today' ||
-          appliedFilters.dateRange?.preset === 'week') &&
-        !isDateWithinRange(ev.date, appliedFilters.dateRange)
-      ) {
-        return false;
-      }
-      return true;
-    });
-  }, [appliedFilters]);
+  const normalizedEvents = useMemo(
+    () =>
+      (auditHistory.events || []).map((ev) => ({
+        id: ev.id,
+        eventType: ev.eventType,
+        memberId: ev.memberId,
+        memberName: ev.memberName,
+        memberStatus: ev.memberStatus,
+        sponsorPrimary: ev.oldValue && ev.oldValue !== '-' ? `${ev.oldValue} → ${ev.newValue}` : ev.sponsorId,
+        sponsorSub: ev.sponsorName && ev.sponsorName !== '-' ? ev.sponsorName : '',
+        sourceShort: ev.actorRole || 'System',
+        sourceSub: ev.actor && ev.actor !== ev.actorRole ? `(${ev.actor})` : '',
+        sourceCategory: ev.actorRole || 'System',
+        sourceLabel: `${ev.actorRole || 'System'} Automated`,
+        actorLabel: ev.actor || 'System',
+        performedBy: ev.actor || 'System',
+        date: `${ev.date},`,
+        time: ev.time,
+        reason: ev.reason,
+        fullReason: ev.reason,
+        status: ev.status,
+        level: ev.level,
+        oldValue: ev.oldValue,
+        newValue: ev.newValue,
+        sponsorId: ev.sponsorId,
+        previousSponsor: { id: ev.oldValue || '-', name: 'Previous State' },
+        newSponsor: { id: ev.newValue || '-', name: ev.sponsorName || 'Recorded State' },
+        referenceId: ev.id,
+      })),
+    [auditHistory.events]
+  );
 
   const handleApply = (e) => {
     e.preventDefault();
@@ -275,7 +68,7 @@ export default function ReferralAuditHistory() {
 
   const handleReset = () => {
     const initial = {
-      dateRange: DEFAULT_AUDIT_DATE_RANGE,
+      dateRange: null,
       eventType: 'all',
       source: 'all',
       memberQuery: '',
@@ -300,7 +93,7 @@ export default function ReferralAuditHistory() {
     ];
     const rows = [
       headers.join(','),
-      ...filteredEvents.map((e) =>
+      ...normalizedEvents.map((e) =>
         [
           `"${e.id}"`,
           `"${e.eventType}"`,
@@ -353,7 +146,7 @@ export default function ReferralAuditHistory() {
             <span className="text-indigo-600 font-bold">Referral Audit History</span>
           </nav>
 
-          {/* Export | CSV Split Button */}
+          {/* Export Split Control */}
           <div className="inline-flex items-center bg-white border border-slate-200/90 rounded-xl shadow-2xs overflow-hidden self-start sm:self-end hover:border-indigo-300 transition-colors">
             <button
               type="button"
@@ -363,33 +156,40 @@ export default function ReferralAuditHistory() {
               <Download className="w-3.5 h-3.5 text-indigo-600" />
               <span>Export</span>
             </button>
-            <div className="relative">
-              <select
+            <div className="w-[74px]">
+              <CustomSelect
                 value={exportFormat}
-                onChange={(e) => setExportFormat(e.target.value)}
-                aria-label="Export format"
-                className="bg-transparent pl-2.5 pr-6 py-1.5 text-[11.5px] font-bold text-slate-600 appearance-none focus:outline-none cursor-pointer"
-              >
-                <option value="CSV">CSV</option>
-                <option value="XLSX">XLSX</option>
-              </select>
-              <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                onChange={setExportFormat}
+                align="right"
+                options={[
+                  { value: 'CSV', label: 'CSV' },
+                  { value: 'XLSX', label: 'XLSX' },
+                ]}
+                buttonClassName="w-full px-2.5 py-1.5 bg-transparent border-0 text-[11.5px] font-bold text-slate-600"
+              />
             </div>
           </div>
         </div>
       </div>
 
+      {error && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50/90 px-4 py-3 text-[12.5px] font-semibold text-rose-700 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
       {/* Row 1: 4 Stat Cards */}
-      <AuditHistoryStats />
+      <AuditHistoryStats stats={auditHistory.stats} />
 
       {/* Row 2: Filters Card */}
       <form
         onSubmit={handleApply}
         className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 p-3.5 sm:p-4 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.08)] hover:border-indigo-300 transition-all duration-300"
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 2xl:flex 2xl:items-end gap-3 items-end">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
           {/* Date Range */}
-          <div className="sm:col-span-2 lg:col-span-4 2xl:w-[225px] 2xl:shrink-0">
+          <div className="sm:col-span-2 lg:col-span-4 min-w-0">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1">
               Date Range
             </label>
@@ -399,58 +199,55 @@ export default function ReferralAuditHistory() {
               onChange={(val) =>
                 setDraftFilters((prev) => ({ ...prev, dateRange: val }))
               }
-              initialMonth={new Date(2026, 9, 1)}
+              placeholder="All Time"
+              clearable
             />
           </div>
 
           {/* Event Type */}
-          <div className="lg:col-span-4 2xl:w-[175px] 2xl:shrink-0">
+          <div className="lg:col-span-4 min-w-0">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1">
               Event Type
             </label>
-            <div className="relative">
-              <select
-                value={draftFilters.eventType}
-                onChange={(e) =>
-                  setDraftFilters((prev) => ({ ...prev, eventType: e.target.value }))
-                }
-                className="w-full h-11 bg-white border border-slate-200/90 hover:border-indigo-300 focus:border-indigo-500 rounded-xl pl-3 pr-7 text-[12px] font-bold text-slate-700 appearance-none focus:outline-none cursor-pointer shadow-2xs"
-              >
-                <option value="all">All Events</option>
-                <option value="User Registered">User Registered</option>
-                <option value="Referral Code Validated">Referral Code Validated</option>
-                <option value="Sponsor Assigned">Sponsor Assigned</option>
-                <option value="Sponsor Changed">Sponsor Changed</option>
-                <option value="Referral Exception Created">Referral Exception Created</option>
-                <option value="Referral Link Used">Referral Link Used</option>
-                <option value="Referral Attribute Failed">Referral Attribute Failed</option>
-                <option value="Exception Resolved">Exception Resolved</option>
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+            <CustomSelect
+              value={draftFilters.eventType}
+              onChange={(val) =>
+                setDraftFilters((prev) => ({ ...prev, eventType: val }))
+              }
+              options={[
+                { value: 'all', label: 'All Events' },
+                { value: 'Sponsor Assigned', label: 'Sponsor Assigned' },
+                { value: 'Referral Registered', label: 'Referral Registered' },
+                { value: 'Self-Referral Flag', label: 'Self-Referral Flag' },
+                { value: 'Package Activated', label: 'Package Activated' },
+                { value: 'KYC Verified', label: 'KYC Verified' },
+                { value: 'KYC Rejected', label: 'KYC Rejected' },
+                { value: 'KYC Submitted', label: 'KYC Submitted' },
+              ]}
+              buttonClassName="w-full h-11 bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl px-3 text-[12px] font-bold text-slate-700 shadow-2xs"
+            />
           </div>
 
           {/* Source */}
-          <div className="lg:col-span-4 2xl:w-[135px] 2xl:shrink-0">
+          <div className="lg:col-span-4 min-w-0">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1">
               Source
             </label>
-            <div className="relative">
-              <select
-                value={draftFilters.source}
-                onChange={(e) => setDraftFilters((prev) => ({ ...prev, source: e.target.value }))}
-                className="w-full h-11 bg-white border border-slate-200/90 hover:border-indigo-300 focus:border-indigo-500 rounded-xl pl-2.5 pr-6 text-[11.5px] font-bold text-slate-700 appearance-none focus:outline-none cursor-pointer shadow-2xs"
-              >
-                <option value="all">All Sources</option>
-                <option value="System">System</option>
-                <option value="Admin">Admin</option>
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+            <CustomSelect
+              value={draftFilters.source}
+              onChange={(val) => setDraftFilters((prev) => ({ ...prev, source: val }))}
+              options={[
+                { value: 'all', label: 'All Sources' },
+                { value: 'System', label: 'System' },
+                { value: 'Admin', label: 'Admin' },
+                { value: 'User', label: 'User' },
+              ]}
+              buttonClassName="w-full h-11 bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl px-3 text-[12px] font-bold text-slate-700 shadow-2xs"
+            />
           </div>
 
           {/* Member User ID */}
-          <div className="lg:col-span-4 2xl:flex-1 2xl:min-w-[165px]">
+          <div className="lg:col-span-4 min-w-0">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1">
               Member User ID
             </label>
@@ -469,7 +266,7 @@ export default function ReferralAuditHistory() {
           </div>
 
           {/* Sponsor User ID */}
-          <div className="lg:col-span-4 2xl:flex-1 2xl:min-w-[165px]">
+          <div className="lg:col-span-4 min-w-0">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1">
               Sponsor User ID
             </label>
@@ -488,12 +285,13 @@ export default function ReferralAuditHistory() {
           </div>
 
           {/* Apply & Reset */}
-          <div className="sm:col-span-2 lg:col-span-4 2xl:w-[175px] 2xl:shrink-0 flex items-center gap-2">
+          <div className="sm:col-span-2 lg:col-span-4 min-w-0 flex items-center gap-2">
             <button
               type="submit"
-              className="flex-1 min-w-0 h-11 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white text-[12.5px] font-bold shadow-sm shadow-indigo-600/20 hover:shadow-md hover:shadow-indigo-600/30 transition-all cursor-pointer"
+              disabled={loadingAudit}
+              className="flex-1 min-w-0 h-11 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white text-[12.5px] font-bold shadow-sm shadow-indigo-600/20 hover:shadow-md hover:shadow-indigo-600/30 transition-all cursor-pointer disabled:opacity-60"
             >
-              Apply
+              {loadingAudit ? '...' : 'Apply'}
             </button>
             <button
               type="button"
@@ -508,15 +306,20 @@ export default function ReferralAuditHistory() {
 
       {/* Row 3: Audit History Table + Mobile Cards */}
       <AuditHistoryTable
-        events={filteredEvents}
+        events={normalizedEvents}
         onViewEvent={(ev) => setSelectedEvent(ev)}
-        onNavigateMember={() => navigate('/network/referral-details')}
-        onNavigateTree={() => navigate('/network/genealogy-tree')}
+        onNavigateMember={(row) =>
+          navigate(`/network/referral-details?memberId=${encodeURIComponent(row?.memberId || '')}`)
+        }
+        onNavigateTree={(row) =>
+          navigate(`/network/genealogy-tree?memberId=${encodeURIComponent(row?.memberId || '')}`)
+        }
       />
 
-      {/* Action View Popup Window (Desktop modal + Mobile bottom sheet) */}
+      {/* Action View Popup Window */}
       <AuditEventDetailsModal
         event={selectedEvent}
+        allEvents={normalizedEvents}
         isOpen={Boolean(selectedEvent)}
         onClose={() => setSelectedEvent(null)}
       />

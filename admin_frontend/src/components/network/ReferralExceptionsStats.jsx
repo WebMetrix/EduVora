@@ -1,20 +1,11 @@
 import React from 'react';
 import { ShieldAlert, AlertTriangle, UserCog, Layers } from 'lucide-react';
 
-export default function ReferralExceptionsStats({ exceptions = [] }) {
-  const openCount = exceptions.filter((e) => e.status === 'Open').length;
-  const highCount = exceptions.filter(
-    (e) => e.severity === 'High' || e.severity === 'Critical'
-  ).length;
-  const investigatingCount = exceptions.filter(
-    (e) => e.status === 'Under Investigation'
-  ).length;
-  const resolvedCount = exceptions.filter((e) => e.status === 'Resolved').length;
-
+export default function ReferralExceptionsStats({ stats = {} }) {
   const cards = [
     {
       id: 'open',
-      value: 24 + (openCount - 3),
+      value: Number(stats.openCount || 0).toLocaleString('en-IN'),
       label: 'Open Exceptions',
       subtitle: 'Pending triage',
       icon: ShieldAlert,
@@ -24,7 +15,7 @@ export default function ReferralExceptionsStats({ exceptions = [] }) {
     },
     {
       id: 'high-priority',
-      value: 5 + (highCount - 3),
+      value: Number(stats.highPriorityCount || 0).toLocaleString('en-IN'),
       label: 'High Priority',
       subtitle: 'Immediate review needed',
       icon: AlertTriangle,
@@ -34,7 +25,7 @@ export default function ReferralExceptionsStats({ exceptions = [] }) {
     },
     {
       id: 'investigation',
-      value: 8 + (investigatingCount - 2),
+      value: Number(stats.underInvestigationCount || 0).toLocaleString('en-IN'),
       label: 'Under Investigation',
       subtitle: 'Assigned to team',
       icon: UserCog,
@@ -44,7 +35,7 @@ export default function ReferralExceptionsStats({ exceptions = [] }) {
     },
     {
       id: 'resolved',
-      value: 63 + (resolvedCount - 1),
+      value: Number(stats.resolvedCount || 0).toLocaleString('en-IN'),
       label: 'Resolved',
       subtitle: 'Verified & closed',
       icon: Layers,

@@ -1,48 +1,27 @@
 import React from 'react';
 import { ShieldCheck } from 'lucide-react';
 
-export default function ReferralHealthCard() {
+export default function ReferralHealthCard({ health = {} }) {
+  const totalUsers = Math.max(1, Number(health.totalUsers || 0));
+  const buildMetric = (label, rawCount, color, trackColor) => {
+    const count = Number(rawCount || 0);
+    const pctNum = (count * 100) / totalUsers;
+    return {
+      label,
+      count: count.toLocaleString('en-IN'),
+      percentage: `${pctNum.toFixed(1)}%`,
+      barWidth: count === 0 ? '0%' : `${Math.max(4, Math.min(100, pctNum))}%`,
+      color,
+      trackColor,
+    };
+  };
+
   const healthMetrics = [
-    {
-      label: 'Users with Valid Sponsor',
-      count: '12,324',
-      percentage: '95.9%',
-      barWidth: '95.9%',
-      color: 'bg-emerald-500',
-      trackColor: 'bg-emerald-100/60',
-    },
-    {
-      label: 'Users without Sponsor',
-      count: '522',
-      percentage: '4.1%',
-      barWidth: '8%', // slightly boosted minimum for visibility
-      color: 'bg-rose-500',
-      trackColor: 'bg-rose-100/60',
-    },
-    {
-      label: 'Duplicate Referral Issues',
-      count: '8',
-      percentage: '0.06%',
-      barWidth: '3%',
-      color: 'bg-sky-500',
-      trackColor: 'bg-sky-100/60',
-    },
-    {
-      label: 'Suspicious Patterns',
-      count: '14',
-      percentage: '0.11%',
-      barWidth: '4%',
-      color: 'bg-amber-500',
-      trackColor: 'bg-amber-100/60',
-    },
-    {
-      label: 'Invalid Referral Data',
-      count: '6',
-      percentage: '0.05%',
-      barWidth: '2.5%',
-      color: 'bg-purple-600',
-      trackColor: 'bg-purple-100/60',
-    },
+    buildMetric('Users with Valid Sponsor', health.validSponsorUsers, 'bg-emerald-500', 'bg-emerald-100/60'),
+    buildMetric('Users without Sponsor', health.withoutSponsorUsers, 'bg-rose-500', 'bg-rose-100/60'),
+    buildMetric('Duplicate Referral Issues', health.duplicateIssues, 'bg-sky-500', 'bg-sky-100/60'),
+    buildMetric('Suspicious Patterns', health.suspiciousPatterns, 'bg-amber-500', 'bg-amber-100/60'),
+    buildMetric('Invalid Referral Data', health.invalidReferralData, 'bg-purple-600', 'bg-purple-100/60'),
   ];
 
   return (

@@ -4,57 +4,6 @@ import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid
 } from 'recharts';
 
-const totalReferralsData = [
-  { date: '01 Oct', value: 4200 },
-  { date: '03 Oct', value: 6100 },
-  { date: '05 Oct', value: 8300 },
-  { date: '08 Oct', value: 7400 },
-  { date: '10 Oct', value: 12200 },
-  { date: '12 Oct', value: 9800 },
-  { date: '15 Oct', value: 11100 },
-  { date: '18 Oct', value: 13400 },
-  { date: '20 Oct', value: 14600 },
-  { date: '22 Oct', value: 13800 },
-  { date: '25 Oct', value: 16200 },
-  { date: '27 Oct', value: 18500 },
-  { date: '29 Oct', value: 20400 },
-  { date: '31 Oct', value: 24312 },
-];
-
-const level1Data = [
-  { date: '01 Oct', value: 2800 },
-  { date: '03 Oct', value: 4100 },
-  { date: '05 Oct', value: 5600 },
-  { date: '08 Oct', value: 4900 },
-  { date: '10 Oct', value: 8200 },
-  { date: '12 Oct', value: 6500 },
-  { date: '15 Oct', value: 7400 },
-  { date: '18 Oct', value: 9100 },
-  { date: '20 Oct', value: 9800 },
-  { date: '22 Oct', value: 9200 },
-  { date: '25 Oct', value: 10900 },
-  { date: '27 Oct', value: 12400 },
-  { date: '29 Oct', value: 13800 },
-  { date: '31 Oct', value: 16420 },
-];
-
-const level2Data = [
-  { date: '01 Oct', value: 1400 },
-  { date: '03 Oct', value: 2000 },
-  { date: '05 Oct', value: 2700 },
-  { date: '08 Oct', value: 2500 },
-  { date: '10 Oct', value: 4000 },
-  { date: '12 Oct', value: 3300 },
-  { date: '15 Oct', value: 3700 },
-  { date: '18 Oct', value: 4300 },
-  { date: '20 Oct', value: 4800 },
-  { date: '22 Oct', value: 4600 },
-  { date: '25 Oct', value: 5300 },
-  { date: '27 Oct', value: 6100 },
-  { date: '29 Oct', value: 6600 },
-  { date: '31 Oct', value: 7892 },
-];
-
 const CustomTooltip = ({ active, payload, label }) => {
   if (active && payload && payload.length) {
     return (
@@ -69,19 +18,22 @@ const CustomTooltip = ({ active, payload, label }) => {
   return null;
 };
 
-export default function ReferralGrowthChart() {
+export default function ReferralGrowthChart({ trend = [] }) {
   const [activeTab, setActiveTab] = useState('total');
 
-  const currentData =
-    activeTab === 'level1'
-      ? level1Data
-      : activeTab === 'level2'
-        ? level2Data
-        : totalReferralsData;
+  const currentData = (trend || []).map((t) => ({
+    date: t.label || '',
+    value:
+      activeTab === 'level1'
+        ? Number(t.level1Count || 0)
+        : activeTab === 'level2'
+          ? Number(t.level2Count || 0)
+          : Number(t.totalReferrals || 0),
+  }));
 
   const formatYAxis = (val) => {
-    if (val === 0) return '0';
-    return `${val / 1000}K`;
+    if (val >= 1000) return `${(val / 1000).toFixed(val % 1000 === 0 ? 0 : 1)}K`;
+    return String(val);
   };
 
   return (
@@ -156,9 +108,9 @@ export default function ReferralGrowthChart() {
             <YAxis
               tickLine={false}
               axisLine={false}
+              allowDecimals={false}
               tickFormatter={formatYAxis}
-              domain={[0, 26000]}
-              ticks={[0, 5000, 10000, 15000, 20000, 25000]}
+              domain={[0, (dataMax) => Math.max(4, Math.ceil((dataMax || 0) * 1.25))]}
               tick={{ fill: '#64748B', fontSize: 11, fontWeight: 600 }}
             />
             <Tooltip content={<CustomTooltip />} />

@@ -1,31 +1,24 @@
 import React from 'react';
 import { Users } from 'lucide-react';
 
-export default function ReferralLevelTable() {
-  const rows = [
-    {
-      level: 'Level 1 (Direct)',
-      totalUsers: '8,420',
-      totalReferrals: '16,420',
-      directReferrals: '16,420',
-      indirectReferrals: '-',
-      activeUsers: '6,842',
-      inactiveUsers: '1,132',
-      suspendedUsers: '86',
-      badge: 'bg-purple-100 text-purple-700',
-    },
-    {
-      level: 'Level 2 (Indirect)',
-      totalUsers: '4,426',
-      totalReferrals: '7,892',
-      directReferrals: '-',
-      indirectReferrals: '7,892',
-      activeUsers: '3,388',
-      inactiveUsers: '710',
-      suspendedUsers: '74',
-      badge: 'bg-blue-100 text-blue-700',
-    },
+export default function ReferralLevelTable({ levels = [] }) {
+  const formatNum = (val) => Number(val || 0).toLocaleString('en-IN');
+  const sourceLevels = levels.length > 0 ? levels : [
+    { levelNumber: 1, level: 'Level 1 (Direct)', totalUsers: 0, totalReferrals: 0, directReferrals: 0, indirectReferrals: 0, activeUsers: 0, inactiveUsers: 0, pendingKycUsers: 0 },
+    { levelNumber: 2, level: 'Level 2 (Indirect)', totalUsers: 0, totalReferrals: 0, directReferrals: 0, indirectReferrals: 0, activeUsers: 0, inactiveUsers: 0, pendingKycUsers: 0 },
   ];
+
+  const rows = sourceLevels.map((l) => ({
+    level: l.level,
+    totalUsers: formatNum(l.totalUsers),
+    totalReferrals: formatNum(l.totalReferrals),
+    directReferrals: l.levelNumber === 1 ? formatNum(l.directReferrals) : '-',
+    indirectReferrals: l.levelNumber === 2 ? formatNum(l.indirectReferrals) : '-',
+    activeUsers: formatNum(l.activeUsers),
+    inactiveUsers: formatNum(l.inactiveUsers),
+    suspendedUsers: formatNum(l.pendingKycUsers),
+    badge: l.levelNumber === 1 ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700',
+  }));
 
   return (
     <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.12)] hover:border-indigo-300 transition-all duration-300 group">
@@ -56,7 +49,7 @@ export default function ReferralLevelTable() {
               <th className="py-3 px-4 font-semibold">Indirect Referrals</th>
               <th className="py-3 px-4 font-semibold">Active Users</th>
               <th className="py-3 px-4 font-semibold">Inactive Users</th>
-              <th className="py-3 px-4 font-semibold">Suspended Users</th>
+              <th className="py-3 px-4 font-semibold">Pending KYC</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-indigo-100/30">
@@ -115,7 +108,7 @@ export default function ReferralLevelTable() {
                 <span className="font-bold text-emerald-600">{row.activeUsers}</span>
               </div>
               <div>
-                <span className="text-slate-400 block font-medium">Inactive / Suspended</span>
+                <span className="text-slate-400 block font-medium">Inactive / Pending KYC</span>
                 <span className="font-bold text-slate-600">{row.inactiveUsers} / {row.suspendedUsers}</span>
               </div>
             </div>

@@ -1,7 +1,8 @@
 import React from 'react';
 import {
-  Search, ChevronDown, X, Plus, Minus, ZoomIn, ZoomOut, Maximize, RefreshCw, RotateCcw
+  Search, X, Plus, Minus, ZoomIn, ZoomOut, Maximize, RefreshCw, RotateCcw
 } from 'lucide-react';
+import CustomSelect from '../common/CustomSelect';
 
 export default function GenealogyControlsBar({
   transformComponentRef,
@@ -131,19 +132,17 @@ export default function GenealogyControlsBar({
               >
                 Display Levels
               </label>
-              <div className="relative">
-                <select
-                  id="genealogy-display-levels"
-                  value={displayLevels}
-                  onChange={(e) => setDisplayLevels(e.target.value)}
-                  className="w-full h-10 bg-white border border-slate-200/90 hover:border-indigo-300 focus:border-indigo-500 rounded-xl pl-3 pr-8 text-[12px] font-bold text-slate-800 appearance-none focus:outline-none transition-all cursor-pointer shadow-2xs"
-                >
-                  <option value="1-2">Level 1 - 2</option>
-                  <option value="1">Level 1 Only</option>
-                  <option value="all">All Levels</option>
-                </select>
-                <ChevronDown className="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              </div>
+              <CustomSelect
+                value={displayLevels}
+                onChange={(val) => setDisplayLevels(val)}
+                options={[
+                  { value: '1-2', label: 'Level 1 - 2' },
+                  { value: '1', label: 'Level 1 Only' },
+                  { value: 'all', label: 'All Levels' },
+                ]}
+                buttonClassName="w-full h-10 flex items-center justify-between bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl px-3 text-[12px] font-bold text-slate-800 shadow-2xs"
+                textClassName="text-[12px] font-bold text-slate-800"
+              />
             </div>
 
             {/* Reset Button */}

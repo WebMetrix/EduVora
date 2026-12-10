@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, User, ExternalLink, GitFork } from 'lucide-react';
 
 const STATUS_STYLE = {
@@ -16,6 +16,11 @@ export default function MemberDetailsPanel({
   isCurrentRoot = false,
   isDrawer = false,
 }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  useEffect(() => {
+    setImgFailed(false);
+  }, [member?.avatar]);
+
   if (!member) return null;
 
   const badgeClass = STATUS_STYLE[member.status] || STATUS_STYLE.Active;
@@ -78,10 +83,11 @@ export default function MemberDetailsPanel({
       >
         {/* Identity Header */}
         <div className="flex items-center gap-3">
-          {member.avatar ? (
+          {member.avatar && !imgFailed ? (
             <img
               src={member.avatar}
               alt={member.name}
+              onError={() => setImgFailed(true)}
               className="w-12 h-12 rounded-full object-cover border-2 border-indigo-100 shadow-xs shrink-0"
             />
           ) : (

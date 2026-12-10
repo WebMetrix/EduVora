@@ -1002,3 +1002,22 @@ Manages Course Packages, Courses (sourced from `Tb_Courses`), EBooks (sourced fr
     1. **Result Set 1 (Chapter Audio Details)**: `ChapterId`, `EBookId`, `EBookTitle`, `ChapterNumber`, `ChapterTitle`, `AudioTitle`, `AudioDesc`, `AudioUrlPath`, `AudioDurationSeconds`, `AudioPositionSeconds`
 - **Updates**:
   - For Action 3: Upserts user progress into `Tb_UserEBookProgress` based on `(UUID, EBookId)`. Auto-calculates completion status and updates `LastAccessedDate`.
+
+### `EV_AdminManageNetwork`
+*(Pending Manual Execution — script saved at `backend/database/network_management_sp.sql`)*  
+Powers all 6 Admin Network & Referrals pages dynamically: Referral Overview (`1`), Genealogy Tree (`2`), Member Referral Details (`3`), Referral Analytics (`4`), Referral Exceptions & Audit History (`5`), and Exception Resolution / Sponsor Assignment (`6`) using recursive CTE traversal over `Tb_UserRelationship`, `Tb_Referral`, `Tb_ReferralStatusMaster`, `Tb_User`, `Tb_UserDesc`, `Tb_UserPackage`, `Tb_CommissionLedger`, `Tb_Wallet`, and `Tb_UserKYC`.
+- **Inputs**:
+  - `@ActionType INT = 1` (`1` = Overview, `2` = Genealogy Tree, `3` = Member Details, `4` = Analytics, `5` = Exceptions / Audit History, `6` = Resolve Exception / Assign Sponsor)
+  - `@TabMode INT = 1` (Action 5 scope: `1` = Exceptions List & Stats, `2` = Audit History Events & Stats)
+  - `@StartDate DATETIME = NULL`, `@EndDate DATETIME = NULL` (inclusive through `23:59:59.997`)
+  - `@MemberIdentifier NVARCHAR(150) = NULL` (UserID, UUID, FullName, or EmailAddress)
+  - `@SponsorIdentifier NVARCHAR(150) = NULL` (Sponsor filter in Analytics, or new Sponsor UserID/UUID in Action 6)
+  - `@LevelFilter INT = NULL`, `@StatusFilter VARCHAR(50) = NULL`, `@IssueTypeFilter VARCHAR(100) = NULL`, `@SeverityFilter VARCHAR(30) = NULL`, `@EventTypeFilter VARCHAR(100) = NULL`, `@SourceFilter VARCHAR(50) = NULL`, `@SearchQuery NVARCHAR(150) = NULL`
+  - `@ReferralId INT = NULL`, `@TargetStatusId INT = NULL` (`1` = Under Investigation, `2` = Open, `3` = Resolved, `4` = Dismissed), `@Remarks NVARCHAR(255) = NULL`, `@AdminUUID VARCHAR(36) = NULL`
+- **Outputs**:
+  - **ActionType 1 (Referral Overview)**: 3 Result Sets — (1) Overview KPIs & Health breakdown (`TotalUsers`, `TotalReferrals`, `DirectReferrals`, `IndirectReferrals`, `ActiveUsers`, `InactiveUsers`, `PendingKycUsers`, `ValidSponsorUsers`, `WithoutSponsorUsers`, `DuplicateIssues`, `SuspiciousPatterns`, `InvalidReferralData`, `DirectSharePct`, `IndirectSharePct`), (2) Daily Registration Trend (`RegDate`, `DateLabel`, `TotalReferrals`, `RegisteredUsers`, `Level1Count`, `Level2Count`), (3) Overview by Level summary (`LevelNumber`, `LevelLabel`, `TotalUsers`, `TotalReferrals`, `DirectReferrals`, `IndirectReferrals`, `ActiveUsers`, `InactiveUsers`, `PendingKycUsers`).
+  - **ActionType 2 (Genealogy Tree)**: 4 Result Sets — (1) Global Tree Stats + `ResolvedRootUserId`, (2) Upline Ancestor Chain via recursive `CTE_Upline`, (3) Recursive Downline Tree (`Depth` 0..4, top active `Tb_Package`, KYC/Account status, Direct/Indirect counts), (4) Compact Member Directory.
+  - **ActionType 3 (Member Referral Details)**: 7 Result Sets — (1) Member Profile + City/State/Country + Sponsor + Wallet + Counts, (2) Direct Level 1 Referrals, (3) Indirect Level 2 Referrals, (4) Chronological Referral Activity Timeline, (5) `Tb_CommissionLedger` history, (6) Scoped Audit Events, (7) Member Directory.
+  - **ActionType 4 (Referral Analytics)**: 4 Result Sets — (1) Analytics KPIs & Conversion Funnel (`FunnelRegistered`, `FunnelOrdered`, `FunnelActivated`), (2) Daily Trend, (3) Top Performing Sponsors Leaderboard, (4) Grouped Exceptions Summary.
+  - **ActionType 5 (Exceptions & Audit History)**: `TabMode=1` returns Exceptions Stats & Filtered Exceptions (`Tb_Referral` anomalies + unlinked users without upline in `Tb_UserRelationship`); `TabMode=2` returns Audit Stats & Unified Chronological Audit Stream across `Tb_UserRelationship`, `Tb_Referral`, `Tb_UserPackage`, and `Tb_UserKYC`.
+  - **ActionType 6 (Resolve Exception / Assign Sponsor)**: `Success`, `Message`, `AffectedCount`. Updates `Tb_Referral.StatusId` or inserts/updates `Tb_UserRelationship` + `Tb_Referral` inside a transaction.

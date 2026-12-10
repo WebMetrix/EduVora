@@ -1,12 +1,14 @@
 import React from 'react';
 import { Users, GitFork, User } from 'lucide-react';
 
-export default function GenealogyStatsCards() {
+export default function GenealogyStatsCards({ stats = {} }) {
+  const formatNum = (val) => Number(val || 0).toLocaleString('en-IN');
+
   const cards = [
     {
       id: 'total-users',
       label: 'Total Users',
-      value: '12,846',
+      value: formatNum(stats.totalUsers),
       icon: Users,
       iconBg: 'bg-indigo-50',
       iconColor: 'text-indigo-600',
@@ -15,7 +17,7 @@ export default function GenealogyStatsCards() {
     {
       id: 'total-referrals',
       label: 'Total Referrals',
-      value: '24,312',
+      value: formatNum(stats.totalReferrals),
       icon: GitFork,
       iconBg: 'bg-sky-50',
       iconColor: 'text-sky-600',
@@ -24,7 +26,7 @@ export default function GenealogyStatsCards() {
     {
       id: 'direct-referrals',
       label: 'Direct Referrals (Level 1)',
-      value: '16,420',
+      value: formatNum(stats.directReferrals),
       icon: User,
       iconBg: 'bg-emerald-50',
       iconColor: 'text-emerald-600',
@@ -33,7 +35,7 @@ export default function GenealogyStatsCards() {
     {
       id: 'indirect-referrals',
       label: 'Indirect Referrals (Level 2)',
-      value: '7,892',
+      value: formatNum(stats.indirectReferrals),
       icon: Users,
       iconBg: 'bg-orange-50',
       iconColor: 'text-orange-600',

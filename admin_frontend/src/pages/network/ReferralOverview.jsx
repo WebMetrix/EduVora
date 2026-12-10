@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import { AlertCircle } from 'lucide-react';
 import DateRangePicker from '../../components/common/DateRangePicker';
 import ReferralOverviewStats from '../../components/network/ReferralOverviewStats';
 import ReferralGrowthChart from '../../components/network/ReferralGrowthChart';
@@ -8,14 +10,17 @@ import ReferralLevelBarChart from '../../components/network/ReferralLevelBarChar
 import ReferralHealthCard from '../../components/network/ReferralHealthCard';
 import ReferralQuickActionsCard from '../../components/network/ReferralQuickActionsCard';
 import ReferralLevelTable from '../../components/network/ReferralLevelTable';
+import { fetchReferralOverview } from '../../redux/slices/networkSlice';
 
 export default function ReferralOverview() {
-  const [dateRange, setDateRange] = useState({
-    preset: 'this_month',
-    label: 'This Month',
-    startDate: new Date(2026, 9, 1),
-    endDate: new Date(2026, 9, 31),
-  });
+  const dispatch = useDispatch();
+  const { overview, loadingOverview, error } = useSelector((state) => state.network);
+
+  const [dateRange, setDateRange] = useState(null);
+
+  useEffect(() => {
+    dispatch(fetchReferralOverview({ dateRange }));
+  }, [dispatch, dateRange]);
 
   return (
     <div className="flex flex-col gap-4 sm:gap-5 animate-fade-in relative pb-1 sm:pb-2">
@@ -48,23 +53,29 @@ export default function ReferralOverview() {
             variant="header"
             value={dateRange}
             onChange={setDateRange}
-            placeholder="01 Oct 2026 - 31 Oct 2026"
-            clearable={false}
-            initialMonth={new Date(2026, 9, 1)}
+            placeholder="All Time"
+            clearable
           />
         </div>
       </div>
 
+      {error && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50/90 px-4 py-3 text-[12.5px] font-semibold text-rose-700 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
       {/* Row 1: 4 Stat Counter Cards */}
-      <ReferralOverviewStats />
+      <ReferralOverviewStats kpis={overview.kpis} loading={loadingOverview} />
 
       {/* Row 2: 2 Visual Analytics Charts (Referral Growth Trend + User Status Distribution) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
         <div className="lg:col-span-7 flex flex-col h-full">
-          <ReferralGrowthChart />
+          <ReferralGrowthChart trend={overview.trend} />
         </div>
         <div className="lg:col-span-5 flex flex-col h-full">
-          <UserStatusDistributionCard />
+          <UserStatusDistributionCard kpis={overview.kpis} />
         </div>
       </div>
 
@@ -72,12 +83,12 @@ export default function ReferralOverview() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
         {/* Referral Level Distribution Bar Chart */}
         <div className="md:col-span-1 lg:col-span-4 flex flex-col h-full">
-          <ReferralLevelBarChart />
+          <ReferralLevelBarChart kpis={overview.kpis} />
         </div>
 
         {/* Referral Health Progress Card */}
         <div className="md:col-span-1 lg:col-span-4 flex flex-col h-full">
-          <ReferralHealthCard />
+          <ReferralHealthCard health={overview.health} />
         </div>
 
         {/* Quick Actions Card */}
@@ -87,7 +98,7 @@ export default function ReferralOverview() {
       </div>
 
       {/* Row 4: Referral Overview by Level Table */}
-      <ReferralLevelTable />
+      <ReferralLevelTable levels={overview.levels} />
     </div>
   );
 }

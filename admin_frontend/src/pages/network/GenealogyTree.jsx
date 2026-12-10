@@ -1,342 +1,111 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useNavigate } from 'react-router-dom';
-import { ZoomIn, ZoomOut, Maximize2, Minimize2, User } from 'lucide-react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import { ZoomIn, ZoomOut, Maximize2, Minimize2, User, AlertCircle } from 'lucide-react';
 import GenealogyStatsCards from '../../components/network/GenealogyStatsCards';
 import GenealogyControlsBar from '../../components/network/GenealogyControlsBar';
 import GenealogyTreeCanvas from '../../components/network/GenealogyTreeCanvas';
 import MemberDetailsPanel from '../../components/network/MemberDetailsPanel';
+import { fetchGenealogyTree } from '../../redux/slices/networkSlice';
 
-const UPLINE_SPONSOR = {
-  id: 'USR000001',
-  name: 'Amit Kumar',
-  email: 'amit.kumar01@example.com',
-  mobile: '+91 98765 00001',
-  package: 'Premium',
-  registrationDate: '15 Jul 2026, 09:00 AM',
-  joinedShort: '15 Jul 2026',
-  sponsor: 'System Root',
-  referralCode: 'USR000001',
-  status: 'Active',
-  totalReferrals: 1240,
-  directReferrals: 18,
-  indirectReferrals: 1222,
-  avatar:
-    'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=160&auto=format&fit=crop&q=80',
+const normalizeTreeNode = (node) => {
+  if (!node) return null;
+  const children = (node.children || []).map(normalizeTreeNode).filter(Boolean);
+  return {
+    ...node,
+    id: node.id || node.userId,
+    package: node.packageName || 'No Package',
+    registrationDate: node.joinDateTime || node.joinDate || '-',
+    joinedShort: node.joinDate || '-',
+    sponsor: node.sponsorId
+      ? `${node.sponsorId}${node.sponsorName ? ` (${node.sponsorName})` : ''}`
+      : 'System Root',
+    referralCode: node.id || node.userId,
+    directReferrals: node.directCount ?? children.length,
+    indirectReferrals: node.indirectCount ?? 0,
+    totalReferrals: (node.directCount ?? children.length) + (node.indirectCount ?? 0),
+    children,
+  };
 };
 
-const ROOT_MEMBER = {
-  id: 'USR000125',
-  name: 'Rahul Sharma',
-  email: 'rahul.sharma@example.com',
-  mobile: '+91 98765 43210',
-  package: 'Pro',
-  registrationDate: '01 Aug 2026, 10:24 AM',
-  joinedShort: '01 Aug 2026',
-  sponsor: 'USR000001 (Amit Kumar)',
-  referralCode: 'USR000125',
-  status: 'Active',
-  totalReferrals: 428,
-  directReferrals: 3,
-  indirectReferrals: 6,
-  avatar:
-    'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=160&auto=format&fit=crop&q=80',
-  children: [
-    {
-      id: 'USR000124',
-      name: 'Priya Verma',
-      email: 'priya.verma@example.com',
-      mobile: '+91 98765 43211',
-      package: 'Basic',
-      registrationDate: '12 Aug 2026, 11:15 AM',
-      joinedShort: '12 Aug 2026',
-      sponsor: 'USR000125 (Rahul Sharma)',
-      referralCode: 'USR000124',
-      status: 'Active',
-      group: 0,
-      totalReferrals: 24,
-      directReferrals: 2,
-      indirectReferrals: 22,
-      avatar:
-        'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=160&auto=format&fit=crop&q=80',
-      children: [
-        {
-          id: 'USR000201',
-          name: 'Karan Mehta',
-          email: 'karan.mehta@example.com',
-          mobile: '+91 98765 43221',
-          package: 'Starter',
-          registrationDate: '25 Aug 2026, 02:10 PM',
-          joinedShort: '25 Aug 2026',
-          sponsor: 'USR000124 (Priya Verma)',
-          referralCode: 'USR000201',
-          status: 'Active',
-          totalReferrals: 5,
-          directReferrals: 2,
-          indirectReferrals: 3,
-          avatar:
-            'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=160&auto=format&fit=crop&q=80',
-          children: [],
-        },
-        {
-          id: 'USR000202',
-          name: 'Riya Patel',
-          email: 'riya.patel@example.com',
-          mobile: '+91 98765 43222',
-          package: 'Basic',
-          registrationDate: '26 Aug 2026, 04:40 PM',
-          joinedShort: '26 Aug 2026',
-          sponsor: 'USR000124 (Priya Verma)',
-          referralCode: 'USR000202',
-          status: 'Pending KYC',
-          totalReferrals: 2,
-          directReferrals: 1,
-          indirectReferrals: 1,
-          avatar:
-            'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=160&auto=format&fit=crop&q=80',
-          children: [],
-        },
-      ],
-    },
-    {
-      id: 'USR000123',
-      name: 'Amit Kumar',
-      email: 'amit.kumar@example.com',
-      mobile: '+91 98765 43212',
-      package: 'Pro',
-      registrationDate: '14 Aug 2026, 09:45 AM',
-      joinedShort: '14 Aug 2026',
-      sponsor: 'USR000125 (Rahul Sharma)',
-      referralCode: 'USR000123',
-      status: 'Active',
-      group: 0,
-      totalReferrals: 16,
-      directReferrals: 1,
-      indirectReferrals: 15,
-      avatar:
-        'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=160&auto=format&fit=crop&q=80',
-      children: [
-        {
-          id: 'USR000203',
-          name: 'Suresh Yadav',
-          email: 'suresh.yadav@example.com',
-          mobile: '+91 98765 43223',
-          package: 'Pro',
-          registrationDate: '27 Aug 2026, 12:30 PM',
-          joinedShort: '27 Aug 2026',
-          sponsor: 'USR000123 (Amit Kumar)',
-          referralCode: 'USR000203',
-          status: 'Active',
-          totalReferrals: 4,
-          directReferrals: 1,
-          indirectReferrals: 3,
-          avatar:
-            'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=160&auto=format&fit=crop&q=80',
-          children: [],
-        },
-      ],
-    },
-    {
-      id: 'USR000122',
-      name: 'Neha Singh',
-      email: 'neha.singh@example.com',
-      mobile: '+91 98765 43213',
-      package: 'Starter',
-      registrationDate: '18 Aug 2026, 03:20 PM',
-      joinedShort: '18 Aug 2026',
-      sponsor: 'USR000125 (Rahul Sharma)',
-      referralCode: 'USR000122',
-      status: 'Pending KYC',
-      group: 0,
-      totalReferrals: 9,
-      directReferrals: 2,
-      indirectReferrals: 7,
-      avatar:
-        'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=160&auto=format&fit=crop&q=80',
-      children: [
-        {
-          id: 'USR000204',
-          name: 'Anjali Singh',
-          email: 'anjali.singh@example.com',
-          mobile: '+91 98765 43224',
-          package: 'Premium',
-          registrationDate: '28 Aug 2026, 10:05 AM',
-          joinedShort: '28 Aug 2026',
-          sponsor: 'USR000122 (Neha Singh)',
-          referralCode: 'USR000204',
-          status: 'Active',
-          totalReferrals: 3,
-          directReferrals: 1,
-          indirectReferrals: 2,
-          avatar:
-            'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=160&auto=format&fit=crop&q=80',
-          children: [],
-        },
-        {
-          id: 'USR000205',
-          name: 'Rohit Das',
-          email: 'rohit.das@example.com',
-          mobile: '+91 98765 43225',
-          package: 'Starter',
-          registrationDate: '29 Aug 2026, 05:15 PM',
-          joinedShort: '29 Aug 2026',
-          sponsor: 'USR000122 (Neha Singh)',
-          referralCode: 'USR000205',
-          status: 'Inactive',
-          totalReferrals: 0,
-          directReferrals: 0,
-          indirectReferrals: 0,
-          avatar:
-            'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=160&auto=format&fit=crop&q=80',
-          children: [],
-        },
-      ],
-    },
-    {
-      id: 'USR000121',
-      name: 'Vikram Patel',
-      email: 'vikram.patel@example.com',
-      mobile: '+91 98765 43214',
-      package: 'Premium',
-      registrationDate: '20 Aug 2026, 01:05 PM',
-      joinedShort: '20 Aug 2026',
-      sponsor: 'USR000125 (Rahul Sharma)',
-      referralCode: 'USR000121',
-      status: 'Active',
-      group: 1,
-      totalReferrals: 19,
-      directReferrals: 2,
-      indirectReferrals: 17,
-      avatar:
-        'https://images.unsplash.com/photo-1560250097-0b93528c311a?w=160&auto=format&fit=crop&q=80',
-      children: [
-        {
-          id: 'USR000206',
-          name: 'Aditya Rao',
-          email: 'aditya.rao@example.com',
-          mobile: '+91 98765 43226',
-          package: 'Basic',
-          registrationDate: '30 Aug 2026, 11:50 AM',
-          joinedShort: '30 Aug 2026',
-          sponsor: 'USR000121 (Vikram Patel)',
-          referralCode: 'USR000206',
-          status: 'Active',
-          totalReferrals: 2,
-          directReferrals: 1,
-          indirectReferrals: 1,
-          avatar:
-            'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=160&auto=format&fit=crop&q=80',
-          children: [],
-        },
-        {
-          id: 'USR000207',
-          name: 'Pooja Nair',
-          email: 'pooja.nair@example.com',
-          mobile: '+91 98765 43227',
-          package: 'Starter',
-          registrationDate: '31 Aug 2026, 04:00 PM',
-          joinedShort: '31 Aug 2026',
-          sponsor: 'USR000121 (Vikram Patel)',
-          referralCode: 'USR000207',
-          status: 'Active',
-          totalReferrals: 1,
-          directReferrals: 1,
-          indirectReferrals: 0,
-          avatar:
-            'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=160&auto=format&fit=crop&q=80',
-          children: [],
-        },
-      ],
-    },
-    {
-      id: 'USR000120',
-      name: 'Sneha Iyer',
-      email: 'sneha.iyer@example.com',
-      mobile: '+91 98765 43215',
-      package: 'Pro',
-      registrationDate: '22 Aug 2026, 06:30 PM',
-      joinedShort: '22 Aug 2026',
-      sponsor: 'USR000125 (Rahul Sharma)',
-      referralCode: 'USR000120',
-      status: 'Suspended',
-      group: 1,
-      totalReferrals: 7,
-      directReferrals: 1,
-      indirectReferrals: 6,
-      avatar:
-        'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=160&auto=format&fit=crop&q=80',
-      children: [
-        {
-          id: 'USR000208',
-          name: 'Manoj Gupta',
-          email: 'manoj.gupta@example.com',
-          mobile: '+91 98765 43228',
-          package: 'Pro',
-          registrationDate: '01 Sep 2026, 09:20 AM',
-          joinedShort: '01 Sep 2026',
-          sponsor: 'USR000120 (Sneha Iyer)',
-          referralCode: 'USR000208',
-          status: 'Inactive',
-          totalReferrals: 0,
-          directReferrals: 0,
-          indirectReferrals: 0,
-          avatar:
-            'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=160&auto=format&fit=crop&q=80',
-          children: [],
-        },
-      ],
-    },
-  ],
+const flattenNodesToMap = (root, map = new Map()) => {
+  if (!root) return map;
+  map.set(root.id, root);
+  for (const child of root.children || []) {
+    flattenNodesToMap(child, map);
+  }
+  return map;
 };
 
 export default function GenealogyTree() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const dispatch = useDispatch();
   const transformComponentRef = useRef(null);
 
-  const { registry, parentMap } = useMemo(() => {
-    const map = new Map();
-    const parents = new Map();
+  const { tree, loadingTree, error } = useSelector((state) => state.network);
 
-    map.set(UPLINE_SPONSOR.id, { ...UPLINE_SPONSOR, children: [ROOT_MEMBER] });
+  const urlParams = new URLSearchParams(location.search);
+  const initialMemberParam = location.state?.memberId || urlParams.get('memberId') || null;
 
-    const walk = (node, parent) => {
-      map.set(node.id, node);
-      if (parent) parents.set(node.id, parent);
-      (node.children || []).forEach((child) => walk(child, node));
-    };
-
-    walk(ROOT_MEMBER, UPLINE_SPONSOR);
-    return { registry: map, parentMap: parents };
-  }, []);
-
-  const [rootMemberId, setRootMemberId] = useState(ROOT_MEMBER.id);
-  const [selectedMember, setSelectedMember] = useState(ROOT_MEMBER);
+  const [rootMemberId, setRootMemberId] = useState(initialMemberParam);
+  const [selectedMember, setSelectedMember] = useState(null);
   const [isDetailsOpenDesktop, setIsDetailsOpenDesktop] = useState(true);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
 
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(initialMemberParam || '');
   const [searchFeedback, setSearchFeedback] = useState(null);
   const [viewType, setViewType] = useState('downline');
   const [displayLevels, setDisplayLevels] = useState('1-2');
   const [isAllExpanded, setIsAllExpanded] = useState(true);
-  const [zoomScale, setZoomScale] = useState(0.72);
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [zoomScale, setZoomScale] = useState(0.85);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  const activeRoot = registry.get(rootMemberId) || ROOT_MEMBER;
-  const activeUpline = parentMap.get(activeRoot.id) || null;
+  useEffect(() => {
+    dispatch(fetchGenealogyTree({ memberId: rootMemberId || undefined }));
+  }, [dispatch, rootMemberId]);
+
+  const activeRoot = useMemo(() => normalizeTreeNode(tree.rootNode), [tree.rootNode]);
+
+  const registry = useMemo(() => {
+    const map = flattenNodesToMap(activeRoot);
+    for (const u of tree.uplineChain || []) {
+      const normalizedU = normalizeTreeNode(u);
+      if (normalizedU && !map.has(normalizedU.id)) {
+        map.set(normalizedU.id, normalizedU);
+      }
+    }
+    return map;
+  }, [activeRoot, tree.uplineChain]);
 
   const uplineChain = useMemo(() => {
-    const chain = [];
-    let current = registry.get(activeRoot.id);
-    const seen = new Set();
-    while (current && !seen.has(current.id)) {
-      seen.add(current.id);
-      chain.unshift(current);
-      current = parentMap.get(current.id) || null;
+    const ancestors = (tree.uplineChain || []).map((u) => normalizeTreeNode(u));
+    if (activeRoot) {
+      return [...ancestors, activeRoot];
     }
-    return chain;
-  }, [activeRoot.id, parentMap, registry]);
+    return ancestors;
+  }, [tree.uplineChain, activeRoot]);
+
+  const activeUpline = useMemo(() => {
+    if (!tree.uplineChain || tree.uplineChain.length === 0) return null;
+    const directParent = tree.uplineChain.find((u) => u.stepUp === 1) || tree.uplineChain[tree.uplineChain.length - 1];
+    return normalizeTreeNode(directParent);
+  }, [tree.uplineChain]);
+
+  // Keep selectedMember synced when tree reloads
+  useEffect(() => {
+    if (activeRoot) {
+      setSelectedMember((prev) => {
+        if (prev && registry.has(prev.id)) {
+          return registry.get(prev.id);
+        }
+        return activeRoot;
+      });
+    } else {
+      setSelectedMember(null);
+    }
+  }, [activeRoot, registry]);
 
   // Lock body scroll and close drawers on Escape
   useEffect(() => {
@@ -361,35 +130,52 @@ export default function GenealogyTree() {
   }, [isMobileDrawerOpen, isFullscreen]);
 
   const handleSelectMember = (member) => {
-    const fullMember = registry.get(member.id) || member;
+    const fullMember = registry.get(member.id) || normalizeTreeNode(member);
     setSelectedMember(fullMember);
     setIsDetailsOpenDesktop(true);
-    setIsMobileDrawerOpen(true);
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setIsMobileDrawerOpen(true);
+    }
   };
 
   const handleSearchSubmit = () => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = searchQuery.trim();
     if (!q) {
       setSearchFeedback(null);
       return;
     }
 
-    const allNodes = Array.from(registry.values());
-    const match = allNodes.find(
+    // Check current tree first
+    const qLower = q.toLowerCase();
+    const localMatch = Array.from(registry.values()).find(
       (n) =>
-        n.id.toLowerCase() === q ||
-        (n.referralCode || '').toLowerCase() === q ||
-        n.name.toLowerCase().includes(q) ||
-        (n.email || '').toLowerCase().includes(q)
+        n.id?.toLowerCase() === qLower ||
+        n.name?.toLowerCase().includes(qLower) ||
+        n.email?.toLowerCase().includes(qLower)
     );
 
-    if (match) {
-      setSelectedMember(match);
+    if (localMatch) {
+      setSelectedMember(localMatch);
       setIsDetailsOpenDesktop(true);
       if (typeof window !== 'undefined' && window.innerWidth < 1024) {
         setIsMobileDrawerOpen(true);
       }
-      setSearchFeedback({ type: 'success', message: `Found: ${match.name} (${match.id})` });
+      setSearchFeedback({ type: 'success', message: `Found: ${localMatch.name} (${localMatch.id})` });
+      return;
+    }
+
+    // Look up in global member directory & reload tree rooted at matched member
+    const dirMatch = (tree.directory || []).find(
+      (d) =>
+        d.userId?.toLowerCase() === qLower ||
+        d.userId?.toLowerCase().includes(qLower) ||
+        d.name?.toLowerCase().includes(qLower) ||
+        (d.email || '').toLowerCase().includes(qLower)
+    );
+
+    if (dirMatch) {
+      setRootMemberId(dirMatch.userId);
+      setSearchFeedback({ type: 'success', message: `Loaded tree for ${dirMatch.name} (${dirMatch.userId})` });
     } else {
       setSearchFeedback({ type: 'error', message: 'No matching member found' });
     }
@@ -398,21 +184,19 @@ export default function GenealogyTree() {
   const handleReset = () => {
     setSearchQuery('');
     setSearchFeedback(null);
-    setRootMemberId(ROOT_MEMBER.id);
-    setSelectedMember(ROOT_MEMBER);
-    setIsDetailsOpenDesktop(true);
+    setRootMemberId(null);
     setViewType('downline');
     setDisplayLevels('1-2');
     setIsAllExpanded(true);
     transformComponentRef.current?.resetTransform();
+    dispatch(fetchGenealogyTree({}));
   };
 
   const handleRefresh = () => {
-    setIsRefreshing(true);
+    dispatch(fetchGenealogyTree({ memberId: rootMemberId || undefined }));
     setTimeout(() => {
-      setIsRefreshing(false);
-      transformComponentRef.current?.centerView(0.72);
-    }, 450);
+      transformComponentRef.current?.centerView(0.85);
+    }, 150);
   };
 
   const handleViewMemberTree = (member) => {
@@ -421,12 +205,14 @@ export default function GenealogyTree() {
     setViewType('downline');
     setIsAllExpanded(true);
     setIsMobileDrawerOpen(false);
-    setTimeout(() => transformComponentRef.current?.centerView(0.9), 50);
+    setTimeout(() => transformComponentRef.current?.centerView(0.9), 120);
   };
 
   const handleViewFullProfile = (member) => {
     setIsMobileDrawerOpen(false);
-    navigate('/users/view', { state: { selectedUserId: member?.id } });
+    navigate(`/network/referral-details?memberId=${encodeURIComponent(member?.id || '')}`, {
+      state: { memberId: member?.id },
+    });
   };
 
   const handleZoomIn = () => transformComponentRef.current?.zoomIn(0.2);
@@ -462,16 +248,23 @@ export default function GenealogyTree() {
         </nav>
       </div>
 
-      {/* Row 1: 4 Stat Counter Cards */}
-      <GenealogyStatsCards />
+      {error && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50/90 px-4 py-3 text-[12.5px] font-semibold text-rose-700 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
 
-      {/* Row 2: Search, View Type / Levels / Reset + Frontend Tree Controls Toolbar */}
+      {/* Row 1: 4 Stat Counter Cards */}
+      <GenealogyStatsCards stats={tree.stats} />
+
+      {/* Row 2: Search, View Type / Levels / Reset + Tree Controls Toolbar */}
       <GenealogyControlsBar
         transformComponentRef={transformComponentRef}
         zoomScale={zoomScale}
         isAllExpanded={isAllExpanded}
         setIsAllExpanded={setIsAllExpanded}
-        isRefreshing={isRefreshing}
+        isRefreshing={loadingTree}
         onRefresh={handleRefresh}
         searchQuery={searchQuery}
         setSearchQuery={(val) => {
@@ -496,22 +289,28 @@ export default function GenealogyTree() {
           } flex flex-col gap-3 transition-all duration-300`}
         >
           <div className={`relative w-full ${isDetailsOpenDesktop ? 'lg:flex-1 lg:min-h-0' : 'min-h-[520px]'}`}>
-            <GenealogyTreeCanvas
-              transformComponentRef={transformComponentRef}
-              rootMember={activeRoot}
-              uplineMember={activeUpline}
-              uplineChain={uplineChain}
-              viewType={viewType}
-              displayLevels={displayLevels}
-              isAllExpanded={isAllExpanded}
-              selectedMemberId={selectedMember?.id}
-              searchQuery={searchQuery}
-              zoomScale={zoomScale}
-              onZoomChange={setZoomScale}
-              isFullscreen={isFullscreen}
-              onToggleFullscreen={() => setIsFullscreen((prev) => !prev)}
-              onSelectMember={handleSelectMember}
-            />
+            {activeRoot ? (
+              <GenealogyTreeCanvas
+                transformComponentRef={transformComponentRef}
+                rootMember={activeRoot}
+                uplineMember={activeUpline}
+                uplineChain={uplineChain}
+                viewType={viewType}
+                displayLevels={displayLevels}
+                isAllExpanded={isAllExpanded}
+                selectedMemberId={selectedMember?.id}
+                searchQuery={searchQuery}
+                zoomScale={zoomScale}
+                onZoomChange={setZoomScale}
+                isFullscreen={isFullscreen}
+                onToggleFullscreen={() => setIsFullscreen((prev) => !prev)}
+                onSelectMember={handleSelectMember}
+              />
+            ) : (
+              <div className="w-full h-full min-h-[420px] rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 flex items-center justify-center text-slate-400 font-semibold text-sm">
+                {loadingTree ? 'Loading genealogy tree...' : 'No genealogy records available.'}
+              </div>
+            )}
           </div>
 
           {/* Mobile Quick Button to Open Selected Member Details */}
@@ -547,7 +346,7 @@ export default function GenealogyTree() {
             isDetailsOpenDesktop ? 'lg:col-span-4 xl:col-span-3' : 'lg:hidden'
           }`}
         >
-          {/* Zoom & Fullscreen Controls Card matching mockup */}
+          {/* Zoom & Fullscreen Controls Card */}
           <div className="flex items-center justify-between gap-2.5">
             <div className="flex-1 flex items-center justify-between bg-white border border-slate-200/80 rounded-2xl px-2.5 h-10 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:border-indigo-300 transition-colors">
               <button
@@ -598,7 +397,7 @@ export default function GenealogyTree() {
             <div className="flex-1 flex flex-col">
               <MemberDetailsPanel
                 member={selectedMember}
-                isCurrentRoot={activeRoot.id === selectedMember.id}
+                isCurrentRoot={activeRoot?.id === selectedMember.id}
                 onClose={() => setIsDetailsOpenDesktop(false)}
                 onViewFullProfile={handleViewFullProfile}
                 onViewMemberTree={handleViewMemberTree}
@@ -645,7 +444,7 @@ export default function GenealogyTree() {
               <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
                 <MemberDetailsPanel
                   member={selectedMember}
-                  isCurrentRoot={activeRoot.id === selectedMember.id}
+                  isCurrentRoot={activeRoot?.id === selectedMember.id}
                   onClose={() => setIsMobileDrawerOpen(false)}
                   onViewFullProfile={handleViewFullProfile}
                   onViewMemberTree={handleViewMemberTree}

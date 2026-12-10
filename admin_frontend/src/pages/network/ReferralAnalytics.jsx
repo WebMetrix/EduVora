@@ -1,54 +1,40 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import {
-  ChevronDown, Search, Download
-} from 'lucide-react';
+import { useDispatch, useSelector } from 'react-redux';
+import { Search, Download, AlertCircle } from 'lucide-react';
 import ReferralAnalyticsStats from '../../components/network/ReferralAnalyticsStats';
 import ReferralAnalyticsCharts from '../../components/network/ReferralAnalyticsCharts';
 import ReferralAnalyticsTables from '../../components/network/ReferralAnalyticsTables';
 import ReferralAnalyticsPreviewModal from '../../components/network/ReferralAnalyticsPreviewModal';
 import DateRangePicker from '../../components/common/DateRangePicker';
-import { isDateWithinRange } from '../../utils/dateFilterUtils';
-
-const TOP_SPONSORS = [
-  { id: 'EV10021', name: 'Amit Kumar', direct: 85, level2: 142, activated: 68, rate: '80%', period: '12 Jul 2026', status: 'Active', pkgStatus: 'Activated', level: '1' },
-  { id: 'EV10047', name: 'Priya Verma', direct: 72, level2: 118, activated: 54, rate: '75%', period: '10 Aug 2026', status: 'Active', pkgStatus: 'Activated', level: '1' },
-  { id: 'EV10063', name: 'Rohit Das', direct: 61, level2: 96, activated: 49, rate: '80%', period: '05 Sep 2026', status: 'Active', pkgStatus: 'Activated', level: '1' },
-  { id: 'EV10089', name: 'Neha Singh', direct: 58, level2: 91, activated: 46, rate: '79%', period: '18 Jul 2026', status: 'Active', pkgStatus: 'Purchased', level: '2' },
-  { id: 'EV10102', name: 'Suresh Yadav', direct: 52, level2: 84, activated: 40, rate: '77%', period: '22 Aug 2026', status: 'Active', pkgStatus: 'Activated', level: '1' },
-  { id: 'EV10114', name: 'Vikram Patel', direct: 47, level2: 73, activated: 36, rate: '77%', period: '29 Aug 2026', status: 'Active', pkgStatus: 'Activated', level: '2' },
-  { id: 'EV10128', name: 'Sneha Iyer', direct: 41, level2: 65, activated: 30, rate: '73%', period: '02 Sep 2026', status: 'Pending KYC', pkgStatus: 'Pending', level: '1' },
-  { id: 'EV10135', name: 'Karan Mehta', direct: 38, level2: 59, activated: 29, rate: '76%', period: '08 Sep 2026', status: 'Active', pkgStatus: 'Activated', level: '2' },
-];
-
-const REFERRAL_EXCEPTIONS = [
-  { id: 'EXC-1', issueType: 'Missing Sponsor', count: 8, severity: 'High', description: 'Users registered without an attributed upline sponsor ID.' },
-  { id: 'EXC-2', issueType: 'Invalid Referral Code', count: 4, severity: 'Medium', description: 'Referral codes entered at signup did not resolve to an active member.' },
-  { id: 'EXC-3', issueType: 'Duplicate Referral', count: 2, severity: 'High', description: 'Potential duplicate referral claims from matching device/IP fingerprints.' },
-  { id: 'EXC-4', issueType: 'Suspicious Pattern', count: 3, severity: 'High', description: 'Rapid sequential signups under the same sponsor requiring manual KYC audit.' },
-  { id: 'EXC-5', issueType: 'Admin Created (No Sponsor)', count: 6, severity: 'Low', description: 'Accounts created manually by platform administrators without sponsor linkage.' },
-];
-
-const DEFAULT_DATE_RANGE = {
-  preset: 'this_month',
-  label: 'This Month',
-  startDate: new Date(2026, 9, 1),
-  endDate: new Date(2026, 9, 31),
-};
+import CustomSelect from '../../components/common/CustomSelect';
+import { fetchReferralAnalytics } from '../../redux/slices/networkSlice';
 
 export default function ReferralAnalytics() {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const { analytics, loadingAnalytics, error } = useSelector((state) => state.network);
 
   const [draftFilters, setDraftFilters] = useState({
-    dateRange: DEFAULT_DATE_RANGE,
+    dateRange: null,
     level: 'all',
-    regStatus: 'all',
-    pkgStatus: 'all',
+    status: 'all',
     sponsor: '',
   });
   const [appliedFilters, setAppliedFilters] = useState(draftFilters);
   const [exportFormat, setExportFormat] = useState('CSV');
   const [previewModal, setPreviewModal] = useState(null);
+
+  useEffect(() => {
+    dispatch(
+      fetchReferralAnalytics({
+        dateRange: appliedFilters.dateRange,
+        level: appliedFilters.level,
+        status: appliedFilters.status,
+        search: appliedFilters.sponsor,
+      })
+    );
+  }, [dispatch, appliedFilters]);
 
   useEffect(() => {
     const handleEsc = (e) => {
@@ -66,22 +52,6 @@ export default function ReferralAnalytics() {
     };
   }, [previewModal]);
 
-  const filteredSponsors = useMemo(() => {
-    const q = appliedFilters.sponsor.trim().toLowerCase();
-    return TOP_SPONSORS.filter((row) => {
-      if (appliedFilters.level !== 'all' && row.level !== appliedFilters.level) return false;
-      if (appliedFilters.regStatus !== 'all' && row.status !== appliedFilters.regStatus) return false;
-      if (appliedFilters.pkgStatus !== 'all' && row.pkgStatus !== appliedFilters.pkgStatus) return false;
-      if (appliedFilters.dateRange?.preset === 'custom' && !isDateWithinRange(row.period, appliedFilters.dateRange)) {
-        return false;
-      }
-      if (q && !row.id.toLowerCase().includes(q) && !row.name.toLowerCase().includes(q)) {
-        return false;
-      }
-      return true;
-    });
-  }, [appliedFilters]);
-
   const handleApplyFilters = (e) => {
     e.preventDefault();
     setAppliedFilters(draftFilters);
@@ -89,15 +59,19 @@ export default function ReferralAnalytics() {
 
   const handleResetFilters = () => {
     const resetState = {
-      dateRange: DEFAULT_DATE_RANGE,
+      dateRange: null,
       level: 'all',
-      regStatus: 'all',
-      pkgStatus: 'all',
+      status: 'all',
       sponsor: '',
     };
     setDraftFilters(resetState);
     setAppliedFilters(resetState);
   };
+
+  const totalExceptionsCount = (analytics.exceptionSummary || []).reduce(
+    (sum, item) => sum + Number(item.count || 0),
+    0
+  );
 
   const handleExport = () => {
     const headers = [
@@ -107,11 +81,11 @@ export default function ReferralAnalytics() {
       'Level 2 Members',
       'Activated Referrals',
       'Activation Rate',
-      'Registration Period',
+      'Joined Date',
     ];
     const rows = [
       headers.join(','),
-      ...filteredSponsors.map((s) =>
+      ...(analytics.topSponsors || []).map((s) =>
         [
           `"${s.id}"`,
           `"${s.name}"`,
@@ -161,7 +135,7 @@ export default function ReferralAnalytics() {
             <span className="text-indigo-600 font-bold">Referral Analytics</span>
           </nav>
 
-          {/* Export | CSV Split Button */}
+          {/* Export | Format Split Control */}
           <div className="inline-flex items-center bg-white border border-slate-200/90 rounded-xl shadow-2xs overflow-hidden self-start sm:self-end hover:border-indigo-300 transition-colors">
             <button
               type="button"
@@ -171,30 +145,37 @@ export default function ReferralAnalytics() {
               <Download className="w-3.5 h-3.5 text-indigo-600" />
               <span>Export</span>
             </button>
-            <div className="relative">
-              <select
+            <div className="w-[74px]">
+              <CustomSelect
                 value={exportFormat}
-                onChange={(e) => setExportFormat(e.target.value)}
-                aria-label="Export format"
-                className="bg-transparent pl-2.5 pr-6 py-1.5 text-[11.5px] font-bold text-slate-600 appearance-none focus:outline-none cursor-pointer"
-              >
-                <option value="CSV">CSV</option>
-                <option value="XLSX">XLSX</option>
-              </select>
-              <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                onChange={setExportFormat}
+                align="right"
+                options={[
+                  { value: 'CSV', label: 'CSV' },
+                  { value: 'XLSX', label: 'XLSX' },
+                ]}
+                buttonClassName="w-full px-2.5 py-1.5 bg-transparent border-0 text-[11.5px] font-bold text-slate-600"
+              />
             </div>
           </div>
         </div>
       </div>
+
+      {error && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50/90 px-4 py-3 text-[12.5px] font-semibold text-rose-700 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
 
       {/* Row 1: Filters Card */}
       <form
         onSubmit={handleApplyFilters}
         className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 p-3.5 sm:p-4 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.08)] hover:border-indigo-300 transition-all duration-300"
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 2xl:flex 2xl:items-end gap-3 items-end">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
           {/* Date Range */}
-          <div className="sm:col-span-2 lg:col-span-3 2xl:w-[215px] 2xl:shrink-0">
+          <div className="sm:col-span-2 lg:col-span-4 xl:col-span-3 min-w-0">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1">
               Date Range
             </label>
@@ -204,74 +185,48 @@ export default function ReferralAnalytics() {
               onChange={(val) =>
                 setDraftFilters((prev) => ({ ...prev, dateRange: val }))
               }
-              initialMonth={new Date(2026, 9, 1)}
+              placeholder="All Time"
+              clearable
             />
           </div>
 
           {/* Referral Level */}
-          <div className="lg:col-span-3 2xl:flex-1 2xl:min-w-[135px]">
+          <div className="lg:col-span-4 xl:col-span-2 min-w-0">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1 whitespace-nowrap">
               Referral Level
             </label>
-            <div className="relative">
-              <select
-                value={draftFilters.level}
-                onChange={(e) => setDraftFilters((prev) => ({ ...prev, level: e.target.value }))}
-                className="w-full h-11 bg-white border border-slate-200/90 hover:border-indigo-300 focus:border-indigo-500 rounded-xl pl-3 pr-7 text-[12px] font-bold text-slate-700 appearance-none focus:outline-none cursor-pointer shadow-2xs"
-              >
-                <option value="all">All Levels</option>
-                <option value="1">Level 1 (Direct)</option>
-                <option value="2">Level 2 (Indirect)</option>
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+            <CustomSelect
+              value={draftFilters.level}
+              onChange={(val) => setDraftFilters((prev) => ({ ...prev, level: val }))}
+              options={[
+                { value: 'all', label: 'All Levels' },
+                { value: '1', label: 'Level 1 (Direct)' },
+                { value: '2', label: 'Level 2 (Indirect)' },
+              ]}
+              buttonClassName="w-full h-11 bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl px-3 text-[12px] font-bold text-slate-700 shadow-2xs"
+            />
           </div>
 
-          {/* Registration Status */}
-          <div className="lg:col-span-3 2xl:flex-1 2xl:min-w-[145px]">
+          {/* Account Status */}
+          <div className="lg:col-span-4 xl:col-span-2 min-w-0">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1 whitespace-nowrap">
-              Registration Status
+              Account Status
             </label>
-            <div className="relative">
-              <select
-                value={draftFilters.regStatus}
-                onChange={(e) =>
-                  setDraftFilters((prev) => ({ ...prev, regStatus: e.target.value }))
-                }
-                className="w-full h-11 bg-white border border-slate-200/90 hover:border-indigo-300 focus:border-indigo-500 rounded-xl pl-3 pr-7 text-[12px] font-bold text-slate-700 appearance-none focus:outline-none cursor-pointer shadow-2xs"
-              >
-                <option value="all">All Status</option>
-                <option value="Active">Active</option>
-                <option value="Pending KYC">Pending KYC</option>
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
-          </div>
-
-          {/* Package Status */}
-          <div className="lg:col-span-3 2xl:flex-1 2xl:min-w-[135px]">
-            <label className="block text-[11.5px] font-bold text-slate-600 mb-1 whitespace-nowrap">
-              Package Status
-            </label>
-            <div className="relative">
-              <select
-                value={draftFilters.pkgStatus}
-                onChange={(e) =>
-                  setDraftFilters((prev) => ({ ...prev, pkgStatus: e.target.value }))
-                }
-                className="w-full h-11 bg-white border border-slate-200/90 hover:border-indigo-300 focus:border-indigo-500 rounded-xl pl-3 pr-7 text-[12px] font-bold text-slate-700 appearance-none focus:outline-none cursor-pointer shadow-2xs"
-              >
-                <option value="all">All Status</option>
-                <option value="Activated">Activated</option>
-                <option value="Purchased">Purchased</option>
-                <option value="Pending">Pending</option>
-              </select>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+            <CustomSelect
+              value={draftFilters.status}
+              onChange={(val) => setDraftFilters((prev) => ({ ...prev, status: val }))}
+              options={[
+                { value: 'all', label: 'All Status' },
+                { value: 'Active', label: 'Active' },
+                { value: 'Inactive', label: 'Inactive' },
+                { value: 'Pending KYC', label: 'Pending KYC' },
+              ]}
+              buttonClassName="w-full h-11 bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl px-3 text-[12px] font-bold text-slate-700 shadow-2xs"
+            />
           </div>
 
           {/* Sponsor Search */}
-          <div className="sm:col-span-2 lg:col-span-8 2xl:flex-[1.35] 2xl:min-w-[190px]">
+          <div className="sm:col-span-2 lg:col-span-8 xl:col-span-3 min-w-0">
             <label className="block text-[11.5px] font-bold text-slate-600 mb-1">
               Sponsor
             </label>
@@ -290,17 +245,18 @@ export default function ReferralAnalytics() {
           </div>
 
           {/* Apply & Reset Buttons */}
-          <div className="sm:col-span-2 lg:col-span-4 2xl:w-[190px] 2xl:shrink-0 flex items-center gap-2">
+          <div className="sm:col-span-2 lg:col-span-4 xl:col-span-2 min-w-0 flex items-center gap-2">
             <button
               type="submit"
-              className="flex-1 h-11 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white text-[12.5px] font-bold shadow-sm shadow-indigo-600/20 hover:shadow-md hover:shadow-indigo-600/30 transition-all cursor-pointer"
+              disabled={loadingAnalytics}
+              className="flex-1 min-w-0 h-11 px-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white text-[12px] font-bold shadow-sm shadow-indigo-600/20 hover:shadow-md hover:shadow-indigo-600/30 transition-all cursor-pointer disabled:opacity-60"
             >
-              Apply
+              {loadingAnalytics ? '...' : 'Apply'}
             </button>
             <button
               type="button"
               onClick={handleResetFilters}
-              className="flex-1 h-11 px-4 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 hover:border-indigo-300 hover:text-indigo-600 active:scale-98 text-slate-700 text-[12.5px] font-bold shadow-2xs transition-all cursor-pointer"
+              className="flex-1 min-w-0 h-11 px-2.5 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 hover:border-indigo-300 hover:text-indigo-600 active:scale-98 text-slate-700 text-[12px] font-bold shadow-2xs transition-all cursor-pointer"
             >
               Reset
             </button>
@@ -309,24 +265,30 @@ export default function ReferralAnalytics() {
       </form>
 
       {/* Row 2 & 3: 8 KPI Stat Cards */}
-      <ReferralAnalyticsStats />
+      <ReferralAnalyticsStats kpis={analytics.kpis} exceptionCount={totalExceptionsCount} />
 
       {/* Row 4: 3 Equal-Height Analytics Charts */}
-      <ReferralAnalyticsCharts />
+      <ReferralAnalyticsCharts kpis={analytics.kpis} trend={analytics.trend} />
 
       {/* Row 5: Top Performing Sponsors + Referral Exceptions */}
       <ReferralAnalyticsTables
-        sponsors={filteredSponsors}
-        exceptions={REFERRAL_EXCEPTIONS}
+        sponsors={analytics.topSponsors}
+        exceptions={analytics.exceptionSummary}
         onViewSponsor={(row) => setPreviewModal({ kind: 'sponsor', data: row })}
         onViewException={(row) => setPreviewModal({ kind: 'exception', data: row })}
       />
 
-      {/* Preview Modal (Desktop & Mobile Bottom-Sheet) */}
+      {/* Preview Modal */}
       <ReferralAnalyticsPreviewModal
         previewModal={previewModal}
         onClose={() => setPreviewModal(null)}
-        onNavigate={(target) => navigate(target)}
+        onNavigate={(target) => {
+          if (previewModal?.kind === 'sponsor' && previewModal.data?.id) {
+            navigate(`${target}?memberId=${encodeURIComponent(previewModal.data.id)}`);
+          } else {
+            navigate(target);
+          }
+        }}
       />
     </div>
   );

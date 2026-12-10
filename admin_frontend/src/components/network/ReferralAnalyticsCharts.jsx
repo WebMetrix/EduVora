@@ -6,34 +6,6 @@ import {
 } from 'recharts';
 import CustomSelect from '../common/CustomSelect';
 
-const MONTHLY_TREND = [
-  { label: 'Apr 2026', value: 300 },
-  { label: 'May 2026', value: 450 },
-  { label: 'Jun 2026', value: 550 },
-  { label: 'Jul 2026', value: 730 },
-  { label: 'Aug 2026', value: 640 },
-  { label: 'Sep 2026', value: 830 },
-  { label: 'Oct 2026', value: 990 },
-];
-
-const WEEKLY_TREND = [
-  { label: 'W1', value: 180 },
-  { label: 'W2', value: 215 },
-  { label: 'W3', value: 245 },
-  { label: 'W4', value: 206 },
-];
-
-const LEVEL_DONUT_DATA = [
-  { name: 'Level 1 (Direct)', count: '8,320', value: 8320, percentage: '66.8%', color: '#3B82F6' },
-  { name: 'Level 2 (Indirect)', count: '4,130', value: 4130, percentage: '33.2%', color: '#8B5CF6' },
-];
-
-const FUNNEL_DATA = [
-  { stage: 'Registered\nMembers', shortName: 'Registered Members', count: 1000, color: '#3B82F6' },
-  { stage: 'Package\nPurchased', shortName: 'Package Purchased', count: 820, color: '#8B5CF6' },
-  { stage: 'Package\nActivated', shortName: 'Package Activated', count: 720, color: '#10B981' },
-];
-
 const TrendTooltip = ({ active, payload, label }) => {
   if (active && payload && payload.length) {
     return (
@@ -63,9 +35,50 @@ const FunnelTooltip = ({ active, payload }) => {
   return null;
 };
 
-export default function ReferralAnalyticsCharts() {
-  const [period, setPeriod] = useState('monthly');
-  const trendData = period === 'weekly' ? WEEKLY_TREND : MONTHLY_TREND;
+export default function ReferralAnalyticsCharts({ kpis = {}, trend = [] }) {
+  const [period, setPeriod] = useState('daily');
+
+  const trendData = React.useMemo(() => {
+    if (!trend || trend.length === 0) return [];
+    if (period === 'monthly') {
+      const grouped = new Map();
+      for (const pt of trend) {
+        const parts = (pt.label || '').split(' ');
+        const monthKey = parts.length >= 3 ? `${parts[1]} ${parts[2]}` : pt.label;
+        const val = Number(pt.usersCount || 0);
+        grouped.set(monthKey, (grouped.get(monthKey) || 0) + val);
+      }
+      return Array.from(grouped.entries()).map(([label, value]) => ({ label, value }));
+    }
+    return trend.map((pt) => ({
+      label: pt.label,
+      value: Number(pt.usersCount || 0),
+    }));
+  }, [trend, period]);
+
+  const l1 = Number(kpis.directReferrals || 0);
+  const l2 = Number(kpis.indirectReferrals || 0);
+  const totalLevels = l1 + l2;
+  const pct = (n) => (totalLevels > 0 ? `${((n * 100) / totalLevels).toFixed(1)}%` : '0.0%');
+
+  const levelDonutData = [
+    { name: 'Level 1 (Direct)', count: l1.toLocaleString('en-IN'), value: l1, percentage: pct(l1), color: '#3B82F6' },
+    { name: 'Level 2 (Indirect)', count: l2.toLocaleString('en-IN'), value: l2, percentage: pct(l2), color: '#8B5CF6' },
+  ];
+  const pieDisplayData = totalLevels > 0 ? levelDonutData : [{ name: 'No Referrals', value: 1, color: '#E2E8F0' }];
+
+  const funnel = kpis.funnel || {};
+  const fReg = Number(funnel.registered || 0);
+  const fOrd = Number(funnel.ordered || 0);
+  const fAct = Number(funnel.activated || 0);
+  const step1Pct = fReg > 0 ? `${Math.round((fOrd * 100) / fReg)}%` : '0%';
+  const step2Pct = fOrd > 0 ? `${Math.round((fAct * 100) / fOrd)}%` : '0%';
+
+  const funnelData = [
+    { stage: 'Registered\nReferrals', shortName: 'Registered Referrals', count: fReg, color: '#3B82F6' },
+    { stage: 'Package\nOrdered', shortName: 'Package Ordered', count: fOrd, color: '#8B5CF6' },
+    { stage: 'Package\nActivated', shortName: 'Package Activated', count: fAct, color: '#10B981' },
+  ];
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
@@ -92,8 +105,8 @@ export default function ReferralAnalyticsCharts() {
           <div className="relative shrink-0">
             <CustomSelect
               options={[
+                { label: 'Daily', value: 'daily' },
                 { label: 'Monthly', value: 'monthly' },
-                { label: 'Weekly', value: 'weekly' },
               ]}
               value={period}
               onChange={(val) => setPeriod(val)}
@@ -126,8 +139,8 @@ export default function ReferralAnalyticsCharts() {
               <YAxis
                 tickLine={false}
                 axisLine={false}
-                domain={[0, 1200]}
-                ticks={[0, 300, 600, 900, 1200]}
+                allowDecimals={false}
+                domain={[0, (dataMax) => Math.max(4, Math.ceil((dataMax || 0) * 1.25))]}
                 tickFormatter={(v) => v.toLocaleString()}
                 tick={{ fill: '#64748B', fontSize: 10, fontWeight: 600 }}
               />
@@ -174,7 +187,7 @@ export default function ReferralAnalyticsCharts() {
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
-                  data={LEVEL_DONUT_DATA}
+                  data={pieDisplayData}
                   cx="50%"
                   cy="50%"
                   innerRadius={43}
@@ -186,7 +199,7 @@ export default function ReferralAnalyticsCharts() {
                   stroke="none"
                   isAnimationActive={false}
                 >
-                  {LEVEL_DONUT_DATA.map((entry, idx) => (
+                  {pieDisplayData.map((entry, idx) => (
                     <Cell key={idx} fill={entry.color} />
                   ))}
                 </Pie>
@@ -195,17 +208,17 @@ export default function ReferralAnalyticsCharts() {
 
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
               <span className="text-[17px] font-black text-slate-900 leading-tight">
-                12,450
+                {totalLevels.toLocaleString('en-IN')}
               </span>
               <span className="text-[10px] font-bold text-slate-400 mt-0.5">
-                Total Members
+                Total Referrals
               </span>
             </div>
           </div>
 
           {/* Legend */}
           <div className="flex-1 min-w-0 w-full space-y-2.5">
-            {LEVEL_DONUT_DATA.map((item, idx) => (
+            {levelDonutData.map((item, idx) => (
               <div
                 key={idx}
                 className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-50/70 hover:bg-slate-50 transition-colors"
@@ -251,10 +264,10 @@ export default function ReferralAnalyticsCharts() {
         {/* Conversion Step Badges */}
         <div className="relative z-10 flex items-center justify-around px-8 pt-1 -mb-1 text-[10.5px] font-black">
           <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-2xs">
-            82% ↘
+            {step1Pct} ↘
           </span>
           <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 shadow-2xs">
-            88% ↘
+            {step2Pct} ↘
           </span>
         </div>
 
@@ -262,7 +275,7 @@ export default function ReferralAnalyticsCharts() {
         <div className="relative z-10 w-full flex-1 min-h-[195px]">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
-              data={FUNNEL_DATA}
+              data={funnelData}
               margin={{ top: 24, right: 8, left: -18, bottom: 10 }}
               barSize={46}
             >
@@ -296,8 +309,8 @@ export default function ReferralAnalyticsCharts() {
               <YAxis
                 tickLine={false}
                 axisLine={false}
-                domain={[0, 1200]}
-                ticks={[0, 300, 600, 900, 1200]}
+                allowDecimals={false}
+                domain={[0, (dataMax) => Math.max(4, Math.ceil((dataMax || 0) * 1.25))]}
                 tickFormatter={(v) => v.toLocaleString()}
                 tick={{ fill: '#64748B', fontSize: 10, fontWeight: 600 }}
               />
@@ -315,7 +328,7 @@ export default function ReferralAnalyticsCharts() {
                   formatter: (v) => v.toLocaleString(),
                 }}
               >
-                {FUNNEL_DATA.map((entry, idx) => (
+                {funnelData.map((entry, idx) => (
                   <Cell key={idx} fill={entry.color} />
                 ))}
               </Bar>

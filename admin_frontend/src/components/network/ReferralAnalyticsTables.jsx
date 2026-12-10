@@ -271,9 +271,9 @@ export default function ReferralAnalyticsTables({
                 </tr>
               </thead>
               <tbody className="divide-y divide-indigo-100/30">
-                {exceptions.map((item, idx) => (
+                {exceptions.length > 0 ? exceptions.map((item, idx) => (
                   <tr
-                    key={item.id}
+                    key={item.issueType || idx}
                     className="group/row border-b border-indigo-100/30 hover:bg-white hover:shadow-md hover:-translate-y-0.5 hover:z-10 relative transition-all duration-300"
                   >
                     <td className="py-2.5 pl-4 pr-1.5 font-semibold text-slate-500">{idx + 1}</td>
@@ -294,16 +294,22 @@ export default function ReferralAnalyticsTables({
                       </button>
                     </td>
                   </tr>
-                ))}
+                )) : (
+                  <tr>
+                    <td colSpan={4} className="py-8 text-center text-slate-400 font-semibold">
+                      No active referral exceptions detected.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
 
           {/* Mobile Stacked Cards (< md) */}
           <div className="md:hidden p-3.5 space-y-2.5 flex-1">
-            {exceptions.map((item) => (
+            {exceptions.length > 0 ? exceptions.map((item, idx) => (
               <div
-                key={item.id}
+                key={item.issueType || idx}
                 className="p-3 rounded-2xl border border-slate-200/80 bg-white shadow-2xs flex items-center justify-between gap-3 hover:border-indigo-300 transition-all"
               >
                 <div className="min-w-0">
@@ -324,7 +330,11 @@ export default function ReferralAnalyticsTables({
                   <Eye className="w-3.5 h-3.5" />
                 </button>
               </div>
-            ))}
+            )) : (
+              <p className="py-6 text-center text-[12px] text-slate-400 font-semibold">
+                No active referral exceptions detected.
+              </p>
+            )}
           </div>
         </div>
       </div>

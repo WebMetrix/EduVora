@@ -35,20 +35,35 @@ const DEFAULT_PRESETS = [
   {
     id: 'this_month',
     label: 'This Month',
-    startDate: new Date(2026, 9, 1),
-    endDate: new Date(2026, 9, 31),
+    getRange: () => {
+      const now = new Date();
+      return {
+        startDate: new Date(now.getFullYear(), now.getMonth(), 1),
+        endDate: new Date(now.getFullYear(), now.getMonth() + 1, 0),
+      };
+    },
   },
   {
     id: 'last_3_months',
     label: 'Last 3 Months',
-    startDate: new Date(2026, 7, 1),
-    endDate: new Date(2026, 9, 31),
+    getRange: () => {
+      const now = new Date();
+      return {
+        startDate: new Date(now.getFullYear(), now.getMonth() - 2, 1),
+        endDate: new Date(now.getFullYear(), now.getMonth() + 1, 0),
+      };
+    },
   },
   {
     id: 'last_6_months',
     label: 'Last 6 Months',
-    startDate: new Date(2026, 4, 1),
-    endDate: new Date(2026, 9, 31),
+    getRange: () => {
+      const now = new Date();
+      return {
+        startDate: new Date(now.getFullYear(), now.getMonth() - 5, 1),
+        endDate: new Date(now.getFullYear(), now.getMonth() + 1, 0),
+      };
+    },
   },
 ];
 
@@ -79,10 +94,10 @@ export default function DateRangePicker({
   const [draftStart, setDraftStart] = useState(resolvedStart);
   const [draftEnd, setDraftEnd] = useState(resolvedEnd);
   const [currentMonth, setCurrentMonth] = useState(
-    () => resolvedStart || initialMonth || new Date(2026, 9, 1)
+    () => resolvedStart || initialMonth || new Date()
   );
   const [yearPage, setYearPage] = useState(
-    Math.floor((resolvedStart || new Date(2026, 9, 1)).getFullYear() / 12) * 12
+    Math.floor((resolvedStart || new Date()).getFullYear() / 12) * 12
   );
 
   const triggerRef = useRef(null);
@@ -96,9 +111,9 @@ export default function DateRangePicker({
   const updatePosition = () => {
     if (!triggerRef.current) return;
     const rect = triggerRef.current.getBoundingClientRect();
-    const popWidth = 316;
-    const popHeight = 410;
-    const gap = 8;
+    const popWidth = 264;
+    const popHeight = 330;
+    const gap = 6;
 
     let left = rect.left;
     if (left + popWidth > window.innerWidth - 12) {
@@ -250,7 +265,7 @@ export default function DateRangePicker({
   const activePresetObj = presets.find((p) => p.id === activePreset);
   const fieldTitle =
     activePresetObj?.label ||
-    (resolvedStart && resolvedEnd ? 'Custom Range' : value?.label || 'This Month');
+    (resolvedStart && resolvedEnd ? 'Custom Range' : value?.label || placeholder || 'All Time');
 
   const previewEnd = draftStart && !draftEnd ? hoveredDate : draftEnd;
   const rangeStart =
@@ -259,9 +274,9 @@ export default function DateRangePicker({
     draftStart && previewEnd && previewEnd < draftStart ? draftStart : previewEnd;
 
   const renderPopoverBody = () => (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {/* Preset Time Pills matching frontend Referrals time filter bar */}
-      <div className="flex flex-wrap items-center gap-1 p-1 bg-indigo-50/50 border border-indigo-100/70 rounded-xl">
+      <div className="flex flex-wrap items-center gap-1 p-1 bg-indigo-50/50 border border-indigo-100/70 rounded-lg">
         {presets.map((preset) => {
           const isActive = activePreset === preset.id;
           return (
@@ -269,7 +284,7 @@ export default function DateRangePicker({
               key={preset.id}
               type="button"
               onClick={() => handlePresetClick(preset)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all duration-200 cursor-pointer ${
+              className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-all duration-200 cursor-pointer ${
                 isActive
                   ? 'bg-[#4f3bf3] text-white shadow-sm'
                   : 'text-indigo-900/70 hover:text-[#4f3bf3] hover:bg-white'
@@ -282,14 +297,14 @@ export default function DateRangePicker({
       </div>
 
       {/* Month / Year Switcher Header */}
-      <div className="flex items-center justify-between px-1">
+      <div className="flex items-center justify-between px-0.5">
         <button
           type="button"
           onClick={prevAction}
           className="p-1 hover:bg-black/5 rounded-lg transition-colors cursor-pointer"
           aria-label="Previous"
         >
-          <ChevronLeft className="w-5 h-5 text-slate-700" />
+          <ChevronLeft className="w-4 h-4 text-slate-700" />
         </button>
 
         <button
@@ -301,7 +316,7 @@ export default function DateRangePicker({
               setViewMode('years');
             }
           }}
-          className="text-[14.5px] font-semibold text-slate-800 hover:bg-black/5 px-3 py-1 rounded-lg transition-colors cursor-pointer"
+          className="text-[12.5px] font-bold text-slate-800 hover:bg-black/5 px-2.5 py-0.5 rounded-lg transition-colors cursor-pointer"
         >
           {viewMode === 'days' && `${FULL_MONTH_NAMES[currentMonth.getMonth()]} ${currentMonth.getFullYear()}`}
           {viewMode === 'months' && currentMonth.getFullYear()}
@@ -314,24 +329,24 @@ export default function DateRangePicker({
           className="p-1 hover:bg-black/5 rounded-lg transition-colors cursor-pointer"
           aria-label="Next"
         >
-          <ChevronRight className="w-5 h-5 text-slate-700" />
+          <ChevronRight className="w-4 h-4 text-slate-700" />
         </button>
       </div>
 
       {viewMode === 'days' && (
         <>
-          <div className="grid gap-x-1" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' }}>
+          <div className="grid gap-x-0.5" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' }}>
             {DAYS_OF_WEEK.map((day) => (
-              <div key={day} className="text-center text-[11.5px] font-bold text-slate-800">
+              <div key={day} className="text-center text-[10.5px] font-bold text-slate-700">
                 {day}
               </div>
             ))}
           </div>
 
-          <div className="grid gap-y-1 gap-x-0.5" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' }}>
+          <div className="grid gap-y-0.5 gap-x-0.5" style={{ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' }}>
             {calendarDays.map((item, i) => {
               if (!item.isCurrentMonth) {
-                return <div key={i} className="w-8 h-8 mx-auto" />;
+                return <div key={i} className="w-7 h-7 mx-auto" />;
               }
 
               const t = item.fullDate.getTime();
@@ -348,17 +363,17 @@ export default function DateRangePicker({
                     if (draftStart && !draftEnd) setHoveredDate(item.fullDate);
                   }}
                   onClick={() => handleDayClick(item.fullDate, item.isCurrentMonth)}
-                  className={`relative w-8 h-8 mx-auto flex flex-col items-center justify-center rounded-[8px] text-[12.5px] font-medium cursor-pointer transition-all ${
+                  className={`relative w-7 h-7 mx-auto flex flex-col items-center justify-center rounded-md text-[11px] font-medium cursor-pointer transition-all ${
                     isStart || isEnd
-                      ? 'bg-[#2563eb] text-white shadow-sm font-bold'
+                      ? 'bg-[#2563eb] text-white shadow-xs font-bold'
                       : isInRange
                       ? 'bg-indigo-50 text-[#4f3bf3] font-semibold'
                       : 'text-slate-700 hover:bg-black/5'
                   }`}
                 >
-                  <span className={isToday && !isStart && !isEnd ? '-mt-1.5' : ''}>{item.day}</span>
+                  <span className={isToday && !isStart && !isEnd ? '-mt-1' : ''}>{item.day}</span>
                   {!isStart && !isEnd && isToday && (
-                    <div className="absolute bottom-1.5 w-1 h-1 rounded-full bg-[#2563eb]" />
+                    <div className="absolute bottom-1 w-1 h-1 rounded-full bg-[#2563eb]" />
                   )}
                 </div>
               );
@@ -368,7 +383,7 @@ export default function DateRangePicker({
       )}
 
       {viewMode === 'months' && (
-        <div className="grid gap-2 pt-1" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+        <div className="grid gap-1.5 pt-0.5" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
           {MONTH_NAMES.map((month, i) => (
             <div
               key={month}
@@ -376,9 +391,9 @@ export default function DateRangePicker({
                 setCurrentMonth(new Date(currentMonth.getFullYear(), i, 1));
                 setViewMode('days');
               }}
-              className={`py-2 text-center rounded-xl text-[13px] font-bold cursor-pointer transition-all ${
+              className={`py-1.5 text-center rounded-lg text-[11.5px] font-bold cursor-pointer transition-all ${
                 currentMonth.getMonth() === i
-                  ? 'bg-[#4f3bf3] text-white shadow-md shadow-indigo-500/30'
+                  ? 'bg-[#4f3bf3] text-white shadow-sm'
                   : 'text-[#1a1446] hover:bg-indigo-50'
               }`}
             >
@@ -389,7 +404,7 @@ export default function DateRangePicker({
       )}
 
       {viewMode === 'years' && (
-        <div className="grid gap-2 pt-1" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+        <div className="grid gap-1.5 pt-0.5" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
           {Array.from({ length: 12 }).map((_, i) => {
             const year = yearPage + i;
             return (
@@ -399,9 +414,9 @@ export default function DateRangePicker({
                   setCurrentMonth(new Date(year, currentMonth.getMonth(), 1));
                   setViewMode('months');
                 }}
-                className={`py-2 text-center rounded-xl text-[13px] font-bold cursor-pointer transition-all ${
+                className={`py-1.5 text-center rounded-lg text-[11.5px] font-bold cursor-pointer transition-all ${
                   currentMonth.getFullYear() === year
-                    ? 'bg-[#4f3bf3] text-white shadow-md shadow-indigo-500/30'
+                    ? 'bg-[#4f3bf3] text-white shadow-sm'
                     : 'text-[#1a1446] hover:bg-indigo-50'
                 }`}
               >
@@ -413,7 +428,7 @@ export default function DateRangePicker({
       )}
 
       {/* Selected Range Readout + Quick Actions Footer */}
-      <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px]">
+      <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2 text-[10.5px]">
         <span className="font-semibold text-slate-500 truncate">
           {draftStart && !draftEnd
             ? `From ${formatDisplayDate(draftStart)} — pick end date`
@@ -539,7 +554,7 @@ export default function DateRangePicker({
             <div
               ref={popoverRef}
               style={{ top: `${coords.top}px`, left: `${coords.left}px` }}
-              className="hidden md:block fixed w-[316px] bg-white border border-slate-200 shadow-[0_14px_45px_rgba(15,23,42,0.16)] rounded-[18px] overflow-hidden z-[10020] p-4 animate-fade-in"
+              className="hidden md:block fixed w-[264px] bg-white border border-slate-200 shadow-[0_14px_45px_rgba(15,23,42,0.16)] rounded-2xl overflow-hidden z-[10020] p-3 animate-fade-in"
             >
               {renderPopoverBody()}
             </div>
@@ -547,7 +562,7 @@ export default function DateRangePicker({
             {/* Mobile Portal Modal matching frontend CustomDatePicker */}
             <div className="md:hidden fixed inset-0 z-[10020] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
               <div className="absolute inset-0" onClick={() => setIsOpen(false)} />
-              <div className="mobile-daterange-picker-modal relative bg-white rounded-[24px] shadow-2xl p-5 w-full max-w-[335px] animate-fade-in">
+              <div className="mobile-daterange-picker-modal relative bg-white rounded-[20px] shadow-2xl p-3.5 w-full max-w-[290px] animate-fade-in">
                 {renderPopoverBody()}
               </div>
             </div>

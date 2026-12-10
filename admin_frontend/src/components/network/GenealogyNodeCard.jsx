@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 
 const STATUS_STYLE = {
   Active: {
@@ -27,6 +27,11 @@ export default function GenealogyNodeCard({
   onClick,
   uplineBadgeText = 'Sponsor (Upline)',
 }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  useEffect(() => {
+    setImgFailed(false);
+  }, [member?.avatar]);
+
   if (!member) return null;
 
   const statusStyle = STATUS_STYLE[member.status] || STATUS_STYLE.Active;
@@ -44,10 +49,11 @@ export default function GenealogyNodeCard({
     : '';
 
   const renderAvatar = (sizeClass) =>
-    member.avatar ? (
+    member.avatar && !imgFailed ? (
       <img
         src={member.avatar}
         alt={member.name}
+        onError={() => setImgFailed(true)}
         className={`${sizeClass} rounded-full object-cover border border-slate-200/80 shadow-2xs shrink-0`}
         draggable={false}
       />

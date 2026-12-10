@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import {
-  X, AlertTriangle, ShieldAlert, ClipboardCheck, ChevronDown,
+  X, AlertTriangle, ShieldAlert, ClipboardCheck,
   ShoppingBag, FileText, User, Users, CheckCircle2, Clock, Plus
 } from 'lucide-react';
+import CustomSelect from '../common/CustomSelect';
 
 const SEVERITY_STYLE = {
   Critical: { pill: 'bg-rose-100/80 text-rose-700 border-rose-200', dot: 'bg-rose-600' },
@@ -34,16 +35,20 @@ export default function ExceptionDetailsModal({
   isOpen,
   onClose,
   onUpdateException,
+  onAssignSponsor,
+  mutating = false,
 }) {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('Overview');
   const [noteInput, setNoteInput] = useState('');
   const [notes, setNotes] = useState([]);
+  const [sponsorInput, setSponsorInput] = useState('');
 
   useEffect(() => {
     if (exceptionItem) {
       setActiveTab('Overview');
       setNoteInput('');
+      setSponsorInput('');
       setNotes(exceptionItem.notes || []);
     }
   }, [exceptionItem]);
@@ -181,45 +186,49 @@ export default function ExceptionDetailsModal({
               </div>
             </div>
 
-            {/* Interactive Status & Assigned Admin Dropdowns matching Image 2 */}
+            {/* Interactive Status & Sponsor Assignment Controls */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-slate-500 mb-1">Status</label>
-                <div className="relative">
-                  <select
-                    value={exceptionItem.status}
-                    onChange={(e) =>
-                      onUpdateException?.(exceptionItem.id, { status: e.target.value })
-                    }
-                    className="w-full h-9.5 bg-white border border-slate-200/90 hover:border-indigo-300 focus:border-indigo-500 rounded-xl pl-3 pr-8 text-[12px] font-bold text-slate-800 appearance-none focus:outline-none cursor-pointer shadow-2xs"
-                  >
-                    <option value="Open">Open</option>
-                    <option value="Under Investigation">Under Investigation</option>
-                    <option value="Resolved">Resolved</option>
-                    <option value="Dismissed">Dismissed</option>
-                  </select>
-                  <ChevronDown className="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
+                <CustomSelect
+                  value={exceptionItem.status}
+                  disabled={!exceptionItem.referralId || mutating}
+                  onChange={(val) =>
+                    onUpdateException?.(exceptionItem, { status: val })
+                  }
+                  options={[
+                    { value: 'Open', label: 'Open' },
+                    { value: 'Under Investigation', label: 'Under Investigation' },
+                    { value: 'Resolved', label: 'Resolved' },
+                    { value: 'Dismissed', label: 'Dismissed' },
+                  ]}
+                  buttonClassName="w-full h-9.5 bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl px-3 text-[12px] font-bold text-slate-800 shadow-2xs"
+                />
               </div>
 
               <div>
                 <label className="block text-[11px] font-bold text-slate-500 mb-1">
-                  Assigned Admin
+                  Assign / Update Sponsor (User ID)
                 </label>
-                <div className="relative">
-                  <select
-                    value={exceptionItem.assignedAdmin}
-                    onChange={(e) =>
-                      onUpdateException?.(exceptionItem.id, { assignedAdmin: e.target.value })
-                    }
-                    className="w-full h-9.5 bg-white border border-slate-200/90 hover:border-indigo-300 focus:border-indigo-500 rounded-xl pl-3 pr-8 text-[12px] font-bold text-slate-800 appearance-none focus:outline-none cursor-pointer shadow-2xs"
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={sponsorInput}
+                    onChange={(e) => setSponsorInput(e.target.value)}
+                    placeholder="e.g. USR-2E1B3164"
+                    className="flex-1 min-w-0 h-9.5 bg-white border border-slate-200/90 focus:border-indigo-500 rounded-xl px-3 text-[12px] font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none shadow-2xs"
+                  />
+                  <button
+                    type="button"
+                    disabled={!sponsorInput.trim() || mutating}
+                    onClick={() => {
+                      if (!sponsorInput.trim()) return;
+                      onAssignSponsor?.(exceptionItem, sponsorInput.trim());
+                    }}
+                    className="h-9.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-[11.5px] font-bold cursor-pointer shrink-0 transition-colors"
                   >
-                    <option value="Unassigned">Unassigned</option>
-                    <option value="Admin User">Admin User</option>
-                    <option value="System">System</option>
-                    <option value="Compliance Team">Compliance Team</option>
-                  </select>
-                  <ChevronDown className="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    Assign
+                  </button>
                 </div>
               </div>
             </div>
@@ -330,7 +339,7 @@ export default function ExceptionDetailsModal({
                     type="button"
                     onClick={() => {
                       onClose?.();
-                      navigate('/network/genealogy-tree');
+                      navigate(`/network/genealogy-tree?memberId=${encodeURIComponent(exceptionItem.memberId || '')}`);
                     }}
                     className="w-full py-1.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-bold cursor-pointer transition-colors"
                   >
@@ -358,12 +367,12 @@ export default function ExceptionDetailsModal({
                   <span className="font-bold text-slate-900">{exceptionItem.memberName}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Detected Date</span>
-                  <span className="font-semibold text-slate-800">{exceptionItem.detectedDate}</span>
+                  <span className="text-slate-500">Email</span>
+                  <span className="font-semibold text-slate-800 truncate">{exceptionItem.memberEmail || '-'}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">Account Status</span>
-                  <span className="font-bold text-emerald-700">Active</span>
+                  <span className="font-bold text-emerald-700">{exceptionItem.memberStatus || '-'}</span>
                 </div>
               </div>
             </div>
@@ -383,8 +392,8 @@ export default function ExceptionDetailsModal({
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">Sponsor Name / State</span>
-                  <span className="font-semibold text-rose-600">
-                    {exceptionItem.sponsorSub || 'Valid'}
+                  <span className="font-semibold text-slate-800">
+                    {exceptionItem.sponsorSub ? `${exceptionItem.sponsorSub} (${exceptionItem.sponsorStatus || '-'})` : (exceptionItem.sponsorStatus || '-')}
                   </span>
                 </div>
               </div>
@@ -546,36 +555,35 @@ export default function ExceptionDetailsModal({
           <div className="grid grid-cols-3 sm:flex items-center gap-2">
             <button
               type="button"
+              disabled={!exceptionItem.referralId || mutating}
               onClick={() =>
-                onUpdateException?.(exceptionItem.id, {
-                  assignedAdmin: 'Admin User',
-                  status:
-                    exceptionItem.status === 'Open' ? 'Under Investigation' : exceptionItem.status,
+                onUpdateException?.(exceptionItem, {
+                  status: 'Under Investigation',
                 })
               }
-              className="px-3 sm:px-4 py-2 rounded-xl border border-slate-200/90 bg-white hover:bg-indigo-50 hover:border-indigo-300 text-indigo-700 text-[11.5px] sm:text-[12px] font-bold shadow-2xs transition-all cursor-pointer"
+              className="px-3 sm:px-4 py-2 rounded-xl border border-slate-200/90 bg-white hover:bg-indigo-50 hover:border-indigo-300 text-indigo-700 disabled:opacity-50 text-[11.5px] sm:text-[12px] font-bold shadow-2xs transition-all cursor-pointer"
             >
-              Assign
+              Investigate
             </button>
 
             <button
               type="button"
+              disabled={!exceptionItem.referralId || mutating}
               onClick={() => {
-                onUpdateException?.(exceptionItem.id, { status: 'Resolved' });
-                onClose?.();
+                onUpdateException?.(exceptionItem, { status: 'Resolved' });
               }}
-              className="px-3 sm:px-4 py-2 rounded-xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-600 hover:text-white text-emerald-700 text-[11.5px] sm:text-[12px] font-bold shadow-2xs transition-all cursor-pointer whitespace-nowrap"
+              className="px-3 sm:px-4 py-2 rounded-xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-600 hover:text-white text-emerald-700 disabled:opacity-50 text-[11.5px] sm:text-[12px] font-bold shadow-2xs transition-all cursor-pointer whitespace-nowrap"
             >
               Mark as Resolved
             </button>
 
             <button
               type="button"
+              disabled={!exceptionItem.referralId || mutating}
               onClick={() => {
-                onUpdateException?.(exceptionItem.id, { status: 'Dismissed' });
-                onClose?.();
+                onUpdateException?.(exceptionItem, { status: 'Dismissed' });
               }}
-              className="px-3 sm:px-4 py-2 rounded-xl border border-slate-200/90 bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 text-indigo-700 text-[11.5px] sm:text-[12px] font-bold shadow-2xs transition-all cursor-pointer"
+              className="px-3 sm:px-4 py-2 rounded-xl border border-slate-200/90 bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 text-indigo-700 disabled:opacity-50 text-[11.5px] sm:text-[12px] font-bold shadow-2xs transition-all cursor-pointer"
             >
               Dismiss
             </button>

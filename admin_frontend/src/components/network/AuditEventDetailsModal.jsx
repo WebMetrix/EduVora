@@ -7,13 +7,33 @@ import {
 } from 'lucide-react';
 
 const STATUS_BADGE = {
+  Completed: {
+    pill: 'bg-emerald-50 text-emerald-700 border-emerald-200/60',
+    dot: 'bg-emerald-500',
+  },
+  Active: {
+    pill: 'bg-emerald-50 text-emerald-700 border-emerald-200/60',
+    dot: 'bg-emerald-500',
+  },
   Recorded: {
     pill: 'bg-emerald-50 text-emerald-700 border-emerald-200/60',
     dot: 'bg-emerald-500',
   },
+  'Pending Review': {
+    pill: 'bg-amber-50 text-amber-700 border-amber-200/60',
+    dot: 'bg-amber-400',
+  },
   Review: {
     pill: 'bg-amber-50 text-amber-700 border-amber-200/60',
     dot: 'bg-amber-400',
+  },
+  Reversed: {
+    pill: 'bg-rose-50 text-rose-600 border-rose-200/60',
+    dot: 'bg-rose-500',
+  },
+  Inactive: {
+    pill: 'bg-slate-100 text-slate-600 border-slate-200/60',
+    dot: 'bg-slate-400',
   },
   Open: {
     pill: 'bg-rose-50 text-rose-600 border-rose-200/60',
@@ -25,7 +45,7 @@ const STATUS_BADGE = {
   },
 };
 
-export default function AuditEventDetailsModal({ event, isOpen, onClose }) {
+export default function AuditEventDetailsModal({ event, allEvents = [], isOpen, onClose }) {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('Details');
   const [showRelatedMenu, setShowRelatedMenu] = useState(false);
@@ -56,8 +76,8 @@ export default function AuditEventDetailsModal({ event, isOpen, onClose }) {
   const badgeStyle = STATUS_BADGE[event.status] || STATUS_BADGE.Review;
   const tabs = ['Details', 'Member', 'Sponsor', 'Evidence', 'Related', 'History'];
 
-  const prevSponsor = event.previousSponsor || { id: 'EV1008', name: 'Amit Kumar' };
-  const newSponsor = event.newSponsor || { id: 'EV1012', name: 'Vikram Das' };
+  const prevSponsor = event.previousSponsor || { id: event.oldValue || '-', name: 'Previous State' };
+  const newSponsor = event.newSponsor || { id: event.newValue || '-', name: 'Recorded State' };
 
   return createPortal(
     <div className="fixed inset-0 z-[10000] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity animate-fade-in">
@@ -141,11 +161,9 @@ export default function AuditEventDetailsModal({ event, isOpen, onClose }) {
               {/* Right: Actor & Source Meta */}
               <div className="flex items-center gap-2.5 self-stretch sm:self-auto shrink-0 pt-2 sm:pt-0 border-t border-slate-100 sm:border-t-0">
                 <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs w-full sm:w-auto">
-                  <img
-                    src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=60&auto=format&fit=crop&q=80"
-                    alt="Actor"
-                    className="w-6 h-6 rounded-full object-cover border border-indigo-100 shrink-0"
-                  />
+                  <div className="w-6 h-6 rounded-full bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center text-[10px] font-black shrink-0">
+                    {(event.actorLabel || 'S').slice(0, 1).toUpperCase()}
+                  </div>
                   <div className="min-w-0 leading-tight">
                     <p className="text-[9.5px] font-bold text-slate-400">Performed By</p>
                     <p className="text-[11px] font-bold text-slate-800 truncate">
@@ -254,25 +272,25 @@ export default function AuditEventDetailsModal({ event, isOpen, onClose }) {
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-slate-500 font-medium">Reference ID</span>
                       <span className="font-bold text-slate-900 text-right">
-                        {event.referenceId || 'REQ-000123'}
+                        {event.referenceId || event.id}
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500 font-medium">Correlation ID</span>
+                      <span className="text-slate-500 font-medium">Affected Level</span>
                       <span className="font-bold text-slate-800 text-right">
-                        {event.correlationId || 'CORR-8F3A2'}
+                        {event.level || '-'}
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500 font-medium">IP Address</span>
+                      <span className="text-slate-500 font-medium">State Transition</span>
                       <span className="font-bold text-slate-900 text-right">
-                        {event.ipAddress || '192.168.1.45'}
+                        {event.oldValue || '-'} → {event.newValue || '-'}
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-slate-500 font-medium">Created At (UTC)</span>
+                      <span className="text-slate-500 font-medium">Recorded Date</span>
                       <span className="font-semibold text-slate-800 text-right">
-                        {event.utcTime || '12 Oct 2026, 05:35 AM'}
+                        {event.date} {event.time}
                       </span>
                     </div>
                   </div>
@@ -363,7 +381,7 @@ export default function AuditEventDetailsModal({ event, isOpen, onClose }) {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">Account Status</span>
-                  <span className="font-bold text-emerald-700">Active</span>
+                  <span className="font-bold text-emerald-700">{event.memberStatus || '-'}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">Triggered Event</span>
@@ -405,38 +423,45 @@ export default function AuditEventDetailsModal({ event, isOpen, onClose }) {
               <div className="flex items-center gap-2 text-emerald-700 font-bold bg-emerald-50 border border-emerald-200/70 rounded-xl p-3">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>
-                  Support Ticket {event.referenceId || 'REQ-000123'} verified &amp; logged.
+                  Audit Reference {event.referenceId || event.id} recorded in database.
                 </span>
               </div>
               <p className="text-slate-600 text-[11.5px] leading-relaxed">{event.fullReason}</p>
             </div>
           )}
 
-          {activeTab === 'Related' && (
+          {activeTab === 'Related' && (() => {
+            const relatedEvents = (allEvents || [])
+              .filter((e) => e.id !== event.id && (e.memberId === event.memberId || (event.sponsorId && event.sponsorId !== '-' && e.sponsorId === event.sponsorId)))
+              .slice(0, 6);
+            return (
             <div className="relative overflow-hidden rounded-xl sm:rounded-2xl bg-linear-to-br from-white/95 to-slate-50/50 backdrop-blur-xl border border-slate-200/80 p-4 shadow-[0_4px_20px_rgb(0,0,0,0.03)] space-y-2.5 text-[11.5px]">
               <h4 className="text-[13px] font-black text-slate-900 pb-2 border-b border-slate-100">
                 Related Audit Events
               </h4>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                {[
-                  { id: 'AUD-000845', title: 'User Registered', time: '12 Oct 2026, 10:32 AM' },
-                  { id: 'AUD-000846', title: 'Referral Code Validated', time: '12 Oct 2026, 10:32 AM' },
-                  { id: 'AUD-000847', title: 'Sponsor Assigned', time: '12 Oct 2026, 10:32 AM' },
-                ].map((rel) => (
-                  <div
-                    key={rel.id}
-                    className="p-3 rounded-xl bg-white border border-slate-200/80 shadow-2xs"
-                  >
-                    <span className="font-black text-indigo-600">{rel.id}</span>
-                    <p className="font-bold text-slate-800 mt-0.5">{rel.title}</p>
-                    <span className="text-[10.5px] text-slate-400 font-medium block mt-1">
-                      {rel.time}
-                    </span>
-                  </div>
-                ))}
-              </div>
+              {relatedEvents.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {relatedEvents.map((rel) => (
+                    <div
+                      key={rel.id}
+                      className="p-3 rounded-xl bg-white border border-slate-200/80 shadow-2xs"
+                    >
+                      <span className="font-black text-indigo-600">{rel.id}</span>
+                      <p className="font-bold text-slate-800 mt-0.5">{rel.eventType}</p>
+                      <span className="text-[10.5px] text-slate-400 font-medium block mt-1">
+                        {rel.date} {rel.time}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-slate-400 font-semibold py-4 text-center">
+                  No other audit events linked to {event.memberId}.
+                </p>
+              )}
             </div>
-          )}
+            );
+          })()}
 
           {activeTab === 'History' && (
             <div className="relative overflow-hidden rounded-xl sm:rounded-2xl bg-linear-to-br from-white/95 to-slate-50/50 backdrop-blur-xl border border-slate-200/80 p-4 shadow-[0_4px_20px_rgb(0,0,0,0.03)] space-y-3 text-[11.5px]">
@@ -507,7 +532,7 @@ export default function AuditEventDetailsModal({ event, isOpen, onClose }) {
               type="button"
               onClick={() => {
                 onClose?.();
-                navigate('/network/genealogy-tree');
+                navigate(`/network/genealogy-tree?memberId=${encodeURIComponent(event.memberId || '')}`);
               }}
               className="px-3.5 py-2 rounded-xl border border-slate-200/90 bg-white hover:bg-indigo-50/70 hover:border-indigo-300 text-indigo-700 text-[12px] font-bold shadow-2xs inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer"
             >
@@ -519,7 +544,7 @@ export default function AuditEventDetailsModal({ event, isOpen, onClose }) {
               type="button"
               onClick={() => {
                 onClose?.();
-                navigate('/network/referral-details');
+                navigate(`/network/referral-details?memberId=${encodeURIComponent(event.memberId || '')}`);
               }}
               className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-99 text-white text-[12px] font-bold shadow-sm shadow-indigo-600/20 inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer"
             >

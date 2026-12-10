@@ -13,6 +13,15 @@ export default function ReferralBottomTables({
 }) {
   const [commPage, setCommPage] = useState(1);
   const [auditPage, setAuditPage] = useState(1);
+  const pageSize = 5;
+
+  const commTotalPages = Math.max(1, Math.ceil(commissions.length / pageSize));
+  const safeCommPage = Math.min(commPage, commTotalPages);
+  const pagedCommissions = commissions.slice((safeCommPage - 1) * pageSize, safeCommPage * pageSize);
+
+  const auditTotalPages = Math.max(1, Math.ceil(auditLogs.length / pageSize));
+  const safeAuditPage = Math.min(auditPage, auditTotalPages);
+  const pagedAudits = auditLogs.slice((safeAuditPage - 1) * pageSize, safeAuditPage * pageSize);
 
   const splitFromUser = (val = '') => {
     const match = val.match(/^([^\s(]+)\s*\((.+)\)$/);
@@ -82,9 +91,9 @@ export default function ReferralBottomTables({
                 </tr>
               </thead>
               <tbody className="divide-y divide-indigo-100/30">
-                {commissions.map((row, idx) => {
+                {pagedCommissions.length > 0 ? pagedCommissions.map((row, idx) => {
                   const fromParts = splitFromUser(row.fromUser);
-                  const dateParts = row.date.split(' ');
+                  const dateParts = (row.date || '').split(' ');
                   const dateTop = dateParts.slice(0, 2).join(' ');
                   const dateBottom = dateParts.slice(2).join(' ');
 
@@ -94,7 +103,7 @@ export default function ReferralBottomTables({
                       className="group/row border-b border-indigo-100/30 hover:bg-white hover:shadow-md hover:-translate-y-0.5 hover:z-10 relative transition-all duration-300"
                     >
                       <td className="py-2.5 pl-4 pr-1.5 font-semibold text-slate-500">
-                        {idx + 1}
+                        {(safeCommPage - 1) * pageSize + idx + 1}
                       </td>
                       <td className="py-2.5 px-2 text-slate-600 font-medium leading-tight">
                         <span className="block whitespace-nowrap">{dateTop}</span>
@@ -149,14 +158,20 @@ export default function ReferralBottomTables({
                       </td>
                     </tr>
                   );
-                })}
+                }) : (
+                  <tr>
+                    <td colSpan={8} className="py-8 text-center text-slate-400 font-semibold">
+                      No commission records found for this member.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
 
           {/* Mobile Stacked Cards (< md) */}
           <div className="md:hidden p-3.5 space-y-2.5 flex-1">
-            {commissions.map((row) => (
+            {pagedCommissions.length > 0 ? pagedCommissions.map((row) => (
               <div
                 key={row.id}
                 className="p-3 rounded-2xl border border-slate-200/80 bg-white shadow-2xs space-y-2 hover:border-indigo-300 transition-all"
@@ -188,20 +203,27 @@ export default function ReferralBottomTables({
                   <span>View Record</span>
                 </button>
               </div>
-            ))}
+            )) : (
+              <p className="py-6 text-center text-[12px] text-slate-400 font-semibold">
+                No commission records found for this member.
+              </p>
+            )}
           </div>
         </div>
 
         {/* Footer */}
         <div className="relative z-10 px-4 sm:px-5 py-3 border-t border-slate-100 flex items-center justify-between gap-3 text-[11.5px] text-slate-500">
           <span className="font-medium">
-            Showing 1 to {commissions.length} of {commissions.length} entries
+            {commissions.length === 0
+              ? 'Showing 0 entries'
+              : `Showing ${(safeCommPage - 1) * pageSize + 1} to ${Math.min(safeCommPage * pageSize, commissions.length)} of ${commissions.length} entries`}
           </span>
           <div className="flex items-center gap-1">
             <button
               type="button"
-              onClick={() => setCommPage(1)}
-              className="w-7 h-7 rounded-lg border border-slate-200 bg-white text-slate-400 flex items-center justify-center cursor-pointer"
+              disabled={safeCommPage <= 1}
+              onClick={() => setCommPage((p) => Math.max(1, p - 1))}
+              className="w-7 h-7 rounded-lg border border-slate-200 bg-white text-slate-500 flex items-center justify-center cursor-pointer disabled:opacity-40"
               aria-label="Previous commission page"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
@@ -210,12 +232,13 @@ export default function ReferralBottomTables({
               type="button"
               className="w-7 h-7 rounded-lg bg-indigo-600 text-white text-[11.5px] font-bold flex items-center justify-center shadow-xs"
             >
-              {commPage}
+              {safeCommPage}
             </button>
             <button
               type="button"
-              onClick={() => setCommPage(1)}
-              className="w-7 h-7 rounded-lg border border-slate-200 bg-white text-slate-400 flex items-center justify-center cursor-pointer"
+              disabled={safeCommPage >= commTotalPages}
+              onClick={() => setCommPage((p) => Math.min(commTotalPages, p + 1))}
+              className="w-7 h-7 rounded-lg border border-slate-200 bg-white text-slate-500 flex items-center justify-center cursor-pointer disabled:opacity-40"
               aria-label="Next commission page"
             >
               <ChevronRight className="w-3.5 h-3.5" />
@@ -269,7 +292,7 @@ export default function ReferralBottomTables({
                 </tr>
               </thead>
               <tbody className="divide-y divide-indigo-100/30">
-                {auditLogs.map((row, idx) => {
+                {pagedAudits.length > 0 ? pagedAudits.map((row, idx) => {
                   const dt = splitDateTime(row.dateTime);
                   return (
                     <tr
@@ -277,7 +300,7 @@ export default function ReferralBottomTables({
                       className="group/row border-b border-indigo-100/30 hover:bg-white hover:shadow-md hover:-translate-y-0.5 hover:z-10 relative transition-all duration-300"
                     >
                       <td className="py-2.5 pl-4 pr-1.5 font-semibold text-slate-500">
-                        {idx + 1}
+                        {(safeAuditPage - 1) * pageSize + idx + 1}
                       </td>
                       <td className="py-2.5 px-2.5 leading-tight whitespace-nowrap">
                         <span className="block text-slate-700 font-semibold">{dt.date}</span>
@@ -298,14 +321,20 @@ export default function ReferralBottomTables({
                       </td>
                     </tr>
                   );
-                })}
+                }) : (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-slate-400 font-semibold">
+                      No audit events found for this member.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
 
           {/* Mobile Stacked Cards (< md) */}
           <div className="md:hidden p-3.5 space-y-2.5 flex-1">
-            {auditLogs.map((row) => (
+            {pagedAudits.length > 0 ? pagedAudits.map((row) => (
               <div
                 key={row.id}
                 className="p-3 rounded-2xl border border-slate-200/80 bg-white shadow-2xs space-y-1.5 hover:border-indigo-300 transition-all"
@@ -319,20 +348,27 @@ export default function ReferralBottomTables({
                 <p className="text-[11.5px] font-medium text-slate-700">{row.details}</p>
                 <p className="text-[10.5px] font-semibold text-slate-400">{row.dateTime}</p>
               </div>
-            ))}
+            )) : (
+              <p className="py-6 text-center text-[12px] text-slate-400 font-semibold">
+                No audit events found for this member.
+              </p>
+            )}
           </div>
         </div>
 
         {/* Footer */}
         <div className="relative z-10 px-4 sm:px-5 py-3 border-t border-slate-100 flex items-center justify-between gap-3 text-[11.5px] text-slate-500">
           <span className="font-medium">
-            Showing 1 to {auditLogs.length} of {auditLogs.length} entries
+            {auditLogs.length === 0
+              ? 'Showing 0 entries'
+              : `Showing ${(safeAuditPage - 1) * pageSize + 1} to ${Math.min(safeAuditPage * pageSize, auditLogs.length)} of ${auditLogs.length} entries`}
           </span>
           <div className="flex items-center gap-1">
             <button
               type="button"
-              onClick={() => setAuditPage(1)}
-              className="w-7 h-7 rounded-lg border border-slate-200 bg-white text-slate-400 flex items-center justify-center cursor-pointer"
+              disabled={safeAuditPage <= 1}
+              onClick={() => setAuditPage((p) => Math.max(1, p - 1))}
+              className="w-7 h-7 rounded-lg border border-slate-200 bg-white text-slate-500 flex items-center justify-center cursor-pointer disabled:opacity-40"
               aria-label="Previous audit page"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
@@ -341,12 +377,13 @@ export default function ReferralBottomTables({
               type="button"
               className="w-7 h-7 rounded-lg bg-indigo-600 text-white text-[11.5px] font-bold flex items-center justify-center shadow-xs"
             >
-              {auditPage}
+              {safeAuditPage}
             </button>
             <button
               type="button"
-              onClick={() => setAuditPage(1)}
-              className="w-7 h-7 rounded-lg border border-slate-200 bg-white text-slate-400 flex items-center justify-center cursor-pointer"
+              disabled={safeAuditPage >= auditTotalPages}
+              onClick={() => setAuditPage((p) => Math.min(auditTotalPages, p + 1))}
+              className="w-7 h-7 rounded-lg border border-slate-200 bg-white text-slate-500 flex items-center justify-center cursor-pointer disabled:opacity-40"
               aria-label="Next audit page"
             >
               <ChevronRight className="w-3.5 h-3.5" />

@@ -4,11 +4,6 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid, Cell
 } from 'recharts';
 
-const data = [
-  { level: 'Level 1\n(Direct)', name: 'Level 1 (Direct)', count: 16420, label: '16,420', color: '#8B5CF6' },
-  { level: 'Level 2\n(Indirect)', name: 'Level 2 (Indirect)', count: 7892, label: '7,892', color: '#60A5FA' },
-];
-
 const CustomTooltip = ({ active, payload }) => {
   if (active && payload && payload.length) {
     const item = payload[0].payload;
@@ -16,7 +11,7 @@ const CustomTooltip = ({ active, payload }) => {
       <div className="bg-slate-900/95 backdrop-blur-md text-white text-[11.5px] font-semibold px-3 py-2 rounded-xl shadow-xl border border-slate-700/60 animate-scale-in">
         <p className="text-slate-400 font-medium">{item.name}</p>
         <p className="text-white font-black text-[13px] mt-0.5">
-          {item.count.toLocaleString()} Referrals
+          {Number(item.count || 0).toLocaleString()} Referrals
         </p>
       </div>
     );
@@ -24,10 +19,18 @@ const CustomTooltip = ({ active, payload }) => {
   return null;
 };
 
-export default function ReferralLevelBarChart() {
+export default function ReferralLevelBarChart({ kpis = {} }) {
+  const l1 = Number(kpis.directReferrals || 0);
+  const l2 = Number(kpis.indirectReferrals || 0);
+
+  const data = [
+    { level: 'Level 1\n(Direct)', name: 'Level 1 (Direct)', count: l1, label: l1.toLocaleString('en-IN'), color: '#8B5CF6' },
+    { level: 'Level 2\n(Indirect)', name: 'Level 2 (Indirect)', count: l2, label: l2.toLocaleString('en-IN'), color: '#60A5FA' },
+  ];
+
   const formatYAxis = (val) => {
-    if (val === 0) return '0';
-    return `${val / 1000}K`;
+    if (val >= 1000) return `${(val / 1000).toFixed(val % 1000 === 0 ? 0 : 1)}K`;
+    return String(val);
   };
 
   return (
@@ -62,9 +65,9 @@ export default function ReferralLevelBarChart() {
             <YAxis
               tickLine={false}
               axisLine={false}
+              allowDecimals={false}
               tickFormatter={formatYAxis}
-              domain={[0, 18000]}
-              ticks={[0, 3000, 6000, 9000, 12000]}
+              domain={[0, (dataMax) => Math.max(4, Math.ceil((dataMax || 0) * 1.25))]}
               tick={{ fill: '#64748B', fontSize: 11, fontWeight: 600 }}
             />
             <Tooltip content={<CustomTooltip />} />

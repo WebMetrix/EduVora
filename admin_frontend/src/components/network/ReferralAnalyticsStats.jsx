@@ -3,14 +3,14 @@ import {
   Users, UserPlus, Layers, UserCheck, Link2, TrendingUp, UserMinus, AlertTriangle, Info
 } from 'lucide-react';
 
-export default function ReferralAnalyticsStats() {
+export default function ReferralAnalyticsStats({ kpis = {}, exceptionCount = 0 }) {
+  const fmt = (val) => Number(val || 0).toLocaleString('en-IN');
   const kpiCards = [
     {
       id: 'total-referred',
-      label: 'Total Referred Members',
-      value: '12,450',
-      trend: '+12.5%',
-      subtext: 'Across the platform',
+      label: 'Total Referred Connections',
+      value: fmt(kpis.totalReferrals),
+      subtext: `${fmt(kpis.directReferrals)} L1 • ${fmt(kpis.indirectReferrals)} L2`,
       icon: Users,
       iconBg: 'bg-purple-50',
       iconColor: 'text-purple-600',
@@ -18,9 +18,8 @@ export default function ReferralAnalyticsStats() {
     },
     {
       id: 'new-referrals',
-      label: 'New Referrals',
-      value: '846',
-      trend: '+18.3%',
+      label: 'Registered Members',
+      value: fmt(kpis.totalUsers),
       subtext: 'In selected period',
       icon: UserPlus,
       iconBg: 'bg-sky-50',
@@ -29,10 +28,9 @@ export default function ReferralAnalyticsStats() {
     },
     {
       id: 'package-activated',
-      label: 'Package Activated',
-      value: '72%',
-      trend: '+6.2%',
-      subtext: 'Of referred registrations',
+      label: 'Package Activation Rate',
+      value: `${Number(kpis.activationRatePct || 0)}%`,
+      subtext: `${fmt(kpis.packageHolders)} active holders`,
       icon: Layers,
       iconBg: 'bg-emerald-50',
       iconColor: 'text-emerald-600',
@@ -41,8 +39,7 @@ export default function ReferralAnalyticsStats() {
     {
       id: 'active-sponsors',
       label: 'Active Sponsors',
-      value: '1,280',
-      trend: '+10.4%',
+      value: fmt(kpis.activeSponsors),
       subtext: 'Members with direct referrals',
       icon: UserCheck,
       iconBg: 'bg-orange-50',
@@ -51,10 +48,10 @@ export default function ReferralAnalyticsStats() {
     },
     {
       id: 'unattributed',
-      label: 'Unattributed Registrations',
-      value: '12',
-      infoTip: 'Registrations without a valid referral attribution',
-      subtext: '0.2% of total',
+      label: 'Total Referral Revenue',
+      value: `₹${kpis.totalReferralRevenue || '0'}`,
+      infoTip: 'Completed package orders in selected period',
+      subtext: `Commissions: ₹${kpis.totalCommissionAmount || '0'}`,
       icon: Link2,
       iconBg: 'bg-rose-50',
       iconColor: 'text-rose-500',
@@ -62,9 +59,8 @@ export default function ReferralAnalyticsStats() {
     },
     {
       id: 'avg-referrals',
-      label: 'Average Referrals per Sponsor',
-      value: '9.7',
-      trend: '+8.1%',
+      label: 'Avg Referrals / Sponsor',
+      value: String(Number(kpis.avgReferralsPerSponsor || 0).toFixed(1)),
       subtext: 'Active referral depth',
       icon: TrendingUp,
       iconBg: 'bg-amber-50',
@@ -73,9 +69,9 @@ export default function ReferralAnalyticsStats() {
     },
     {
       id: 'inactive-members',
-      label: 'Inactive Referral Members',
-      value: '624',
-      subtext: '5.0% of total',
+      label: 'KYC Verified Members',
+      value: fmt(kpis.kycVerifiedUsers),
+      subtext: `${fmt(kpis.activeUsers)} active accounts`,
       icon: UserMinus,
       iconBg: 'bg-indigo-50',
       iconColor: 'text-indigo-600',
@@ -84,7 +80,7 @@ export default function ReferralAnalyticsStats() {
     {
       id: 'referral-exceptions',
       label: 'Referral Exceptions',
-      value: '18',
+      value: fmt(exceptionCount),
       subtext: 'Require review',
       icon: AlertTriangle,
       iconBg: 'bg-sky-50',

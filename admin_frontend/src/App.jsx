@@ -93,38 +93,38 @@ export default function App() {
         <Route path="/referrals/analytics" element={<ReferralAnalytics />} />
 
         {/* Package & Product Management */}
-        <Route path="/packages" element={<PackageManagement defaultTab="packages" />} />
-        <Route path="/packages/ebooks" element={<PackageManagement defaultTab="ebooks" />} />
-        <Route path="/packages/audiobooks" element={<PackageManagement defaultTab="audiobooks" />} />
-        <Route path="/packages/mapping" element={<PackageManagement defaultTab="mapping" />} />
-        <Route path="/packages/pricing" element={<PackageManagement defaultTab="pricing" />} />
-        <Route path="/packages/access" element={<PackageManagement defaultTab="access" />} />
+        <Route path="/packages" element={<PackageManagement key="pkg-packages" defaultTab="packages" />} />
+        <Route path="/packages/ebooks" element={<PackageManagement key="pkg-ebooks" defaultTab="ebooks" />} />
+        <Route path="/packages/audiobooks" element={<PackageManagement key="pkg-audiobooks" defaultTab="audiobooks" />} />
+        <Route path="/packages/mapping" element={<PackageManagement key="pkg-mapping" defaultTab="mapping" />} />
+        <Route path="/packages/pricing" element={<PackageManagement key="pkg-pricing" defaultTab="pricing" />} />
+        <Route path="/packages/access" element={<PackageManagement key="pkg-access" defaultTab="access" />} />
 
         {/* Orders & Invoices */}
-        <Route path="/orders" element={<OrderManagement defaultTab="orders" />} />
-        <Route path="/orders/all" element={<OrderManagement defaultTab="orders" />} />
-        <Route path="/orders/invoices" element={<OrderManagement defaultTab="invoices" />} />
-        <Route path="/orders/refunds" element={<OrderManagement defaultTab="refunds" />} />
-        <Route path="/orders/history" element={<OrderManagement defaultTab="history" />} />
-        <Route path="/orders/exceptions" element={<OrderManagement defaultTab="exceptions" />} />
+        <Route path="/orders" element={<OrderManagement key="ord-orders" defaultTab="orders" />} />
+        <Route path="/orders/all" element={<OrderManagement key="ord-orders" defaultTab="orders" />} />
+        <Route path="/orders/invoices" element={<OrderManagement key="ord-invoices" defaultTab="invoices" />} />
+        <Route path="/orders/refunds" element={<OrderManagement key="ord-refunds" defaultTab="refunds" />} />
+        <Route path="/orders/history" element={<OrderManagement key="ord-history" defaultTab="history" />} />
+        <Route path="/orders/exceptions" element={<OrderManagement key="ord-exceptions" defaultTab="exceptions" />} />
 
         {/* Payments */}
-        <Route path="/payments" element={<PaymentOverview defaultTab="overview" />} />
-        <Route path="/payments/overview" element={<PaymentOverview defaultTab="overview" />} />
-        <Route path="/payments/transactions" element={<PaymentOverview defaultTab="transactions" />} />
-        <Route path="/payments/verification" element={<PaymentOverview defaultTab="verification" />} />
-        <Route path="/payments/refunds" element={<PaymentOverview defaultTab="refunds" />} />
-        <Route path="/payments/reconciliation" element={<PaymentOverview defaultTab="reconciliation" />} />
-        <Route path="/payments/webhooks" element={<PaymentOverview defaultTab="webhooks" />} />
+        <Route path="/payments" element={<PaymentOverview key="pay-overview" defaultTab="overview" />} />
+        <Route path="/payments/overview" element={<PaymentOverview key="pay-overview" defaultTab="overview" />} />
+        <Route path="/payments/transactions" element={<PaymentOverview key="pay-transactions" defaultTab="transactions" />} />
+        <Route path="/payments/verification" element={<PaymentOverview key="pay-verification" defaultTab="verification" />} />
+        <Route path="/payments/refunds" element={<PaymentOverview key="pay-refunds" defaultTab="refunds" />} />
+        <Route path="/payments/reconciliation" element={<PaymentOverview key="pay-reconciliation" defaultTab="reconciliation" />} />
+        <Route path="/payments/webhooks" element={<PaymentOverview key="pay-webhooks" defaultTab="webhooks" />} />
 
         {/* Commission Management */}
-        <Route path="/commissions" element={<CommissionManagement defaultTab="overview" />} />
-        <Route path="/commissions/overview" element={<CommissionManagement defaultTab="overview" />} />
-        <Route path="/commissions/rules" element={<CommissionManagement defaultTab="rules" />} />
-        <Route path="/commissions/transactions" element={<CommissionManagement defaultTab="transactions" />} />
-        <Route path="/commissions/verification" element={<CommissionManagement defaultTab="verification" />} />
-        <Route path="/commissions/adjustments" element={<CommissionManagement defaultTab="adjustments" />} />
-        <Route path="/commissions/history" element={<CommissionManagement defaultTab="history" />} />
+        <Route path="/commissions" element={<CommissionManagement key="com-overview" defaultTab="overview" />} />
+        <Route path="/commissions/overview" element={<CommissionManagement key="com-overview" defaultTab="overview" />} />
+        <Route path="/commissions/rules" element={<CommissionManagement key="com-rules" defaultTab="rules" />} />
+        <Route path="/commissions/transactions" element={<CommissionManagement key="com-transactions" defaultTab="transactions" />} />
+        <Route path="/commissions/verification" element={<CommissionManagement key="com-verification" defaultTab="verification" />} />
+        <Route path="/commissions/adjustments" element={<CommissionManagement key="com-adjustments" defaultTab="adjustments" />} />
+        <Route path="/commissions/history" element={<CommissionManagement key="com-history" defaultTab="history" />} />
 
         {/* Wildcard redirect back to dashboard */}
         <Route path="*" element={<Navigate to="/dashboard" replace />} />

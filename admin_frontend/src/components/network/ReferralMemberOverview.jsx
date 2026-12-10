@@ -3,6 +3,29 @@ import {
   User, ShieldCheck, BarChart2, Users, GitFork, Copy, Check, ExternalLink, CheckCircle2
 } from 'lucide-react';
 
+const MemberAvatar = ({ person }) => {
+  const [imgFailed, setImgFailed] = useState(false);
+  const initials = (person?.name || 'U')
+    .split(' ')
+    .map((n) => n[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+
+  return person?.avatar && !imgFailed ? (
+    <img
+      src={person.avatar}
+      alt={person.name}
+      onError={() => setImgFailed(true)}
+      className="w-13 h-13 sm:w-14 sm:h-14 rounded-full object-cover border-2 border-indigo-100 shadow-xs shrink-0"
+    />
+  ) : (
+    <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-black text-base flex items-center justify-center shrink-0">
+      {initials}
+    </div>
+  );
+};
+
 export default function ReferralMemberOverview({ member, onViewSponsorProfile }) {
   const [copied, setCopied] = useState(false);
 
@@ -15,26 +38,7 @@ export default function ReferralMemberOverview({ member, onViewSponsorProfile })
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const renderAvatar = (person) => {
-    const initials = person.name
-      ?.split(' ')
-      .map((n) => n[0])
-      .join('')
-      .slice(0, 2)
-      .toUpperCase();
-
-    return person.avatar ? (
-      <img
-        src={person.avatar}
-        alt={person.name}
-        className="w-13 h-13 sm:w-14 sm:h-14 rounded-full object-cover border-2 border-indigo-100 shadow-xs shrink-0"
-      />
-    ) : (
-      <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-black text-base flex items-center justify-center shrink-0">
-        {initials}
-      </div>
-    );
-  };
+  const hasValidSponsor = Boolean(member.sponsorInfo?.hasValidSponsor);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
@@ -55,7 +59,7 @@ export default function ReferralMemberOverview({ member, onViewSponsorProfile })
 
           {/* Identity */}
           <div className="flex items-center gap-3.5 pb-4 border-b border-slate-100">
-            {renderAvatar(member)}
+            <MemberAvatar person={member} />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 <h4 className="text-[15px] sm:text-[16px] font-black text-slate-900 tracking-tight truncate">
@@ -156,7 +160,7 @@ export default function ReferralMemberOverview({ member, onViewSponsorProfile })
             {/* Identity */}
             <div className="flex items-center justify-between gap-2.5 flex-wrap pb-4 border-b border-slate-100">
               <div className="flex items-center gap-3 min-w-0">
-                {renderAvatar(member.sponsorInfo)}
+                <MemberAvatar person={member.sponsorInfo} />
                 <div className="min-w-0">
                   <h4 className="text-[15px] sm:text-[16px] font-black text-slate-900 tracking-tight truncate">
                     {member.sponsorInfo.name}
@@ -217,11 +221,16 @@ export default function ReferralMemberOverview({ member, onViewSponsorProfile })
           <div className="pt-4 mt-4 border-t border-slate-100">
             <button
               type="button"
-              onClick={() => onViewSponsorProfile?.(member.sponsorInfo)}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-slate-200/90 bg-white hover:bg-indigo-50/70 hover:border-indigo-300 hover:text-indigo-700 active:scale-98 text-slate-800 text-[12px] font-bold shadow-2xs transition-all cursor-pointer"
+              disabled={!hasValidSponsor}
+              onClick={() => hasValidSponsor && onViewSponsorProfile?.(member.sponsorInfo)}
+              className={`w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border text-[12px] font-bold shadow-2xs transition-all ${
+                hasValidSponsor
+                  ? 'border-slate-200/90 bg-white hover:bg-indigo-50/70 hover:border-indigo-300 hover:text-indigo-700 active:scale-98 text-slate-800 cursor-pointer'
+                  : 'border-slate-200/70 bg-slate-50 text-slate-400 cursor-not-allowed'
+              }`}
             >
-              <span>View Sponsor Profile</span>
-              <ExternalLink className="w-3.5 h-3.5 text-indigo-600" />
+              <span>{hasValidSponsor ? 'View Sponsor Profile' : 'No Sponsor Linked'}</span>
+              {hasValidSponsor && <ExternalLink className="w-3.5 h-3.5 text-indigo-600" />}
             </button>
           </div>
         </div>

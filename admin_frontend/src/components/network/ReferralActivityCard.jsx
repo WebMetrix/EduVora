@@ -30,27 +30,33 @@ export default function ReferralActivityCard({ memberName, activities = [] }) {
         <div className="relative pl-5 space-y-4">
           <div className="absolute left-[7px] top-2 bottom-2 w-px bg-slate-200" />
 
-          {visibleActivities.map((act, idx) => (
-            <div key={idx} className="relative flex items-start justify-between gap-3">
-              <span
-                className={`absolute -left-[18px] top-1.5 w-2.5 h-2.5 rounded-full ring-4 ring-white ${
-                  act.dotColor || 'bg-emerald-500'
-                }`}
-              />
-              <div className="min-w-0 flex-1">
-                <h4 className="text-[12.5px] font-extrabold text-slate-900 leading-tight">
-                  {act.title}
-                </h4>
-                <p className="text-[11.5px] text-slate-500 font-medium mt-0.5 leading-snug">
-                  {act.description}
-                </p>
+          {visibleActivities.length > 0 ? (
+            visibleActivities.map((act, idx) => (
+              <div key={idx} className="relative flex items-start justify-between gap-3">
+                <span
+                  className={`absolute -left-[18px] top-1.5 w-2.5 h-2.5 rounded-full ring-4 ring-white ${
+                    act.dotColor || 'bg-emerald-500'
+                  }`}
+                />
+                <div className="min-w-0 flex-1">
+                  <h4 className="text-[12.5px] font-extrabold text-slate-900 leading-tight">
+                    {act.title}
+                  </h4>
+                  <p className="text-[11.5px] text-slate-500 font-medium mt-0.5 leading-snug">
+                    {act.description}
+                  </p>
+                </div>
+                <div className="text-right shrink-0 text-[10.5px] font-semibold text-slate-400 leading-tight">
+                  <span className="block">{act.date}</span>
+                  <span className="block mt-0.5">{act.time}</span>
+                </div>
               </div>
-              <div className="text-right shrink-0 text-[10.5px] font-semibold text-slate-400 leading-tight">
-                <span className="block">{act.date}</span>
-                <span className="block mt-0.5">{act.time}</span>
-              </div>
-            </div>
-          ))}
+            ))
+          ) : (
+            <p className="text-[12px] font-medium text-slate-400 py-4 text-center">
+              No referral activities recorded for this member yet.
+            </p>
+          )}
         </div>
 
         {/* Show More / Less */}

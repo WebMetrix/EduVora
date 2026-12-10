@@ -96,7 +96,7 @@ export default function CustomSelect({
     } ${isOpen ? 'bg-white border-[#4f3bf3] ring-4 ring-indigo-500/10' : 'border-slate-200/80'}`;
 
   const btnClasses = buttonClassName
-    ? `${buttonClassName} touch-manipulation select-none ${isOpen ? 'border-[#4f3bf3] ring-2 ring-indigo-500/20' : ''}`
+    ? `flex items-center justify-between ${buttonClassName} touch-manipulation select-none ${isOpen ? 'border-[#4f3bf3] ring-2 ring-indigo-500/20' : ''}`
     : defaultButton;
 
   const selectedOption = options.find((o) => String(o.value) === String(selected));

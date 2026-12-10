@@ -1,11 +1,12 @@
 import React from 'react';
 import { FileText, ArrowLeftRight, AlertTriangle, Users } from 'lucide-react';
 
-export default function AuditHistoryStats() {
+export default function AuditHistoryStats({ stats: auditStats = {} }) {
+  const fmt = (val) => Number(val || 0).toLocaleString('en-IN');
   const stats = [
     {
       id: 'total-events',
-      value: '1,245',
+      value: fmt(auditStats.totalEvents),
       title: 'Total Events',
       subtitle: 'Recorded referral events',
       icon: FileText,
@@ -15,7 +16,7 @@ export default function AuditHistoryStats() {
     },
     {
       id: 'sponsor-changes',
-      value: '42',
+      value: fmt(auditStats.sponsorChangesCount),
       title: 'Sponsor Changes',
       subtitle: 'Traceable relationship updates',
       icon: ArrowLeftRight,
@@ -25,7 +26,7 @@ export default function AuditHistoryStats() {
     },
     {
       id: 'exception-related',
-      value: '18',
+      value: fmt(auditStats.exceptionRelatedCount),
       title: 'Exception Related',
       subtitle: 'Audit events linked to exceptions',
       icon: AlertTriangle,
@@ -35,7 +36,7 @@ export default function AuditHistoryStats() {
     },
     {
       id: 'admin-actions',
-      value: '6',
+      value: fmt(auditStats.adminActionsCount),
       title: 'Admin Actions',
       subtitle: 'Manual investigations and changes',
       icon: Users,
