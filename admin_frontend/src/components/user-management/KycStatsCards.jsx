@@ -1,12 +1,14 @@
 import React from 'react';
 import { FileText, Clock, CheckCircle2, XCircle } from 'lucide-react';
 
-export default function KycStatsCards({ stats }) {
+export default function KycStatsCards({ stats, loading = false }) {
+  const fmt = (val) => (loading ? '...' : Number(val ?? 0).toLocaleString('en-IN'));
+
   const cards = [
     {
       id: 'total',
       label: 'Total Submissions',
-      value: stats?.total ?? '1,248',
+      value: fmt(stats?.total),
       icon: FileText,
       iconBg: 'bg-purple-100 text-purple-600 border-purple-200/80',
       flareColor: 'bg-purple-400/10',
@@ -14,7 +16,7 @@ export default function KycStatsCards({ stats }) {
     {
       id: 'pending',
       label: 'Pending Review',
-      value: stats?.pending ?? '156',
+      value: fmt(stats?.pending),
       icon: Clock,
       iconBg: 'bg-amber-100 text-amber-600 border-amber-200/80',
       flareColor: 'bg-amber-400/10',
@@ -22,7 +24,7 @@ export default function KycStatsCards({ stats }) {
     {
       id: 'approved',
       label: 'Approved',
-      value: stats?.approved ?? '980',
+      value: fmt(stats?.approved),
       icon: CheckCircle2,
       iconBg: 'bg-emerald-100 text-emerald-600 border-emerald-200/80',
       flareColor: 'bg-emerald-400/10',
@@ -30,7 +32,7 @@ export default function KycStatsCards({ stats }) {
     {
       id: 'rejected',
       label: 'Rejected',
-      value: stats?.rejected ?? '112',
+      value: fmt(stats?.rejected),
       icon: XCircle,
       iconBg: 'bg-rose-100 text-rose-600 border-rose-200/80',
       flareColor: 'bg-rose-400/10',
@@ -46,19 +48,14 @@ export default function KycStatsCards({ stats }) {
             key={card.id}
             className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-linear-to-br from-white/90 to-indigo-50/40 backdrop-blur-xl border border-indigo-100/60 p-3.5 sm:p-5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.15)] hover:border-indigo-300 hover:-translate-y-1 transition-all duration-300 group flex items-center gap-3 sm:gap-4"
           >
-            {/* Ambient hover flare */}
             <div
               className={`absolute top-0 right-0 w-48 h-48 ${card.flareColor} rounded-full blur-[70px] -translate-y-1/2 translate-x-1/3 pointer-events-none group-hover:scale-125 transition-transform duration-700`}
             />
-
-            {/* Icon Circle */}
             <div
               className={`relative z-10 w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl border flex items-center justify-center shrink-0 shadow-xs group-hover:scale-110 group-hover:rotate-3 group-hover:shadow-md transition-all duration-300 ${card.iconBg}`}
             >
               <Icon className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2]" />
             </div>
-
-            {/* Stats Body */}
             <div className="relative z-10 min-w-0 flex-1">
               <p className="text-[11.5px] sm:text-[12.5px] font-semibold text-slate-500 group-hover:text-slate-700 transition-colors tracking-tight truncate">
                 {card.label}

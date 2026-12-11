@@ -27,6 +27,7 @@ import adminCommissionRoutes from './routes/admin/commissionRoutes.js';
 import adminPaymentRoutes from './routes/admin/paymentRoutes.js';
 import adminOrderRoutes from './routes/admin/orderRoutes.js';
 import adminNetworkRoutes from './routes/admin/networkRoutes.js';
+import adminUserRoutes from './routes/admin/userRoutes.js';
 
 
 
@@ -93,6 +94,7 @@ app.use('/admin/commissions', adminCommissionRoutes);
 app.use('/admin/payments', adminPaymentRoutes);
 app.use('/admin/orders', adminOrderRoutes);
 app.use('/admin/network', adminNetworkRoutes);
+app.use('/admin/users', adminUserRoutes);
 
 const userDataPath = process.env.USER_DATA_PATH;
 app.use('/UserData', express.static(userDataPath));

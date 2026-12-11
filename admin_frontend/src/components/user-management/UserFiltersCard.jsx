@@ -1,21 +1,47 @@
-import React from 'react';
-import { Search, ChevronDown, ArrowRight, RotateCcw } from 'lucide-react';
-import CustomDatePicker from '../common/CustomDatePicker';
+import React, { useMemo } from 'react';
+import { Search, RotateCcw } from 'lucide-react';
+import CustomSelect from '../common/CustomSelect';
+import DateRangePicker from '../common/DateRangePicker';
+
+const STATUS_OPTIONS = [
+  { label: 'All Status', value: 'all' },
+  { label: 'Active', value: '1' },
+  { label: 'Inactive', value: '0' },
+];
 
 export default function UserFiltersCard({
   filters,
-  onFilterChange,
+  roles = [],
+  packages = [],
+  onChange,
+  onApply,
   onReset,
 }) {
-  return (
-    <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-linear-to-br from-white/90 to-indigo-50/40 backdrop-blur-xl border border-indigo-100/60 p-3.5 sm:p-4 lg:p-5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.10)] hover:border-indigo-300 transition-all duration-300 group">
-      {/* Decorative hover gradient flare */}
-      <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-400/10 rounded-full blur-[70px] -translate-y-1/2 translate-x-1/3 pointer-events-none group-hover:scale-125 transition-transform duration-700" />
+  const roleOptions = useMemo(
+    () => [
+      { label: 'All Roles', value: 'all' },
+      ...roles.map((r) => ({ label: r.name, value: String(r.id) })),
+    ],
+    [roles]
+  );
 
-      <div className="relative z-10 space-y-3">
+  const packageOptions = useMemo(
+    () => [
+      { label: 'All Packages', value: 'all' },
+      { label: 'No Package', value: '-1' },
+      ...packages.map((p) => ({ label: p.name, value: String(p.id) })),
+    ],
+    [packages]
+  );
+
+  return (
+    <form
+      onSubmit={onApply}
+      className="relative rounded-2xl sm:rounded-3xl bg-linear-to-br from-white/90 to-indigo-50/40 backdrop-blur-xl border border-indigo-100/60 p-3.5 sm:p-4 lg:p-5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.10)] hover:border-indigo-300 transition-all duration-300"
+    >
+      <div className="space-y-3">
         {/* Row 1: Search, Role, Status, Package */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
-          {/* Search */}
           <div>
             <label className="block text-[11px] font-bold text-slate-700 mb-1">
               Search
@@ -24,114 +50,91 @@ export default function UserFiltersCard({
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
-                name="search"
                 value={filters.search}
-                onChange={onFilterChange}
-                placeholder="Search by name, email, user ID..."
-                className="w-full bg-white/80 hover:bg-white focus:bg-white border border-slate-200/90 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 rounded-xl pl-9 pr-3 py-2 text-[12px] font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none transition-all duration-200 shadow-2xs"
+                onChange={(e) => onChange('search', e.target.value)}
+                placeholder="Search name, email, user ID..."
+                className="w-full h-10 bg-white/85 hover:bg-white focus:bg-white border border-slate-200/90 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 rounded-xl pl-9 pr-3 text-[12px] font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none transition-all duration-200 shadow-2xs"
               />
             </div>
           </div>
 
-          {/* User Role */}
           <div>
             <label className="block text-[11px] font-bold text-slate-700 mb-1">
               User Role
             </label>
-            <div className="relative">
-              <select
-                name="role"
-                value={filters.role}
-                onChange={onFilterChange}
-                className="w-full bg-white/80 hover:bg-white focus:bg-white border border-slate-200/90 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 rounded-xl px-3 py-2 text-[12px] font-bold text-slate-800 focus:outline-none appearance-none transition-all duration-200 cursor-pointer shadow-2xs"
-              >
-                <option value="all">All Roles</option>
-                <option value="User">User</option>
-                <option value="Support">Support</option>
-              </select>
-              <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+            <CustomSelect
+              options={roleOptions}
+              value={String(filters.roleId || 'all')}
+              onChange={(val) => onChange('roleId', val)}
+              buttonClassName="w-full h-10 flex items-center justify-between gap-2 px-3 bg-white/85 hover:bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl shadow-2xs transition-all"
+              textClassName="text-[12px] font-bold text-slate-800"
+              iconClassName="w-3.5 h-3.5 text-slate-400"
+            />
           </div>
 
-          {/* Account Status */}
           <div>
             <label className="block text-[11px] font-bold text-slate-700 mb-1">
               Account Status
             </label>
-            <div className="relative">
-              <select
-                name="status"
-                value={filters.status}
-                onChange={onFilterChange}
-                className="w-full bg-white/80 hover:bg-white focus:bg-white border border-slate-200/90 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 rounded-xl px-3 py-2 text-[12px] font-bold text-slate-800 focus:outline-none appearance-none transition-all duration-200 cursor-pointer shadow-2xs"
-              >
-                <option value="all">All Status</option>
-                <option value="Active">Active</option>
-                <option value="Inactive">Inactive</option>
-              </select>
-              <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+            <CustomSelect
+              options={STATUS_OPTIONS}
+              value={String(filters.statusCode ?? 'all')}
+              onChange={(val) => onChange('statusCode', val)}
+              buttonClassName="w-full h-10 flex items-center justify-between gap-2 px-3 bg-white/85 hover:bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl shadow-2xs transition-all"
+              textClassName="text-[12px] font-bold text-slate-800"
+              iconClassName="w-3.5 h-3.5 text-slate-400"
+            />
           </div>
 
-          {/* Package */}
           <div>
             <label className="block text-[11px] font-bold text-slate-700 mb-1">
               Package
             </label>
-            <div className="relative">
-              <select
-                name="package"
-                value={filters.package}
-                onChange={onFilterChange}
-                className="w-full bg-white/80 hover:bg-white focus:bg-white border border-slate-200/90 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 rounded-xl px-3 py-2 text-[12px] font-bold text-slate-800 focus:outline-none appearance-none transition-all duration-200 cursor-pointer shadow-2xs"
-              >
-                <option value="all">All Packages</option>
-                <option value="Basic">Basic</option>
-                <option value="Standard">Standard</option>
-                <option value="Premium">Premium</option>
-              </select>
-              <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+            <CustomSelect
+              options={packageOptions}
+              value={String(filters.packageId || 'all')}
+              onChange={(val) => onChange('packageId', val)}
+              buttonClassName="w-full h-10 flex items-center justify-between gap-2 px-3 bg-white/85 hover:bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl shadow-2xs transition-all"
+              textClassName="text-[12px] font-bold text-slate-800"
+              iconClassName="w-3.5 h-3.5 text-slate-400"
+            />
           </div>
         </div>
 
-        {/* Row 2: Registration Date Range & Reset Button */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1 border-t border-slate-100/80">
-          <div className="w-full sm:max-w-md">
+        {/* Row 2: Registration Date Range & Search / Reset */}
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 sm:gap-3 items-end pt-1.5 border-t border-slate-100/80">
+          <div className="sm:col-span-6 lg:col-span-5">
             <label className="block text-[11px] font-bold text-slate-700 mb-1">
               Registration Date
             </label>
-            <div className="flex items-center gap-1.5">
-              <CustomDatePicker
-                size="sm"
-                separator="/"
-                placeholder="From date"
-                value={filters.fromDate}
-                onChange={(val) => onFilterChange({ target: { name: 'fromDate', value: val } })}
-                className="flex-1 min-w-0"
-              />
-              <ArrowRight className="w-3.5 h-3.5 text-slate-300 shrink-0" />
-              <CustomDatePicker
-                size="sm"
-                separator="/"
-                placeholder="To date"
-                value={filters.toDate}
-                onChange={(val) => onFilterChange({ target: { name: 'toDate', value: val } })}
-                className="flex-1 min-w-0"
-              />
-            </div>
+            <DateRangePicker
+              variant="modal"
+              value={filters.dateRange}
+              onChange={(val) => onChange('dateRange', val)}
+              placeholder="All Time"
+              className="w-full"
+            />
           </div>
 
-          <button
-            type="button"
-            onClick={onReset}
-            className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-95 text-slate-600 hover:text-slate-900 font-bold text-[12px] shadow-2xs transition-all cursor-pointer w-full sm:w-auto"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset Filters</span>
-          </button>
+          <div className="sm:col-span-6 lg:col-span-7 flex items-center justify-end gap-2">
+            <button
+              type="submit"
+              className="h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-[12px] shadow-sm shadow-indigo-600/20 transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Search className="w-3.5 h-3.5" />
+              <span>Search</span>
+            </button>
+            <button
+              type="button"
+              onClick={onReset}
+              className="h-10 px-3.5 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 active:scale-95 text-slate-600 hover:text-indigo-600 font-bold text-[12px] shadow-2xs transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset</span>
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </form>
   );
 }

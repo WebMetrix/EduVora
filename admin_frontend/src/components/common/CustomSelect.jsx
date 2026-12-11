@@ -18,6 +18,7 @@ export default function CustomSelect({
   dropdownClassName = '',
   leftIcon,
   align = 'left',
+  placement = 'auto',
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [selected, setSelected] = useState(value !== undefined ? value : '');
@@ -33,27 +34,37 @@ export default function CustomSelect({
   const computeMenuPosition = useCallback(() => {
     if (!dropdownRef.current) return { position: 'fixed', zIndex: 10040 };
     const rect = dropdownRef.current.getBoundingClientRect();
-    const margin = 8;
-    const spaceBelow = window.innerHeight - rect.bottom - margin;
-    const spaceAbove = rect.top - margin;
-    const openUp = spaceBelow < 180 && spaceAbove > spaceBelow;
-    const maxHeight = Math.max(120, Math.min(256, openUp ? spaceAbove : spaceBelow));
+    const margin = 16;
+    const gap = 6;
+    const spaceBelow = window.innerHeight - rect.bottom - margin - gap;
+    const spaceAbove = rect.top - margin - gap;
+    const openUp =
+      placement === 'up'
+        ? true
+        : placement === 'down'
+        ? false
+        : spaceBelow < 115 && spaceAbove > spaceBelow;
+    const availableSpace = Math.max(96, openUp ? spaceAbove : spaceBelow);
+    const maxHeight = Math.min(200, availableSpace);
     const useRight = align === 'right' || window.innerWidth - rect.left < 180;
+    const minMenuWidth = Math.min(rect.width, 260);
+    const maxMenuWidth = Math.min(480, window.innerWidth - 24);
 
     return {
       position: 'fixed',
       zIndex: 10040,
-      minWidth: `${rect.width}px`,
-      maxWidth: `${Math.max(180, window.innerWidth - 24)}px`,
+      width: 'max-content',
+      minWidth: `${minMenuWidth}px`,
+      maxWidth: `${maxMenuWidth}px`,
       maxHeight: `${maxHeight}px`,
       ...(openUp
-        ? { bottom: `${Math.max(margin, window.innerHeight - rect.top + 6)}px`, top: 'auto' }
-        : { top: `${Math.max(margin, rect.bottom + 6)}px`, bottom: 'auto' }),
+        ? { bottom: `${Math.max(margin, window.innerHeight - rect.top + gap)}px`, top: 'auto' }
+        : { top: `${Math.max(margin, rect.bottom + gap)}px`, bottom: 'auto' }),
       ...(useRight
         ? { right: `${Math.max(12, window.innerWidth - rect.right)}px`, left: 'auto' }
         : { left: `${Math.max(12, rect.left)}px`, right: 'auto' }),
     };
-  }, [align]);
+  }, [align, placement]);
 
   const updateMenuPosition = useCallback(() => {
     setMenuStyle(computeMenuPosition());
@@ -149,7 +160,7 @@ export default function CustomSelect({
           <div
             ref={menuRef}
             style={menuStyle}
-            className={`fixed w-max overflow-y-auto custom-scrollbar bg-white border border-slate-200 shadow-[0_12px_36px_rgba(15,23,42,0.14)] rounded-xl py-1 ${dropdownClassName}`}
+            className={`fixed overflow-y-auto overflow-x-hidden custom-scrollbar bg-white border border-slate-200 shadow-[0_12px_36px_rgba(15,23,42,0.14)] rounded-xl py-1 ${dropdownClassName}`}
           >
             {options.map((opt) => {
               const isOptSelected = String(selected) === String(opt.value);
@@ -161,12 +172,12 @@ export default function CustomSelect({
                     setIsOpen(false);
                     onChange?.(opt.value, opt);
                   }}
-                  className={`px-3.5 py-2 text-[12px] font-semibold cursor-pointer transition-colors flex items-center justify-between whitespace-nowrap gap-3 touch-manipulation active:bg-indigo-50/70 ${isOptSelected ? 'bg-indigo-50 text-[#4f3bf3]' : 'text-slate-600 hover:bg-slate-50'
+                  className={`px-3.5 py-2 text-[12px] font-semibold cursor-pointer transition-colors flex items-center justify-between gap-3 touch-manipulation active:bg-indigo-50/70 ${isOptSelected ? 'bg-indigo-50 text-[#4f3bf3]' : 'text-slate-600 hover:bg-slate-50'
                     }`}
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     {opt.icon && <span className="shrink-0">{opt.icon}</span>}
-                    <span>{opt.label}</span>
+                    <span className="wrap-break-word leading-snug">{opt.label}</span>
                   </div>
                   {isOptSelected && <Check className="w-3.5 h-3.5 shrink-0 text-[#4f3bf3]" />}
                 </div>

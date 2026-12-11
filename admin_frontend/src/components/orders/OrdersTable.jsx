@@ -73,9 +73,10 @@ export default function OrdersTable({
   onPageSizeChange,
   activeTab = 'orders',
 }) {
+  const isHistoryTab = activeTab === 'history';
   const totalPages = Math.max(1, Math.ceil(totalFilteredCount / pageSize));
   const allCurrentSelected =
-    rows.length > 0 && rows.every((r) => selectedIds.includes(r.numericOrderId ?? r.id));
+    !isHistoryTab && rows.length > 0 && rows.every((r) => selectedIds.includes(r.numericOrderId ?? r.id));
 
   const renderPackageBadge = (pkg = 'Package') => {
     const lower = String(pkg).toLowerCase();
@@ -161,7 +162,7 @@ export default function OrdersTable({
             <h3 className="text-[14.5px] sm:text-[16px] font-black text-slate-900 tracking-tight">
               {sectionTitle} ({Number(totalFilteredCount || 0).toLocaleString('en-IN')})
             </h3>
-            {selectedIds.length > 0 && (
+            {!isHistoryTab && selectedIds.length > 0 && (
               <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10.5px] font-bold">
                 {selectedIds.length} selected
               </span>
@@ -179,19 +180,21 @@ export default function OrdersTable({
             <span>Export</span>
           </button>
 
-          <CustomSelect
-            options={bulkOptions}
-            value=""
-            placeholder="Bulk Actions"
-            leftIcon={<Layers className="w-3.5 h-3.5 text-slate-500" />}
-            align="right"
-            onChange={(val) => {
-              if (val) onBulkAction?.(val);
-            }}
-            buttonClassName="h-9 px-3.5 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 hover:border-indigo-300 text-slate-700 shadow-2xs transition-all flex items-center justify-between gap-2 min-w-[138px]"
-            textClassName="text-[12px] font-bold text-slate-700"
-            iconClassName="w-3.5 h-3.5 text-slate-400"
-          />
+          {!isHistoryTab && (
+            <CustomSelect
+              options={bulkOptions}
+              value=""
+              placeholder="Bulk Actions"
+              leftIcon={<Layers className="w-3.5 h-3.5 text-slate-500" />}
+              align="right"
+              onChange={(val) => {
+                if (val) onBulkAction?.(val);
+              }}
+              buttonClassName="h-9 px-3.5 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 hover:border-indigo-300 text-slate-700 shadow-2xs transition-all flex items-center justify-between gap-2 min-w-[138px]"
+              textClassName="text-[12px] font-bold text-slate-700"
+              iconClassName="w-3.5 h-3.5 text-slate-400"
+            />
+          )}
         </div>
       </div>
 
@@ -200,16 +203,18 @@ export default function OrdersTable({
         <table className="w-full text-left text-[11px] xl:text-[11.5px]">
           <thead>
             <tr className="border-b border-slate-200/70 text-slate-700 font-extrabold bg-slate-50/60">
-              <th className="py-3 pl-4 pr-2 w-9 text-center">
-                <input
-                  type="checkbox"
-                  checked={allCurrentSelected}
-                  onChange={onToggleSelectAll}
-                  className="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-indigo-600"
-                  aria-label="Select all orders on page"
-                />
-              </th>
-              <th className="py-3 px-2 font-bold whitespace-nowrap">
+              {!isHistoryTab && (
+                <th className="py-3 pl-4 pr-2 w-9 text-center">
+                  <input
+                    type="checkbox"
+                    checked={allCurrentSelected}
+                    onChange={onToggleSelectAll}
+                    className="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-indigo-600"
+                    aria-label="Select all orders on page"
+                  />
+                </th>
+              )}
+              <th className={`py-3 ${isHistoryTab ? 'pl-4 pr-2' : 'px-2'} font-bold whitespace-nowrap`}>
                 {activeTab === 'invoices' ? 'Invoice / Order ID' : 'Order ID'}
               </th>
               <th className="py-3 px-2 font-bold whitespace-nowrap">User</th>
@@ -224,14 +229,14 @@ export default function OrdersTable({
           <tbody className="divide-y divide-indigo-100/35">
             {loading ? (
               <tr>
-                <td colSpan={9} className="py-12 text-center text-slate-400 font-semibold">
+                <td colSpan={isHistoryTab ? 8 : 9} className="py-12 text-center text-slate-400 font-semibold">
                   Loading orders from database...
                 </td>
               </tr>
             ) : rows.length > 0 ? (
               rows.map((row) => {
                 const rowKey = row.numericOrderId ?? row.id;
-                const isSelected = selectedIds.includes(rowKey);
+                const isSelected = !isHistoryTab && selectedIds.includes(rowKey);
                 const displayDate =
                   activeTab === 'history' && row.trailDate ? row.trailDate : row.orderDate;
                 const dt = splitDateTime(displayDate);
@@ -243,17 +248,19 @@ export default function OrdersTable({
                       isSelected ? 'bg-indigo-50/40' : ''
                     }`}
                   >
-                    <td className="py-3 pl-4 pr-2 text-center">
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        onChange={() => onToggleSelect(rowKey)}
-                        className="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-indigo-600"
-                        aria-label={`Select order ${row.orderId}`}
-                      />
-                    </td>
+                    {!isHistoryTab && (
+                      <td className="py-3 pl-4 pr-2 text-center">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => onToggleSelect(rowKey)}
+                          className="w-3.5 h-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-indigo-600"
+                          aria-label={`Select order ${row.orderId}`}
+                        />
+                      </td>
+                    )}
 
-                    <td className="py-3 px-2 leading-tight">
+                    <td className={`py-3 ${isHistoryTab ? 'pl-4 pr-2' : 'px-2'} leading-tight`}>
                       <button
                         type="button"
                         onClick={() => onViewOrder?.(row)}
@@ -342,7 +349,7 @@ export default function OrdersTable({
               })
             ) : (
               <tr>
-                <td colSpan={9} className="py-12 text-center text-slate-400 font-semibold">
+                <td colSpan={isHistoryTab ? 8 : 9} className="py-12 text-center text-slate-400 font-semibold">
                   No orders match the selected filters.
                 </td>
               </tr>
@@ -353,7 +360,7 @@ export default function OrdersTable({
 
       {/* Mobile Stacked Cards (< md) */}
       <div className="relative z-10 md:hidden p-3.5 space-y-3">
-        {rows.length > 0 && (
+        {!isHistoryTab && rows.length > 0 && (
           <div className="flex items-center justify-between px-1 pb-1">
             <label className="inline-flex items-center gap-2 text-[11.5px] font-bold text-slate-600 cursor-pointer select-none">
               <input
@@ -373,7 +380,7 @@ export default function OrdersTable({
         ) : rows.length > 0 ? (
           rows.map((row) => {
             const rowKey = row.numericOrderId ?? row.id;
-            const isSelected = selectedIds.includes(rowKey);
+            const isSelected = !isHistoryTab && selectedIds.includes(rowKey);
             return (
               <div
                 key={row.orderId}
@@ -385,12 +392,14 @@ export default function OrdersTable({
               >
                 <div className="flex items-start justify-between gap-2 pb-2 border-b border-slate-100">
                   <div className="flex items-start gap-2.5 min-w-0">
-                    <input
-                      type="checkbox"
-                      checked={isSelected}
-                      onChange={() => onToggleSelect(rowKey)}
-                      className="mt-1 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-indigo-600 shrink-0"
-                    />
+                    {!isHistoryTab && (
+                      <input
+                        type="checkbox"
+                        checked={isSelected}
+                        onChange={() => onToggleSelect(rowKey)}
+                        className="mt-1 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-indigo-600 shrink-0"
+                      />
+                    )}
                     <div className="min-w-0">
                       <button
                         type="button"
