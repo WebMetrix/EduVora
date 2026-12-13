@@ -28,6 +28,7 @@ import adminPaymentRoutes from './routes/admin/paymentRoutes.js';
 import adminOrderRoutes from './routes/admin/orderRoutes.js';
 import adminNetworkRoutes from './routes/admin/networkRoutes.js';
 import adminUserRoutes from './routes/admin/userRoutes.js';
+import eduvoraPayRoutes from './routes/eduvoraPayRoutes.js';
 
 
 
@@ -95,9 +96,20 @@ app.use('/admin/payments', adminPaymentRoutes);
 app.use('/admin/orders', adminOrderRoutes);
 app.use('/admin/network', adminNetworkRoutes);
 app.use('/admin/users', adminUserRoutes);
+app.use('/api/eduvora-pay', eduvoraPayRoutes);
 
 const userDataPath = process.env.USER_DATA_PATH;
 app.use('/UserData', express.static(userDataPath));
+
+app.use(
+  express.json({
+    verify: (req, res, buf) => {
+      if (req.originalUrl.includes('/api/eduvora-pay/webhook')) {
+        req.rawBody = buf.toString('utf8');
+      }
+    },
+  })
+);
 
 // Setup Swagger UI Documentation
 setupSwagger(app);

@@ -1,0 +1,347 @@
+{
+  "meta": {
+    "pageTitle": "EduVora Pay — Secure Checkout"
+  },
+  "brand": {
+    "name": "EduVora",
+    "payName": "EduVora Pay",
+    "logoAlt": "EduVora Pay Logo",
+    "verifiedMerchant": "Verified Merchant",
+    "defaultInitials": "EV",
+    "defaultCustomerName": "EduVora Student"
+  },
+  "footer": {
+    "securedBy": "Secured by EduVora Pay",
+    "compliance": "Encrypted & PCI-DSS Compliant",
+    "copyright": "© {{year}} {{company}}",
+    "privacyPolicy": "Privacy",
+    "terms": "Terms",
+    "refundPolicy": "Refunds",
+    "complianceShort": "Encrypted & PCI-DSS Compliant"
+  },
+  "fallback": {
+    "title": "EduVora Pay",
+    "description": "No active payment session found. Please initiate checkout from the EduVora portal.",
+    "cta": "Return to EduVora"
+  },
+  "checkout": {
+    "loading": "Connecting to secure payment gateway...",
+    "sessionUnavailableTitle": "Payment Session Expired",
+    "sessionUnavailableDefault": "This checkout link is invalid or has expired.",
+    "sessionExpiredFallback": "Invalid or expired payment session.",
+    "backToMerchant": "Back to EduVora",
+    "returnToPortal": "Return to EduVora",
+    "paymentOptionsTitle": "Payment Options",
+    "sessionTimerLabel": "Expires in {{time}}",
+    "andMore": "& more",
+    "tabs": {
+      "upiQr": {
+        "title": "UPI QR",
+        "subtitle": "Scan & pay instantly",
+        "badge": "Instant"
+      },
+      "upiId": {
+        "title": "UPI ID / VPA",
+        "subtitle": "Pay via UPI handle"
+      },
+      "netbanking": {
+        "title": "NetBanking",
+        "subtitle": "100+ Banks supported"
+      },
+      "card": {
+        "title": "Debit & Credit Cards",
+        "subtitle": "Visa, Mastercard, RuPay"
+      }
+    }
+  },
+  "merchantRail": {
+    "payableAmountLabel": "Payable Amount",
+    "packageLabel": "Package",
+    "orderIdLabel": "Order ID",
+    "feeLabel": "Gateway Fee",
+    "feeFree": "₹0 (Free)",
+    "copyOrderIdAria": "Copy Order ID"
+  },
+  "upiQr": {
+    "generating": "Generating dynamic UPI QR...",
+    "errorDefault": "Unable to generate UPI QR. Please try UPI ID or NetBanking.",
+    "retryButton": "Retry QR",
+    "qrAlt": "Dynamic UPI QR Code",
+    "expiredText": "QR Expired",
+    "regenerateButton": "Refresh QR",
+    "heading": "Scan & Pay using any UPI App",
+    "listeningStatus": "Waiting for payment confirmation",
+    "expiresIn": "Valid for {{time}}",
+    "supportedApps": [
+      {
+        "id": "paytm",
+        "label": "Paytm",
+        "logo": "/assets/logos/paytm.png"
+      },
+      {
+        "id": "phonepe",
+        "label": "PhonePe",
+        "logo": "/assets/logos/phonepe.png"
+      },
+      {
+        "id": "gpay",
+        "label": "Google Pay",
+        "logo": "/assets/logos/gpay.png"
+      },
+      {
+        "id": "bhim",
+        "label": "BHIM",
+        "logo": "/assets/logos/bhim.png"
+      }
+    ],
+    "openAppButton": "Open UPI App • ₹{{amount}}",
+    "checkStatusButton": "Already paid? Verify status",
+    "checkingStatus": "Checking with bank...",
+    "autoRedirectNote": ""
+  },
+  "upiCollect": {
+    "heading": "Pay via UPI ID / VPA",
+    "subheading": "Enter your UPI ID to receive a payment request on your UPI app.",
+    "label": "UPI ID / VPA",
+    "placeholder": "username@okhdfcbank",
+    "quickHandles": [
+      "@okhdfcbank",
+      "@okicici",
+      "@ybl",
+      "@paytm",
+      "@ibl"
+    ],
+    "verifyButton": "Verify",
+    "verifiedFallbackName": "Verified UPI Account",
+    "invalidFormatError": "Enter a valid UPI ID (e.g., name@okaxis or 9876543210@ybl).",
+    "invalidSimpleError": "Enter a valid UPI ID.",
+    "unverifiedError": "UPI ID could not be verified. Please double-check and try again.",
+    "validateFailedError": "Unable to verify UPI ID right now.",
+    "collectFailedError": "Could not send UPI collect request.",
+    "sendingButton": "Sending request to UPI app...",
+    "payButton": "Verify & Pay ₹{{amount}}",
+    "pollingTitle": "Approve Payment on UPI App",
+    "pollingSubtitle": "Open your UPI app and approve the ₹{{amount}} collect request sent to {{vpa}}."
+  },
+  "netbanking": {
+    "heading": "Pay via NetBanking",
+    "subheading": "Select your bank to authorize payment securely.",
+    "loadingBanks": "Fetching supported banks...",
+    "popularBanksLabel": "Popular Banks",
+    "otherBankLabel": "All Other Banks",
+    "selectPlaceholder": "Choose from all supported banks",
+    "searchPlaceholder": "Search bank name...",
+    "noBanksFound": "No matching banks found.",
+    "lowSuccessBadge": "Low success",
+    "unavailableBadge": "Unavailable",
+    "loadBanksError": "Could not load full bank list. Showing popular banks.",
+    "selectBankError": "Please select a bank to proceed.",
+    "redirectError": "Bank gateway is currently unavailable. Please try another bank or UPI.",
+    "redirectingButton": "Redirecting to bank...",
+    "payButton": "Pay ₹{{amount}}",
+    "fallbackBanks": [
+      {
+        "code": "HDFC",
+        "name": "HDFC Bank",
+        "short": "HDFC",
+        "iconUrl": "/assets/logos/banks/hdfc.svg"
+      },
+      {
+        "code": "ICICI",
+        "name": "ICICI Bank",
+        "short": "ICICI",
+        "iconUrl": "/assets/logos/banks/icici.svg"
+      },
+      {
+        "code": "SBI",
+        "name": "State Bank of India",
+        "short": "SBI",
+        "iconUrl": "/assets/logos/banks/sbi.svg"
+      },
+      {
+        "code": "AXIS",
+        "name": "Axis Bank",
+        "short": "AXIS",
+        "iconUrl": "/assets/logos/banks/axis.svg"
+      },
+      {
+        "code": "KOTAK",
+        "name": "Kotak Mahindra Bank",
+        "short": "KOTAK",
+        "iconUrl": "/assets/logos/banks/kotak.svg"
+      },
+      {
+        "code": "YES",
+        "name": "Yes Bank",
+        "short": "YES",
+        "iconUrl": "/assets/logos/banks/yes.svg"
+      }
+    ],
+    "mockAllBanks": [
+      {
+        "code": "HDFC",
+        "name": "HDFC Bank",
+        "iconUrl": "/assets/logos/banks/hdfc.svg"
+      },
+      {
+        "code": "ICICI",
+        "name": "ICICI Bank",
+        "iconUrl": "/assets/logos/banks/icici.svg"
+      },
+      {
+        "code": "SBI",
+        "name": "State Bank of India",
+        "iconUrl": "/assets/logos/banks/sbi.svg"
+      },
+      {
+        "code": "AXIS",
+        "name": "Axis Bank",
+        "iconUrl": "/assets/logos/banks/axis.svg"
+      },
+      {
+        "code": "KOTAK",
+        "name": "Kotak Mahindra Bank",
+        "iconUrl": "/assets/logos/banks/kotak.svg"
+      },
+      {
+        "code": "YES",
+        "name": "Yes Bank",
+        "iconUrl": "/assets/logos/banks/yes.svg"
+      },
+      {
+        "code": "AUBANK",
+        "name": "AU Small Finance Bank"
+      },
+      {
+        "code": "BOB",
+        "name": "Bank of Baroda"
+      },
+      {
+        "code": "BOI",
+        "name": "Bank of India"
+      },
+      {
+        "code": "CANARA",
+        "name": "Canara Bank"
+      },
+      {
+        "code": "CBI",
+        "name": "Central Bank of India"
+      },
+      {
+        "code": "FEDERAL",
+        "name": "Federal Bank"
+      },
+      {
+        "code": "IDBI",
+        "name": "IDBI Bank"
+      },
+      {
+        "code": "IDFC",
+        "name": "IDFC FIRST Bank"
+      },
+      {
+        "code": "INDIAN",
+        "name": "Indian Bank"
+      },
+      {
+        "code": "INDUS",
+        "name": "IndusInd Bank"
+      },
+      {
+        "code": "IOB",
+        "name": "Indian Overseas Bank"
+      },
+      {
+        "code": "PNB",
+        "name": "Punjab National Bank"
+      },
+      {
+        "code": "RBL",
+        "name": "RBL Bank"
+      },
+      {
+        "code": "SIB",
+        "name": "South Indian Bank"
+      },
+      {
+        "code": "UCO",
+        "name": "UCO Bank"
+      },
+      {
+        "code": "UNION",
+        "name": "Union Bank of India"
+      }
+    ]
+  },
+  "card": {
+    "heading": "Debit & Credit Cards",
+    "subheading": "Card details are processed inside a PCI-DSS Level 1 certified window.",
+    "supportedBrands": [
+      {
+        "id": "mastercard",
+        "label": "Mastercard",
+        "logo": "/assets/logos/mastercard.svg"
+      },
+      {
+        "id": "rupay",
+        "label": "RuPay",
+        "logo": "/assets/logos/rupay.svg"
+      },
+      {
+        "id": "visa",
+        "label": "Visa",
+        "logo": "/assets/logos/visa.svg"
+      }
+    ],
+    "openError": "Unable to initialize secure card window.",
+    "openingButton": "Opening secure card window...",
+    "payButton": "Pay ₹{{amount}} with Card",
+    "securityNote": "3D Secure OTP & card tokenization handled via Cashfree Payment Gateway. EduVora never stores card numbers.",
+    "supportedNetworks": "Visa • Mastercard • RuPay",
+    "loadingFields": "Loading secure card inputs...",
+    "numberLabel": "Card Number",
+    "numberPlaceholder": "1234 5678 9012 3456",
+    "holderLabel": "Cardholder Name",
+    "holderPlaceholder": "Name on card",
+    "expiryLabel": "Expiry Date",
+    "expiryPlaceholder": "MM / YY",
+    "cvvLabel": "CVV",
+    "cvvPlaceholder": "CVV",
+    "processingButton": "Processing...",
+    "errorLoadFields": "Unable to load secure card fields.",
+    "errorPaymentFailed": "Card payment failed. Please try again."
+    
+  },
+  "pollingOverlay": {
+    "cancelAria": "Cancel payment wait",
+    "waitingBadge": "Awaiting approval • {{time}}",
+    "warning": "Do not press back or close this tab until your UPI app confirms the transaction.",
+    "cancelButton": "Cancel & choose another method"
+  },
+  "status": {
+    "loading": "Confirming transaction status...",
+    "successTitle": "Payment Successful",
+    "pendingTitle": "Payment Processing",
+    "failedTitle": "Payment Failed",
+    "successBadge": "PAID",
+    "pendingBadge": "PENDING",
+    "failedBadge": "FAILED",
+    "orderIdLabel": "Order Reference",
+    "statusLabel": "Transaction Status",
+    "verifyError": "Unable to confirm transaction status.",
+    "returnButton": "Continue to EduVora",
+    "retryNote": "If funds were debited, your bank will auto-refund within 3–5 business days."
+  },
+  "errors": {
+    "gatewayScriptLoad": "Failed to load card checkout module.",
+    "gatewayInit": "Card checkout failed to initialize.",
+    "missingBankRedirect": "Missing bank redirect URL from server."
+  },
+  "mock": {
+    "verifiedAccountName": "Priya Sharma",
+    "statusSuccess": "Payment verified. Your course access is now active.",
+    "statusFailure": "Transaction was declined by your bank. Please try again.",
+    "statusPending": "Awaiting final confirmation from your bank..."
+  }
+}

@@ -1,0 +1,239 @@
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { QRCodeSVG } from 'qrcode.react';
+import {
+  Loader2,
+  RefreshCw,
+  ExternalLink,
+  QrCode,
+} from 'lucide-react';
+import { initiateUpiQr, getPaymentStatus } from '../services/paymentApi';
+import InlineBrandLogos from './InlineBrandLogos';
+import { t } from '../utils/i18n';
+
+function resolveQrImageSrc(qrPayload) {
+  if (qrPayload?.qrImageBase64) {
+    return qrPayload.qrImageBase64.startsWith('data:image')
+      ? qrPayload.qrImageBase64
+      : `data:image/png;base64,${qrPayload.qrImageBase64}`;
+  }
+
+  const raw = typeof qrPayload?.qrData === 'string' ? qrPayload.qrData.trim() : '';
+  if (!raw) return null;
+
+  // Cashfree returns a data:image/png;base64,... string or an image URL
+  if (raw.startsWith('data:image') || /^https?:\/\//i.test(raw)) {
+    return raw;
+  }
+
+  // Raw base64 PNG without the data URI prefix (PNG base64 always starts with iVBOR)
+  if (raw.startsWith('iVBOR')) {
+    return `data:image/png;base64,${raw}`;
+  }
+
+  return null;
+}
+
+export default function UpiQrTab({ sessionId, orderId, amount }) {
+  const navigate = useNavigate();
+  const [qrPayload, setQrPayload] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [checking, setChecking] = useState(false);
+  const [error, setError] = useState('');
+  const [secondsLeft, setSecondsLeft] = useState(300);
+  const pollRef = useRef(null);
+
+  const isExpired = secondsLeft <= 0;
+  const formattedAmount = Number(amount).toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  const supportedApps = t('upiQr.supportedApps');
+
+  const loadQr = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const data = await initiateUpiQr(sessionId);
+      setQrPayload(data);
+      setSecondsLeft(data.expiresInSeconds || 300);
+    } catch (err) {
+      setError(err.response?.data?.message || t('upiQr.errorDefault'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadQr();
+  }, [sessionId]);
+
+  useEffect(() => {
+    if (!qrPayload || isExpired) return;
+    const timer = setInterval(() => {
+      setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [qrPayload, isExpired]);
+
+  useEffect(() => {
+    if (!qrPayload || isExpired) return;
+
+    pollRef.current = setInterval(async () => {
+      try {
+        const res = await getPaymentStatus(orderId);
+        if (res.status === 'TXN_SUCCESS' || res.status === 'TXN_FAILURE') {
+          clearInterval(pollRef.current);
+          navigate(`/status/${orderId}`);
+        }
+      } catch {
+        // Ignore transient network blips
+      }
+    }, 3000);
+
+    return () => clearInterval(pollRef.current);
+  }, [qrPayload, isExpired, orderId, navigate]);
+
+  const handleManualCheck = async () => {
+    setChecking(true);
+    try {
+      const res = await getPaymentStatus(orderId);
+      if (res.status === 'TXN_SUCCESS' || res.status === 'TXN_FAILURE') {
+        clearInterval(pollRef.current);
+        navigate(`/status/${orderId}`);
+      }
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  const mins = Math.floor(secondsLeft / 60);
+  const secs = String(secondsLeft % 60).padStart(2, '0');
+  const timeStr = `${mins}:${secs}`;
+
+  if (loading) {
+    return (
+      <div className="py-12 flex flex-col items-center justify-center text-[#64748B] gap-2.5">
+        <Loader2 className="w-6 h-6 animate-spin text-[#5B1FF6]" />
+        <span className="text-xs font-medium">{t('upiQr.generating')}</span>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-center space-y-2.5">
+        <p className="text-xs text-red-700">{error}</p>
+        <button
+          type="button"
+          onClick={loadQr}
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-white border border-red-200 text-red-700 hover:bg-red-100 cursor-pointer"
+        >
+          <RefreshCw className="w-3.5 h-3.5" />
+          {t('upiQr.retryButton')}
+        </button>
+      </div>
+    );
+  }
+
+  const qrImageSrc = resolveQrImageSrc(qrPayload);
+  const qrString = qrPayload?.upiIntentUrl || qrPayload?.qrData || '';
+
+  return (
+    <div className="flex flex-col items-center text-center">
+      <h3 className="text-sm font-bold text-[#0F172A]">
+        {t('upiQr.heading')}
+      </h3>
+
+      <div className="mt-1 inline-flex items-center gap-2 text-[11px] font-medium text-[#64748B]">
+        <span className="relative flex h-2 w-2">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+          <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+        </span>
+        <span>{t('upiQr.listeningStatus')}</span>
+        <span className="text-[#CBD5E1]">•</span>
+        <span className="font-mono font-semibold text-[#5B1FF6] tabular-nums">
+          {t('upiQr.expiresIn', { time: timeStr })}
+        </span>
+      </div>
+
+      {/* Compact Fintech QR Frame */}
+      <div className="mt-3.5 relative p-3.5 bg-white rounded-xl border border-[#EAECF4] shadow-xs">
+        <span className="pointer-events-none absolute top-1.5 left-1.5 w-3.5 h-3.5 border-t-2 border-l-2 border-[#5B1FF6] rounded-tl-sm" />
+        <span className="pointer-events-none absolute top-1.5 right-1.5 w-3.5 h-3.5 border-t-2 border-r-2 border-[#5B1FF6] rounded-tr-sm" />
+        <span className="pointer-events-none absolute bottom-1.5 left-1.5 w-3.5 h-3.5 border-b-2 border-l-2 border-[#5B1FF6] rounded-bl-sm" />
+        <span className="pointer-events-none absolute bottom-1.5 right-1.5 w-3.5 h-3.5 border-b-2 border-r-2 border-[#5B1FF6] rounded-br-sm" />
+
+        {isExpired ? (
+          <div className="w-[156px] h-[156px] flex flex-col items-center justify-center gap-2 bg-[#F8F9FE] rounded-lg">
+            <QrCode className="w-7 h-7 text-[#94A3B8]" />
+            <p className="text-xs font-medium text-[#64748B]">
+              {t('upiQr.expiredText')}
+            </p>
+            <button
+              type="button"
+              onClick={loadQr}
+              className="px-3.5 py-1.5 text-xs font-semibold bg-[#5B1FF6] text-white rounded-lg hover:bg-[#4A14D9] cursor-pointer"
+            >
+              {t('upiQr.regenerateButton')}
+            </button>
+          </div>
+        ) : qrImageSrc ? (
+          <div className="relative w-[156px] h-[156px]">
+            <img
+              src={qrImageSrc}
+              alt={t('upiQr.qrAlt')}
+              className="w-full h-full object-contain"
+            />
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <div className="w-[38px] h-[38px] rounded-md bg-white p-1 flex items-center justify-center">
+                <img
+                  src="/logo.png"
+                  alt={t('brand.logoAlt')}
+                  className="w-full h-full object-contain"
+                />
+              </div>
+            </div>
+          </div>
+        ) : (
+          <QRCodeSVG value={qrString} size={156} level="M" />
+        )}
+      </div>
+
+      {/* Borderless Inline UPI App Logos */}
+      <div className="mt-3.5">
+        <InlineBrandLogos
+          items={Array.isArray(supportedApps) ? supportedApps : []}
+          showMore={true}
+        />
+      </div>
+
+      {/* Mobile UPI Intent CTA */}
+      {qrPayload?.upiIntentUrl && !isExpired && (
+        <a
+          href={qrPayload.upiIntentUrl}
+          className="mt-3.5 w-full py-2.5 px-4 bg-[#5B1FF6] hover:bg-[#4A14D9] text-white font-semibold text-sm rounded-xl transition flex items-center justify-center gap-2 sm:hidden"
+        >
+          <ExternalLink className="w-4 h-4" />
+          {t('upiQr.openAppButton', { amount: formattedAmount })}
+        </a>
+      )}
+
+      <p className="mt-3 text-[11px] text-[#94A3B8]">
+        {t('upiQr.autoRedirectNote')}
+      </p>
+
+      {!isExpired && (
+        <button
+          type="button"
+          onClick={handleManualCheck}
+          disabled={checking}
+          className="mt-2 text-xs font-semibold text-[#5B1FF6] hover:text-[#4A14D9] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+        >
+          <RefreshCw className={`w-3 h-3 ${checking ? 'animate-spin' : ''}`} />
+          {checking ? t('upiQr.checkingStatus') : t('upiQr.checkStatusButton')}
+        </button>
+      )}
+    </div>
+  );
+}

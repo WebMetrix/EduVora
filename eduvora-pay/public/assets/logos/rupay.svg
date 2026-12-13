@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 20" fill="none">
+  <text x="1" y="14.5" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="800" font-style="italic" fill="#1A1F71" letter-spacing="-0.3">RuPay</text>
+  <polygon points="46,4.5 52,10 46,15.5 49.5,15.5 55.5,10 49.5,4.5" fill="#FF671F"/>
+  <polygon points="52.5,4.5 58.5,10 52.5,15.5 56,15.5 62,10 56,4.5" fill="#046A38"/>
+</svg>
