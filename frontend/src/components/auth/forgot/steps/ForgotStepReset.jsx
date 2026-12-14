@@ -52,7 +52,7 @@ export default function ForgotStepReset({
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               className={`w-full pl-9 pr-9 py-2.5 md:pl-11 md:pr-11 md:py-3 bg-white border rounded-lg focus:outline-none transition-all text-[13px] md:text-[15px] text-slate-900 placeholder:text-slate-400 ${formErrors?.newPassword ? 'border-red-500 shadow-[0_0_0_4px_rgba(239,68,68,0.1)] focus:ring-2 focus:ring-red-500/20' : `${strengthConfig.border} ${strengthConfig.shadow}`}`}
-              placeholder="••••••••••••"
+              placeholder={t('forgot.passwordMaskPlaceholder')}
             />
             <button
               type="button"
@@ -113,7 +113,7 @@ export default function ForgotStepReset({
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               className={`w-full pl-9 pr-9 py-2.5 md:pl-11 md:pr-11 md:py-3 bg-white border rounded-lg focus:outline-none transition-all text-[13px] md:text-[15px] text-slate-900 placeholder:text-slate-400 ${confirmBorderColor}`}
-              placeholder="••••••••••••"
+              placeholder={t('forgot.passwordMaskPlaceholder')}
             />
             <button
               type="button"

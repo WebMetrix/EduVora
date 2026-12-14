@@ -224,7 +224,7 @@
 //                 className="flex-1 flex items-center justify-center gap-1.5 py-1.5 bg-[#4f3bf3] border border-[#4f3bf3] rounded-[6px] text-[11px] font-bold text-white shadow-md shadow-indigo-500/20 hover:bg-[#3f2ee6] hover:-translate-y-0.5 hover:shadow-lg hover:shadow-indigo-500/40 transition-all duration-300 disabled:opacity-70 disabled:pointer-events-none"
 //               >
 //                 {isProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-//                 {isProcessing ? 'Processing...' : t('dashboard.packages.modal.purchase')}
+//                 {isProcessing ? t('dashboard.packages.modal.processing') : t('dashboard.packages.modal.purchase')}
 //               </button>
 //             </div>
 
@@ -297,12 +297,12 @@ export default function PackageDetailsModal({ packageData, onClose }) {
       setIsProcessing(true);
 
       const totalValue =
-        parseInt(String(packageData.price || '0').replace(/[^\d]/g, ''), 10) || 1;
+        parseInt(String(packageData.price || t('dashboard.packages.modal.zeroNum')).replace(/[^\d]/g, ''), 10) || 1;
       const customerPhone =
         profile?.PrimaryMobile || profile?.ContactMobile || user?.phone || '';
 
       if (!customerPhone) {
-        toast.error('Mobile number is required to proceed with payment.');
+        toast.error(t('dashboard.packages.modal.mobileRequired'));
         setIsProcessing(false);
         return;
       }
@@ -321,16 +321,16 @@ export default function PackageDetailsModal({ packageData, onClose }) {
       const resultAction = await dispatch(createPaymentOrder(orderData)).unwrap();
 
       if (!resultAction?.checkoutUrl) {
-        throw new Error('Failed to create payment session.');
+        throw new Error(t('dashboard.packages.modal.sessionFailed'));
       }
 
       // 2. Save context in Redux & sessionStorage (survives cross-app redirect)
       const paymentContext = {
         orderId: resultAction.orderId,
         sessionId: resultAction.sessionId,
-        amount: packageData?.price || '₹0',
+        amount: packageData?.price || t('dashboard.packages.modal.zeroPrice'),
         packageName: packageData?.name || '',
-        packagePrice: packageData?.price || '₹0',
+        packagePrice: packageData?.price || t('dashboard.packages.modal.zeroPrice'),
       };
       dispatch(setPaymentData(paymentContext));
       sessionStorage.setItem('eduvora_last_payment', JSON.stringify(paymentContext));
@@ -368,7 +368,7 @@ export default function PackageDetailsModal({ packageData, onClose }) {
   if (!packageData) return null;
 
   // Calculate pricing (total price includes 18% GST)
-  const totalValue = parseInt(String(packageData.price || '0').replace(/[^\d]/g, ''), 10) || 0;
+  const totalValue = parseInt(String(packageData.price || t('dashboard.packages.modal.zeroNum')).replace(/[^\d]/g, ''), 10) || 0;
   const basePriceValue = Math.round(totalValue / 1.18);
   const gstValue = totalValue - basePriceValue;
 
@@ -523,7 +523,7 @@ export default function PackageDetailsModal({ packageData, onClose }) {
                 className="flex-1 flex items-center justify-center gap-1.5 py-1.5 bg-[#4f3bf3] border border-[#4f3bf3] rounded-[6px] text-[11px] font-bold text-white shadow-md shadow-indigo-500/20 hover:bg-[#3f2ee6] hover:-translate-y-0.5 hover:shadow-lg hover:shadow-indigo-500/40 transition-all duration-300 disabled:opacity-70 disabled:pointer-events-none"
               >
                 {isProcessing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-                {isProcessing ? 'Processing...' : t('dashboard.packages.modal.purchase')}
+                {isProcessing ? t('dashboard.packages.modal.processing') : t('dashboard.packages.modal.purchase')}
               </button>
             </div>
 

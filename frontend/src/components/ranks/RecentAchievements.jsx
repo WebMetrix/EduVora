@@ -1,8 +1,10 @@
 import React from 'react';
 import { Award, ChevronRight, CheckCircle2 } from 'lucide-react';
 import { getAchievementIcon, formatRankDate } from '../../utils/rankHelper';
+import { useTranslation } from '../../hooks/useTranslation';
 
 export default function RecentAchievements({ recentList = [], loading = false, onOpenModal }) {
+  const { t } = useTranslation();
   return (
     <div className="w-full bg-white border border-slate-200 rounded-[24px] shadow-sm p-6 sm:p-7 flex flex-col h-full relative overflow-hidden group/card transition-all duration-300 hover:shadow-md hover:border-indigo-200">
 
@@ -14,13 +16,13 @@ export default function RecentAchievements({ recentList = [], loading = false, o
         <div className="flex items-center justify-between gap-4 mb-4">
           <div className="flex items-center gap-2">
             <Award className="w-6 h-6 text-[#4f3bf3]" />
-            <h2 className="text-[19px] sm:text-[20px] font-extrabold text-[#1a1446]">Recent Achievements</h2>
+            <h2 className="text-[19px] sm:text-[20px] font-extrabold text-[#1a1446]">{t('ranks.recent.title')}</h2>
           </div>
           <button
             onClick={onOpenModal}
             className="text-[13px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center transition-colors cursor-pointer"
           >
-            View All History <ChevronRight className="w-4 h-4 ml-0.5" />
+            {t('ranks.recent.viewAllHistory')} <ChevronRight className="w-4 h-4 ml-0.5" />
           </button>
         </div>
 
@@ -29,9 +31,9 @@ export default function RecentAchievements({ recentList = [], loading = false, o
           <div className="min-w-[480px] w-full flex-1 flex flex-col">
             {/* Table Header */}
             <div className="grid grid-cols-12 gap-4 px-4 py-2.5 bg-slate-50/80 rounded-xl mb-2.5 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-              <div className="col-span-6">Achievement</div>
-              <div className="col-span-3 text-center sm:text-left">Date</div>
-              <div className="col-span-3 text-right">Status</div>
+              <div className="col-span-6">{t('ranks.recent.colAchievement')}</div>
+              <div className="col-span-3 text-center sm:text-left">{t('ranks.recent.colDate')}</div>
+              <div className="col-span-3 text-right">{t('ranks.recent.colStatus')}</div>
             </div>
 
             {/* Table Rows or Empty State */}
@@ -46,16 +48,16 @@ export default function RecentAchievements({ recentList = [], loading = false, o
                 <div className="w-12 h-12 rounded-full bg-indigo-50 text-indigo-500 flex items-center justify-center mb-2">
                   <Award className="w-6 h-6" />
                 </div>
-                <p className="text-[14px] font-bold text-slate-700">No achievements unlocked yet</p>
+                <p className="text-[14px] font-bold text-slate-700">{t('ranks.recent.emptyTitle')}</p>
                 <p className="text-[12px] font-medium text-slate-400 mt-0.5">
-                  Complete milestone goals to earn badges and rewards!
+                  {t('ranks.recent.emptyDesc')}
                 </p>
               </div>
             ) : (
               <div className="flex flex-col gap-1.5 flex-1 justify-between">
                 {recentList.map((item) => {
-                  const title = item.title || 'Milestone Unlocked';
-                  const category = item.categoryName || item.category || 'General';
+                  const title = item.title || t('ranks.recent.defaultTitle');
+                  const category = item.categoryName || item.category || t('ranks.generalCategory');
                   const dateStr = formatRankDate(item.earnedDate || item.date);
                   const iconName = item.iconName || 'Trophy';
 
@@ -84,7 +86,7 @@ export default function RecentAchievements({ recentList = [], loading = false, o
                       <div className="col-span-3 flex items-center justify-end">
                         <div className="flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-600 rounded-full w-fit shrink-0 border border-emerald-100/40">
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span className="text-[10.5px] font-bold uppercase tracking-wider">Earned</span>
+                          <span className="text-[10.5px] font-bold uppercase tracking-wider">{t('ranks.earnedBadge')}</span>
                         </div>
                       </div>
                     </div>

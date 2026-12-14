@@ -37,18 +37,18 @@ export default function WithdrawFundsModal({ isOpen, onClose, availableBalance =
     const withdrawAmount = Number(amount);
     
     if (!withdrawAmount || withdrawAmount < MIN_WITHDRAWAL_AMOUNT) {
-      toast.error(`Minimum withdrawal amount is ₹${MIN_WITHDRAWAL_AMOUNT}`);
+      toast.error(t('earnings.withdraw.minError', { amount: MIN_WITHDRAWAL_AMOUNT }));
       return;
     }
     
     if (withdrawAmount > availableBalance) {
-      toast.error('Insufficient wallet balance');
+      toast.error(t('earnings.withdraw.insufficientBalance'));
       return;
     }
 
     try {
       await dispatch(withdrawFunds({ amount: withdrawAmount })).unwrap();
-      toast.success('Withdrawal request successfully processed!');
+      toast.success(t('earnings.withdraw.successToast'));
       setAmount('');
       onClose();
       // Refresh earnings data
@@ -114,13 +114,13 @@ export default function WithdrawFundsModal({ isOpen, onClose, availableBalance =
                   </div>
                   <input 
                     type="number" 
-                    placeholder="Enter amount"
+                    placeholder={t('earnings.withdraw.amountPlaceholder')}
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
                     className="w-full pl-8 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-[14px] font-bold text-slate-900 placeholder:text-slate-400 placeholder:font-semibold focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all shadow-sm"
                   />
                 </div>
-                <span className="text-[11px] font-semibold text-slate-500 mt-0.5">Minimum withdrawal amount: ₹ {MIN_WITHDRAWAL_AMOUNT.toFixed(2)}</span>
+                <span className="text-[11px] font-semibold text-slate-500 mt-0.5">{t('earnings.withdraw.minHint', { amount: MIN_WITHDRAWAL_AMOUNT.toFixed(2) })}</span>
               </div>
 
               {/* Withdrawal Method */}
@@ -146,8 +146,8 @@ export default function WithdrawFundsModal({ isOpen, onClose, availableBalance =
                     <Landmark className="w-5 h-5 text-indigo-600" />
                   </div>
                   <div className="flex flex-col">
-                    <span className="text-[14px] font-extrabold text-[#1a1446]">Registered Bank Account</span>
-                    <span className="text-[12px] font-semibold text-slate-500 mt-0.5">Funds will be sent to your primary profile bank</span>
+                    <span className="text-[14px] font-extrabold text-[#1a1446]">{t('earnings.withdraw.registeredBank')}</span>
+                    <span className="text-[12px] font-semibold text-slate-500 mt-0.5">{t('earnings.withdraw.registeredBankDesc')}</span>
                   </div>
                 </div>
                 <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
@@ -159,7 +159,7 @@ export default function WithdrawFundsModal({ isOpen, onClose, availableBalance =
             <div className="bg-orange-50/80 border border-orange-100/80 rounded-[12px] px-4 py-3 flex items-start gap-3 mt-1">
               <Info className="w-5 h-5 text-orange-500 shrink-0 mt-0.5" />
               <p className="text-[13px] font-semibold text-[#1a1446]/80 leading-snug">
-                Withdrawals are processed within 24-48 working hours on business days.
+                {t('earnings.withdraw.processingNotice')}
               </p>
             </div>
             
@@ -172,7 +172,7 @@ export default function WithdrawFundsModal({ isOpen, onClose, availableBalance =
             disabled={loading}
             className="flex-1 py-3 bg-slate-50 border border-slate-200 rounded-xl text-[14px] font-bold text-slate-600 hover:bg-slate-100 transition-colors disabled:opacity-50"
           >
-            Cancel
+            {t('earnings.withdraw.cancelBtn')}
           </button>
           <button
             onClick={handleWithdraw}
@@ -182,10 +182,10 @@ export default function WithdrawFundsModal({ isOpen, onClose, availableBalance =
             {loading ? (
               <>
                 <Loader2 className="w-5 h-5 animate-spin" />
-                Processing...
+                {t('earnings.withdraw.processingBtn')}
               </>
             ) : (
-              'Confirm Withdrawal'
+              t('earnings.withdraw.confirmBtn')
             )}
           </button>
         </div>

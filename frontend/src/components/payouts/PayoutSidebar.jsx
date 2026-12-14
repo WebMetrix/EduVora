@@ -1,33 +1,35 @@
 import React from 'react';
 import { Info, ChevronRight, Settings } from 'lucide-react';
+import { useTranslation } from '../../hooks/useTranslation';
 import { BankTransferIcon, UpiIcon, PaypalIcon } from './PayoutIcons';
 
 export default function PayoutSidebar({
   onManageMethods,
   onSelectMethod
 }) {
+  const { t } = useTranslation();
   const payoutMethods = [
     {
       id: 'bank',
-      name: 'Bank Transfer',
-      detail: '•••• 1234',
-      status: 'Verified',
+      name: t('payouts.methods.bankTransfer'),
+      detail: t('payouts.methods.defaultBankDetail'),
+      status: t('payouts.methods.verified'),
       isVerified: true,
       iconType: 'bank'
     },
     {
       id: 'upi',
-      name: 'UPI',
-      detail: 'subham@upi',
-      status: 'Verified',
+      name: t('payouts.methods.upi'),
+      detail: t('payouts.methods.defaultUpiDetail'),
+      status: t('payouts.methods.verified'),
       isVerified: true,
       iconType: 'upi'
     },
     {
       id: 'paypal',
-      name: 'PayPal',
-      detail: 'subham@gmail',
-      status: 'Not Verified',
+      name: t('payouts.methods.paypal'),
+      detail: t('payouts.methods.defaultPaypalShortDetail'),
+      status: t('payouts.methods.notVerified'),
       isVerified: false,
       iconType: 'paypal'
     }
@@ -52,7 +54,7 @@ export default function PayoutSidebar({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-[#1a1446] font-extrabold text-[14px]">
             <Info className="w-4 h-4 text-indigo-500" />
-            <span>Payout Methods</span>
+            <span>{t('payouts.sidebar.payoutMethods')}</span>
           </div>
         </div>
 
@@ -82,11 +84,11 @@ export default function PayoutSidebar({
               <div className="flex items-center gap-1.5 shrink-0">
                 {method.isVerified ? (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-600 border border-white/40 shadow-xs">
-                    Verified
+                    {t('payouts.methods.verified')}
                   </span>
                 ) : (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-600 border border-white/40 shadow-xs">
-                    Not Verified
+                    {t('payouts.methods.notVerified')}
                   </span>
                 )}
                 <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover/item:text-slate-700 transition-colors" />
@@ -101,7 +103,7 @@ export default function PayoutSidebar({
           className="w-full mt-0.5 py-2.5 px-3 bg-white/80 border border-indigo-200 text-[#4f3bf3] hover:bg-[#4f3bf3] hover:text-white rounded-xl text-[12.5px] font-bold transition-all shadow-2xs hover:shadow-md hover:-translate-y-0.5 active:scale-95 flex items-center justify-center gap-2"
         >
           <Settings className="w-3.5 h-3.5 text-inherit" />
-          <span>Manage Payout Methods</span>
+          <span>{t('payouts.sidebar.manageMethodsBtn')}</span>
         </button>
       </div>
 
@@ -109,25 +111,25 @@ export default function PayoutSidebar({
       <div className="relative overflow-hidden rounded-3xl bg-linear-to-br from-white/95 to-indigo-50/40 backdrop-blur-xl border border-indigo-100/60 p-4 sm:p-5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex flex-col gap-2.5 transition-all duration-300 hover:border-indigo-200">
         <div className="flex items-center gap-2 text-[#1a1446] font-extrabold text-[14px]">
           <Info className="w-4 h-4 text-indigo-500" />
-          <span>Important Information</span>
+          <span>{t('payouts.sidebar.importantInfo')}</span>
         </div>
 
         <ul className="space-y-2 text-[12px] text-slate-600 font-medium pl-0.5">
           <li className="flex items-start gap-2 leading-snug">
             <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 mt-1.5 shrink-0" />
-            <span>Minimum payout amount: ₹500.00</span>
+            <span>{t('payouts.sidebar.infoMinAmount')}</span>
           </li>
           <li className="flex items-start gap-2 leading-snug">
             <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 mt-1.5 shrink-0" />
-            <span>Payouts are processed within 2-5 business days</span>
+            <span>{t('payouts.sidebar.infoProcessing')}</span>
           </li>
           <li className="flex items-start gap-2 leading-snug">
             <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 mt-1.5 shrink-0" />
-            <span>Ensure your payout method is verified</span>
+            <span>{t('payouts.sidebar.infoVerified')}</span>
           </li>
           <li className="flex items-start gap-2 leading-snug">
             <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 mt-1.5 shrink-0" />
-            <span>You will receive an email notification once the payout is processed</span>
+            <span>{t('payouts.sidebar.infoEmail')}</span>
           </li>
         </ul>
       </div>

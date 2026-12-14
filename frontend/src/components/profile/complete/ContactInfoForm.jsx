@@ -19,7 +19,7 @@ export default function ContactInfoForm({ t, onBack, onNext, formData, updateFor
               <label className="text-[11px] font-bold uppercase tracking-wider">{t('completeProfile.emailAddress')}</label>
             </div>
             <div className="pl-6 pr-2">
-              <span className="text-[#1a1446] font-bold text-[14px] block truncate">{formData.emailAddress || '-'}</span>
+              <span className="text-[#1a1446] font-bold text-[14px] block truncate">{formData.emailAddress || t('common.notAvailable')}</span>
             </div>
           </div>
         </div>

@@ -6,6 +6,7 @@ import {
   Minus, Plus, Loader2, AlertCircle
 } from 'lucide-react';
 import ListenToAudioModal from './ListenToAudioModal';
+import { useTranslation } from '../../hooks/useTranslation';
 import {
   fetchEBookReaderDetails,
   saveUserCourseProgress,
@@ -19,6 +20,7 @@ export default function EBookReaderView({
   initialShowAudio = false,
   onBack
 }) {
+  const { t } = useTranslation();
   const dispatch = useDispatch();
   const { readerEBook, readerChapters, activeChapter: reduxActiveChapter, readerLoading } = useSelector((state) => state.course);
 
@@ -138,7 +140,7 @@ export default function EBookReaderView({
             }`}
         >
           <BookOpen className="w-3.5 h-3.5" />
-          <span>Book View</span>
+          <span>{t('myCourses.reader.bookView')}</span>
         </button>
         <button
           onClick={() => setMobileTab('contents')}
@@ -147,7 +149,7 @@ export default function EBookReaderView({
             : 'text-slate-600 hover:text-slate-900'
             }`}
         >
-          <span>📑 EBook Contents</span>
+          <span>{t('myCourses.reader.ebookContentsTab')}</span>
           <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-600 font-extrabold">
             {chapters.length}
           </span>
@@ -165,12 +167,12 @@ export default function EBookReaderView({
             className="flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 sm:py-2 bg-indigo-50 border border-indigo-200 text-indigo-600 hover:bg-indigo-100/70 rounded-xl text-[11px] sm:text-[13px] font-bold transition-all shadow-2xs active:scale-95 shrink-0 cursor-pointer"
           >
             <Headphones className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            <span>Listen Audio</span>
+            <span>{t('myCourses.reader.listenAudio')}</span>
           </button>
 
           {/* Page Selector Pill */}
           <div className="flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-[13px] font-medium text-slate-500 shrink-0">
-            <span className="hidden xs:inline">Jump to</span>
+            <span className="hidden xs:inline">{t('myCourses.reader.jumpTo')}</span>
             <div className="relative">
               <select
                 value={currentPage}
@@ -181,11 +183,11 @@ export default function EBookReaderView({
                 {totalPages > 0 ? (
                   Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
                     <option key={p} value={p}>
-                      Page {p}
+                      {t('myCourses.reader.pageOption', { page: p })}
                     </option>
                   ))
                 ) : (
-                  <option value={1}>Page 1 (N/A)</option>
+                  <option value={1}>{t('myCourses.reader.page1Na')}</option>
                 )}
               </select>
               <ChevronDown className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400 absolute right-1.5 sm:right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -200,7 +202,7 @@ export default function EBookReaderView({
             <button
               onClick={() => handleZoom(-10)}
               className="p-0.5 hover:text-indigo-600 transition-colors cursor-pointer"
-              title="Zoom out"
+              title={t('myCourses.reader.zoomOut')}
             >
               <Minus className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
             </button>
@@ -208,7 +210,7 @@ export default function EBookReaderView({
             <button
               onClick={() => handleZoom(10)}
               className="p-0.5 hover:text-indigo-600 transition-colors cursor-pointer"
-              title="Zoom in"
+              title={t('myCourses.reader.zoomIn')}
             >
               <Plus className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
             </button>
@@ -221,20 +223,20 @@ export default function EBookReaderView({
               ? 'text-indigo-600 bg-indigo-50 border border-indigo-100'
               : 'text-slate-600 hover:text-slate-900 bg-white border border-slate-200/90 shadow-2xs'
               }`}
-            title="Bookmark"
+            title={t('myCourses.reader.bookmark')}
           >
             <Bookmark className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${isBookmarked ? 'fill-current text-indigo-600' : ''}`} />
-            <span className="hidden md:inline">Bookmark</span>
+            <span className="hidden md:inline">{t('myCourses.reader.bookmark')}</span>
           </button>
 
           {/* Fullscreen Button */}
           <button
             onClick={toggleFullscreen}
             className="flex items-center gap-1.5 p-1.5 sm:px-3 sm:py-1.5 rounded-xl text-[11px] sm:text-[13px] font-bold text-slate-600 hover:text-slate-900 bg-white border border-slate-200/90 shadow-2xs transition-colors cursor-pointer"
-            title="Fullscreen"
+            title={t('myCourses.reader.fullscreen')}
           >
             {isFullscreen ? <Minimize2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : <Maximize2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
-            <span className="hidden md:inline">Fullscreen</span>
+            <span className="hidden md:inline">{t('myCourses.reader.fullscreen')}</span>
           </button>
         </div>
 
@@ -251,7 +253,7 @@ export default function EBookReaderView({
           {readerLoading ? (
             <div className="flex flex-col items-center justify-center py-20 gap-3 text-slate-400">
               <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
-              <span className="text-[13px] font-semibold">Loading chapter from database...</span>
+              <span className="text-[13px] font-semibold">{t('myCourses.reader.loadingChapter')}</span>
             </div>
           ) : !hasChapters ? (
             /* Empty State when no chapters are in DB */
@@ -260,10 +262,10 @@ export default function EBookReaderView({
                 <BookOpen className="w-7 h-7" />
               </div>
               <h3 className="text-[18px] sm:text-[20px] font-black text-slate-900">
-                Chapter Details: N/A
+                {t('myCourses.reader.chapterDetailsNa')}
               </h3>
               <p className="text-[13px] text-slate-500 font-medium leading-relaxed max-w-sm">
-                No chapters have been configured for this eBook in the database yet. Content will load dynamically once added.
+                {t('myCourses.reader.noChaptersConfigured')}
               </p>
             </div>
           ) : (
@@ -275,13 +277,13 @@ export default function EBookReaderView({
               {/* Top Chapter Label & Accent Underline */}
               <div className="flex flex-col items-start pt-1">
                 <span className="text-[11px] sm:text-[12px] font-black tracking-widest text-[#1a1446] uppercase">
-                  CHAPTER {currentChapter?.number || "N/A"}
+                  {t('myCourses.reader.chapterHeading', { num: currentChapter?.number || t('common.naLabel') })}
                 </span>
                 <div className="w-12 h-[2.5px] bg-[#4f3bf3] rounded-full mt-2 mb-6" />
 
                 {/* Chapter Title */}
                 <h2 className="text-[28px] sm:text-[34px] font-black text-[#1a1446] leading-[1.18] tracking-tight mb-5">
-                  {currentChapter?.title || "N/A"}
+                  {currentChapter?.title || t('common.naLabel')}
                 </h2>
 
                 {/* Subtitle if available */}
@@ -297,7 +299,7 @@ export default function EBookReaderView({
                     ? reduxActiveChapter.leadParagraph
                     : currentChapter?.leadParagraph && currentChapter.leadParagraph !== 'N/A'
                       ? currentChapter.leadParagraph
-                      : "N/A - No summary provided for this chapter."}
+                      : t('myCourses.reader.noSummaryNa')}
                 </p>
 
                 {/* Content Body if available */}
@@ -314,7 +316,7 @@ export default function EBookReaderView({
                   <div className="w-full max-w-[280px] sm:max-w-[340px] rounded-xl overflow-hidden shadow-xs border border-slate-100">
                     <img
                       src={reduxActiveChapter?.illustrationPath || currentChapter?.illustrationPath}
-                      alt={currentChapter?.title || "Chapter Illustration"}
+                      alt={currentChapter?.title || t('myCourses.reader.chapterIllustrationAlt')}
                       className="w-full h-auto object-contain mx-auto"
                     />
                   </div>
@@ -322,7 +324,7 @@ export default function EBookReaderView({
               ) : (
                 <div className="w-full py-6 flex flex-col items-center justify-center text-center text-slate-300">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Illustration: N/A
+                    {t('myCourses.reader.illustrationNa')}
                   </span>
                 </div>
               )}
@@ -334,14 +336,14 @@ export default function EBookReaderView({
                   onClick={handlePrevPage}
                   disabled={currentPage <= 1 || totalPages <= 0}
                   className="w-11 h-11 rounded-full bg-white border border-slate-200 shadow-2xs hover:border-indigo-300 hover:bg-indigo-50/50 flex items-center justify-center text-indigo-600 disabled:opacity-30 disabled:cursor-not-allowed active:scale-95 transition-all cursor-pointer"
-                  aria-label="Previous Page"
+                  aria-label={t('myCourses.reader.prevPageAria')}
                 >
                   <ChevronLeft className="w-5 h-5" />
                 </button>
 
                 {/* Page Badge: 1 / 45 */}
                 <div className="px-5 py-1.5 bg-white border border-slate-200/90 rounded-full shadow-2xs text-[12px] sm:text-[13px] font-bold text-indigo-700 tracking-wider">
-                  {totalPages > 0 ? `${currentPage} / ${totalPages}` : 'Page 1 / N/A'}
+                  {totalPages > 0 ? t('myCourses.reader.pageProgress', { current: currentPage, total: totalPages }) : t('myCourses.reader.page1NaBadge')}
                 </div>
 
                 {/* Next Button */}
@@ -349,7 +351,7 @@ export default function EBookReaderView({
                   onClick={handleNextPage}
                   disabled={currentPage >= totalPages || totalPages <= 0}
                   className="w-11 h-11 rounded-full bg-white border border-slate-200 shadow-2xs hover:border-indigo-300 hover:bg-indigo-50/50 flex items-center justify-center text-indigo-600 disabled:opacity-30 disabled:cursor-not-allowed active:scale-95 transition-all cursor-pointer"
-                  aria-label="Next Page"
+                  aria-label={t('myCourses.reader.nextPageAria')}
                 >
                   <ChevronRight className="w-5 h-5" />
                 </button>
@@ -385,10 +387,10 @@ export default function EBookReaderView({
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <h3 className="text-[15px] sm:text-[16px] font-black text-slate-900 tracking-tight">
-                EBook Contents
+                {t('myCourses.reader.ebookContents')}
               </h3>
               <span className="text-[12px] font-bold text-emerald-600">
-                {totalPages > 0 ? `${completionPct}% Completed` : 'N/A'}
+                {totalPages > 0 ? t('myCourses.reader.completedPct', { pct: completionPct }) : t('common.naLabel')}
               </span>
             </div>
 
@@ -404,7 +406,7 @@ export default function EBookReaderView({
           {/* Chapters List */}
           {!hasChapters ? (
             <div className="p-4 rounded-xl bg-slate-50 border border-slate-100 text-center text-slate-400 text-[12px] font-medium my-2">
-              No chapters available for this eBook (N/A).
+              {t('myCourses.reader.noChaptersAvailable')}
             </div>
           ) : (
             <div className="flex flex-col gap-2.5 my-1">
@@ -436,13 +438,13 @@ export default function EBookReaderView({
                           className={`text-[12px] sm:text-[13px] font-bold truncate leading-tight ${isActive ? 'text-indigo-800 font-extrabold' : 'text-slate-800'
                             }`}
                         >
-                          {ch.number || 'N/A'}. {ch.title || 'N/A'}
+                          {ch.number || t('common.naLabel')}. {ch.title || t('common.naLabel')}
                         </span>
                         <span
                           className={`text-[10px] sm:text-[11px] font-medium ${isActive ? 'text-indigo-600' : 'text-slate-400'
                             }`}
                         >
-                          {ch.pages || ch.pagesLabel || (ch.startPage && ch.endPage ? `Page ${ch.startPage} - ${ch.endPage}` : 'N/A')}
+                          {ch.pages || ch.pagesLabel || (ch.startPage && ch.endPage ? t('myCourses.reader.pageRange', { start: ch.startPage, end: ch.endPage }) : t('common.naLabel'))}
                         </span>
                       </div>
                     </div>
@@ -464,10 +466,10 @@ export default function EBookReaderView({
               </div>
               <div className="flex flex-col">
                 <h4 className="text-[12px] sm:text-[13px] font-extrabold text-slate-900 leading-tight">
-                  Want to listen instead?
+                  {t('myCourses.reader.listenInsteadTitle')}
                 </h4>
                 <p className="text-[11px] text-slate-500 font-medium mt-0.5">
-                  Listen to the audio version of this eBook.
+                  {t('myCourses.reader.listenInsteadDesc')}
                 </p>
               </div>
             </div>
@@ -477,7 +479,7 @@ export default function EBookReaderView({
               className="w-full py-2.5 bg-white border border-emerald-300 text-emerald-600 hover:bg-emerald-50 rounded-xl text-[12px] font-bold flex items-center justify-center gap-2 shadow-2xs transition-all active:scale-95 cursor-pointer"
             >
               <Headphones className="w-3.5 h-3.5" />
-              <span>Play Audio</span>
+              <span>{t('myCourses.reader.playAudio')}</span>
             </button>
           </div>
 
@@ -489,13 +491,13 @@ export default function EBookReaderView({
       <ListenToAudioModal
         isOpen={isAudioModalOpen}
         onClose={() => setIsAudioModalOpen(false)}
-        chapterNumber={currentChapter?.number || "N/A"}
-        chapterTitle={currentChapter?.title || (readerEBook?.title || ebookData?.title || "N/A")}
+        chapterNumber={currentChapter?.number || t('common.naLabel')}
+        chapterTitle={currentChapter?.title || (readerEBook?.title || ebookData?.title || t('common.naLabel'))}
         chapterDesc={reduxActiveChapter?.audioDesc && reduxActiveChapter.audioDesc !== 'N/A'
           ? reduxActiveChapter.audioDesc
           : currentChapter?.audioDesc && currentChapter.audioDesc !== 'N/A'
             ? currentChapter.audioDesc
-            : "N/A"}
+            : t('common.naLabel')}
         audioUrlPath={reduxActiveChapter?.audioUrlPath || currentChapter?.audioUrlPath || null}
         audioDurationSeconds={reduxActiveChapter?.audioDurationSeconds || currentChapter?.audioDurationSeconds || 0}
       />

@@ -63,7 +63,7 @@ export default function TreeControls({
           </button>
 
           {/* Zoom Percentage Card (Click to reset) */}
-          <button onClick={handleReset} title="Reset Zoom" className="relative shrink-0 whitespace-nowrap z-10 flex items-center justify-center min-w-[3rem] px-1.5 py-1 bg-white/50 border border-slate-200 shadow-sm rounded-md select-none group hover:bg-slate-50 hover:border-indigo-200 active:scale-95 transition-all">
+          <button onClick={handleReset} title={t('network.toolbar.resetZoom')} className="relative shrink-0 whitespace-nowrap z-10 flex items-center justify-center min-w-[3rem] px-1.5 py-1 bg-white/50 border border-slate-200 shadow-sm rounded-md select-none group hover:bg-slate-50 hover:border-indigo-200 active:scale-95 transition-all">
             <span className="text-[11px] font-extrabold text-slate-700 group-hover:text-indigo-600 transition-colors">{Math.round(zoomScale * 100)}%</span>
           </button>
         </div>

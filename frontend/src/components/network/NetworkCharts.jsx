@@ -173,8 +173,8 @@ export default function NetworkCharts() {
             <CustomSelect
               options={[
                 { label: t('network.charts.thisMonth'), value: 'monthly' },
-                { label: 'Quarterly', value: 'quarterly' },
-                { label: 'Yearly', value: 'yearly' }
+                { label: t('network.dashboard.quarterly'), value: 'quarterly' },
+                { label: t('network.dashboard.yearly'), value: 'yearly' }
               ]}
               value={trendFilter}
               onChange={(val) => setTrendFilter(val)}

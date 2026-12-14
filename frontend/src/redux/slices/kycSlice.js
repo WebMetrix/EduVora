@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../https/axios';
+import { t } from '../../hooks/useTranslation';
 
 export const fetchKycDetails = createAsyncThunk(
     'kyc/fetchKycDetails',
@@ -8,7 +9,7 @@ export const fetchKycDetails = createAsyncThunk(
             const response = await api.get('/kyc');
             return response.data; // Will return the KYC record or null
         } catch (error) {
-            return rejectWithValue(error.response?.data?.message || 'Failed to fetch KYC details');
+            return rejectWithValue(error.response?.data?.message || t('kyc.errors.fetchFailed'));
         }
     }
 );
@@ -20,7 +21,7 @@ export const fetchIdentityProofTypes = createAsyncThunk(
             const response = await api.get('/kyc/dropdowns/identity-types');
             return response.data;
         } catch (error) {   
-            return rejectWithValue(error.response?.data?.message || 'Failed to fetch identity proof types');
+            return rejectWithValue(error.response?.data?.message || t('kyc.errors.fetchIdentityTypesFailed'));
         }
     }
 );

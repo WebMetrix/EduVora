@@ -13,7 +13,7 @@ const AccessDenied = () => {
       <div className="w-full max-w-[420px] md:max-w-[650px] -mb-8 md:-mb-16 mt-[-5vh] md:mt-[-10vh]">
         <img 
           src={genericImage} 
-          alt="403 Access Denied" 
+          alt={t('accessDenied.generic.imageAlt')} 
           className="w-full h-auto object-contain"
         />
       </div>

@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../https/axios';
+import { t } from '../../hooks/useTranslation';
 
 export const fetchUserProfile = createAsyncThunk(
     'profile/fetchUserProfile',
@@ -12,7 +13,7 @@ export const fetchUserProfile = createAsyncThunk(
             }
             return response.data;
         } catch (error) {
-            return rejectWithValue(error.response?.data?.message || 'profile.errors.fetchFailed');
+            return rejectWithValue(error.response?.data?.message || t('profile.errors.fetchFailed'));
         }
     }
 );

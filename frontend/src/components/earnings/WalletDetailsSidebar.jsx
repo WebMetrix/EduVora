@@ -52,7 +52,7 @@ export default function WalletDetailsSidebar({ t, loading, summary }) {
                 <span className="text-[13px] font-semibold text-slate-500">{t('earnings.wallet.details.walletStatus')}</span>
                 {summary ? (
                   <span className={`text-[13px] font-extrabold ${summary.WalletStatus !== false ? 'text-emerald-600' : 'text-slate-500'}`}>
-                    {summary.WalletStatus !== false ? 'Active' : 'Inactive'}
+                    {summary.WalletStatus !== false ? t('earnings.wallet.details.active') : t('earnings.wallet.details.inactive')}
                   </span>
                 ) : (
                   <span className="text-[18px] font-extrabold text-slate-400 px-2 leading-none">{t('earnings.notAvailable')}</span>
@@ -117,7 +117,7 @@ export default function WalletDetailsSidebar({ t, loading, summary }) {
           {/* Payment Methods */}
           <div 
             onClick={() => {
-              toast.info(t('toast.wallet.redirectingToProfile') || 'Redirecting to Profile settings...');
+              toast.info(t('toast.wallet.redirectingToProfile'));
               navigate('/profile');
             }}
             className="flex items-center justify-between p-3 rounded-2xl hover:bg-indigo-50/50 hover:shadow-sm hover:-translate-y-0.5 transition-all cursor-pointer group border border-transparent hover:border-indigo-100"
@@ -140,7 +140,7 @@ export default function WalletDetailsSidebar({ t, loading, summary }) {
               const el = document.getElementById('recent-transactions');
               if (el) {
                 el.scrollIntoView({ behavior: 'smooth' });
-                toast.info(t('toast.wallet.viewBelow') || 'Please view your withdrawals in the Recent Transactions table below.');
+                toast.info(t('toast.wallet.viewBelow'));
               } else {
                 window.dispatchEvent(new CustomEvent('switch-earnings-tab', { detail: 'history' }));
                 navigate('/earnings?tab=history', { state: { tab: 'history' } });

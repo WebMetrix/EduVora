@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, BookOpen, Download, ChevronLeft, ChevronRight, Bookmark, ZoomIn, ZoomOut, Sparkles } from 'lucide-react';
+import { useTranslation } from '../../hooks/useTranslation';
 
 export default function EBookReaderModal({ isOpen, onClose, item, packageData }) {
+  const { t } = useTranslation();
   const [currentPage, setCurrentPage] = useState(1);
   const totalPages = item?.pages ? parseInt(item.pages) : 42;
 
@@ -60,16 +62,16 @@ export default function EBookReaderModal({ isOpen, onClose, item, packageData })
 
           <div className="flex items-center gap-2 shrink-0">
             <button
-              onClick={() => alert(`Starting download for "${item.title}.pdf"`)}
+              onClick={() => alert(t('myCourses.readerModal.downloadAlert', { title: item.title }))}
               className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 text-[12px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors"
             >
               <Download className="w-4 h-4" />
-              Download PDF
+              {t('myCourses.readerModal.downloadPdf')}
             </button>
             <button
               onClick={onClose}
               className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
-              aria-label="Close reader"
+              aria-label={t('myCourses.readerModal.closeReaderAria')}
             >
               <X className="w-5 h-5" />
             </button>
@@ -82,8 +84,8 @@ export default function EBookReaderModal({ isOpen, onClose, item, packageData })
             {/* Header info */}
             <div className="border-b border-slate-100 pb-5">
               <div className="flex items-center justify-between text-[12px] font-bold text-slate-400 mb-2">
-                <span>CHAPTER {currentPage} OF {item.chapters?.length || 3}</span>
-                <span>PAGE {currentPage} / {totalPages}</span>
+                <span>{t('myCourses.readerModal.chapterOf', { current: currentPage, total: item.chapters?.length || 3 })}</span>
+                <span>{t('myCourses.readerModal.pageOf', { current: currentPage, total: totalPages })}</span>
               </div>
               <h2 className="text-[22px] sm:text-[26px] font-black text-slate-900 tracking-tight">
                 {item.chapters?.[currentPage - 1] || item.title}
@@ -96,18 +98,18 @@ export default function EBookReaderModal({ isOpen, onClose, item, packageData })
                 {item.summary}
               </p>
               <p>
-                In this module, we examine the practical applications and strategic mindset required to excel. Mastery is not merely about accumulating information; it is about deliberate execution, disciplined habit formation, and continuous iteration.
+                {t('myCourses.readerModal.placeholderP1')}
               </p>
               <div className="bg-indigo-50/70 border-l-4 border-indigo-600 p-4 rounded-r-xl my-2">
                 <span className="text-[12px] font-bold uppercase tracking-wider text-indigo-700 block mb-1">
-                  Key Takeaway
+                  {t('myCourses.readerModal.keyTakeaway')}
                 </span>
                 <p className="text-[13px] font-semibold text-indigo-950 italic">
-                  "Consistency compounds faster than intensity. The small adjustments you commit to every single day produce exponential results over time."
+                  {t('myCourses.readerModal.placeholderQuote')}
                 </p>
               </div>
               <p>
-                As you study this material, make sure to take reflective notes and pair your theoretical insights with immediate action. Every chapter is structured to build upon the previous milestone, giving you a comprehensive roadmap toward sustainable growth.
+                {t('myCourses.readerModal.placeholderP2')}
               </p>
             </div>
 
@@ -127,12 +129,12 @@ export default function EBookReaderModal({ isOpen, onClose, item, packageData })
             className="flex items-center gap-1.5 px-3 sm:px-4 py-2 text-[12px] sm:text-[13px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed rounded-xl transition-colors"
           >
             <ChevronLeft className="w-4 h-4" />
-            <span className="hidden sm:inline">Previous Chapter</span>
+            <span className="hidden sm:inline">{t('myCourses.readerModal.prevChapter')}</span>
           </button>
 
           <div className="flex items-center gap-2">
             <span className="text-[12px] sm:text-[13px] font-bold text-slate-700">
-              Page {currentPage} of {totalPages}
+              {t('myCourses.readerModal.pageOfFull', { current: currentPage, total: totalPages })}
             </span>
           </div>
 
@@ -141,7 +143,7 @@ export default function EBookReaderModal({ isOpen, onClose, item, packageData })
             disabled={currentPage === totalPages}
             className="flex items-center gap-1.5 px-3 sm:px-4 py-2 text-[12px] sm:text-[13px] font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed rounded-xl transition-colors shadow-sm shadow-indigo-600/20"
           >
-            <span className="hidden sm:inline">Next Chapter</span>
+            <span className="hidden sm:inline">{t('myCourses.readerModal.nextChapter')}</span>
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>

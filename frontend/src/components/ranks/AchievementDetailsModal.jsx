@@ -4,8 +4,10 @@ import {
   X, Calendar, Gift, Star, FileText, List, Trophy, Info, CheckCircle2, Clock, Lock
 } from 'lucide-react';
 import { getAchievementIcon, formatRankDate } from '../../utils/rankHelper';
+import { useTranslation } from '../../hooks/useTranslation';
 
 export default function AchievementDetailsModal({ isOpen, onClose, achievement }) {
+  const { t } = useTranslation();
   // Prevent background scrolling when modal is open
   useEffect(() => {
     if (isOpen) {
@@ -24,7 +26,7 @@ export default function AchievementDetailsModal({ isOpen, onClose, achievement }
 
   if (!isOpen || !achievement) return null;
 
-  const categoryName = achievement.categoryName || achievement.category || 'General';
+  const categoryName = achievement.categoryName || achievement.category || t('ranks.generalCategory');
 
   const getCategoryStyles = (category) => {
     switch(category) {
@@ -62,9 +64,9 @@ export default function AchievementDetailsModal({ isOpen, onClose, achievement }
         {/* Header */}
         <div className="flex items-start justify-between px-4 md:px-5 py-2.5 md:py-3 border-b border-slate-100 shrink-0 bg-white">
           <div className="flex flex-col gap-0.5">
-            <h2 className="text-[20px] md:text-[22px] font-extrabold text-[#1a1446]">Achievement Details</h2>
+            <h2 className="text-[20px] md:text-[22px] font-extrabold text-[#1a1446]">{t('ranks.detailsModal.title')}</h2>
             <p className="text-[12px] md:text-[13px] font-medium text-slate-500">
-              Detailed information about this achievement and your progress.
+              {t('ranks.detailsModal.subtitle')}
             </p>
           </div>
           <button 
@@ -92,19 +94,19 @@ export default function AchievementDetailsModal({ isOpen, onClose, achievement }
                     {isEarned && (
                       <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 w-fit">
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span className="text-[11px] font-bold uppercase tracking-wider">Earned</span>
+                        <span className="text-[11px] font-bold uppercase tracking-wider">{t('ranks.earnedBadge')}</span>
                       </div>
                     )}
                     {achievement.status === 'In Progress' && (
                       <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-600 w-fit">
                         <Clock className="w-3.5 h-3.5" />
-                        <span className="text-[11px] font-bold uppercase tracking-wider">In Progress</span>
+                        <span className="text-[11px] font-bold uppercase tracking-wider">{t('ranks.inProgressBadge')}</span>
                       </div>
                     )}
                     {achievement.status === 'Locked' && (
                       <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 w-fit">
                         <Lock className="w-3.5 h-3.5" />
-                        <span className="text-[11px] font-bold uppercase tracking-wider">Locked</span>
+                        <span className="text-[11px] font-bold uppercase tracking-wider">{t('ranks.lockedBadge')}</span>
                       </div>
                     )}
                   </div>
@@ -120,23 +122,23 @@ export default function AchievementDetailsModal({ isOpen, onClose, achievement }
                 <div className="p-3 md:p-4 border border-slate-100 rounded-[16px] flex flex-col gap-1.5 md:gap-2">
                   <div className="flex items-center gap-1.5 md:gap-2">
                     <Calendar className="w-4 h-4 text-[#1a1446]" />
-                    <span className="text-[12px] font-bold text-[#1a1446]">Achieved Date</span>
+                    <span className="text-[12px] font-bold text-[#1a1446]">{t('ranks.detailsModal.achievedDate')}</span>
                   </div>
-                  <span className="text-[13px] font-medium text-slate-500">{isEarned ? earnedDateStr : '-'}</span>
+                  <span className="text-[13px] font-medium text-slate-500">{isEarned ? earnedDateStr : t('common.notAvailable')}</span>
                 </div>
                 <div className="p-3 md:p-4 border border-slate-100 rounded-[16px] flex flex-col gap-1.5 md:gap-2">
                   <div className="flex items-center gap-1.5 md:gap-2">
                     <Gift className="w-4 h-4 text-[#1a1446]" />
-                    <span className="text-[12px] font-bold text-[#1a1446]">Reward</span>
+                    <span className="text-[12px] font-bold text-[#1a1446]">{t('ranks.detailsModal.reward')}</span>
                   </div>
-                  <span className="text-[13px] font-medium text-slate-500 truncate">{achievement.reward || '-'}</span>
+                  <span className="text-[13px] font-medium text-slate-500 truncate">{achievement.reward || t('common.notAvailable')}</span>
                 </div>
                 <div className="p-3 md:p-4 border border-slate-100 rounded-[16px] flex flex-col gap-1.5 md:gap-2">
                   <div className="flex items-center gap-1.5 md:gap-2">
                     <Star className="w-4 h-4 text-[#1a1446]" />
-                    <span className="text-[12px] font-bold text-[#1a1446]">Points</span>
+                    <span className="text-[12px] font-bold text-[#1a1446]">{t('ranks.detailsModal.points')}</span>
                   </div>
-                  <span className="text-[13px] font-medium text-slate-500">{achievement.points ? `+${achievement.points} Points` : '-'}</span>
+                  <span className="text-[13px] font-medium text-slate-500">{achievement.points ? t('ranks.detailsModal.pointsPlus', { points: achievement.points }) : t('common.notAvailable')}</span>
                 </div>
               </div>
 
@@ -144,7 +146,7 @@ export default function AchievementDetailsModal({ isOpen, onClose, achievement }
               <div className="p-4 md:p-5 border border-slate-100 rounded-[16px] flex flex-col gap-2">
                 <div className="flex items-center gap-2 mb-1">
                   <FileText className="w-4 h-4 md:w-5 md:h-5 text-[#1a1446]" />
-                  <span className="text-[14px] md:text-[15px] font-extrabold text-[#1a1446]">Description</span>
+                  <span className="text-[14px] md:text-[15px] font-extrabold text-[#1a1446]">{t('ranks.detailsModal.description')}</span>
                 </div>
                 <p className="text-[13px] md:text-[14px] font-medium text-slate-600 leading-relaxed">
                   {achievement.description}
@@ -155,10 +157,10 @@ export default function AchievementDetailsModal({ isOpen, onClose, achievement }
               <div className="p-4 md:p-5 border border-slate-100 rounded-[16px] flex flex-col gap-2">
                 <div className="flex items-center gap-2 mb-1">
                   <List className="w-4 h-4 md:w-5 md:h-5 text-[#1a1446]" />
-                  <span className="text-[14px] md:text-[15px] font-extrabold text-[#1a1446]">Criteria</span>
+                  <span className="text-[14px] md:text-[15px] font-extrabold text-[#1a1446]">{t('ranks.detailsModal.criteria')}</span>
                 </div>
                 <p className="text-[13px] md:text-[14px] font-medium text-slate-600 leading-relaxed">
-                  {achievement.criteria || 'Complete the required milestones to unlock this achievement.'}
+                  {achievement.criteria || t('ranks.detailsModal.defaultCriteria')}
                 </p>
               </div>
 
@@ -167,7 +169,7 @@ export default function AchievementDetailsModal({ isOpen, onClose, achievement }
                 <div className="p-4 md:p-5 border border-slate-100 rounded-[16px] flex flex-col gap-3">
                   <div className="flex items-center gap-2 mb-1">
                     <Gift className="w-4 h-4 md:w-5 md:h-5 text-[#1a1446]" />
-                    <span className="text-[14px] md:text-[15px] font-extrabold text-[#1a1446]">Reward</span>
+                    <span className="text-[14px] md:text-[15px] font-extrabold text-[#1a1446]">{t('ranks.detailsModal.reward')}</span>
                   </div>
                   <div className="bg-slate-50 p-3 md:p-4 rounded-xl flex items-center gap-4">
                     <div className="w-14 h-14 md:w-16 md:h-16 bg-yellow-100 rounded-xl flex items-center justify-center shrink-0 border border-yellow-200">
@@ -176,7 +178,7 @@ export default function AchievementDetailsModal({ isOpen, onClose, achievement }
                     <div className="flex flex-col gap-1">
                       <h4 className="text-[15px] font-bold text-[#1a1446]">{achievement.reward}</h4>
                       <p className="text-[13px] font-medium text-slate-500 leading-relaxed">
-                        Earned upon successful completion of this milestone.
+                        {t('ranks.detailsModal.rewardEarnedDesc')}
                       </p>
                     </div>
                   </div>
@@ -194,9 +196,9 @@ export default function AchievementDetailsModal({ isOpen, onClose, achievement }
                     <Trophy className="w-6 h-6" />
                   </div>
                   <div className="flex flex-col gap-0.5">
-                    <h4 className="text-[14px] font-extrabold text-[#1a1446]">Congratulations!</h4>
+                    <h4 className="text-[14px] font-extrabold text-[#1a1446]">{t('ranks.detailsModal.congrats')}</h4>
                     <p className="text-[12px] font-medium text-slate-500 leading-tight">
-                      You have unlocked this achievement.
+                      {t('ranks.detailsModal.unlockedDesc')}
                     </p>
                   </div>
                 </div>
@@ -205,14 +207,14 @@ export default function AchievementDetailsModal({ isOpen, onClose, achievement }
               <div className="border border-slate-100 rounded-[16px] p-4 md:p-5 flex flex-col flex-1">
                 <div className="flex items-center gap-2 mb-5">
                   <Info className="w-4 h-4 md:w-5 md:h-5 text-[#1a1446]" />
-                  <h4 className="text-[14px] md:text-[15px] font-extrabold text-[#1a1446]">Related Information</h4>
+                  <h4 className="text-[14px] md:text-[15px] font-extrabold text-[#1a1446]">{t('ranks.detailsModal.relatedInfo')}</h4>
                 </div>
 
                 <div className="flex flex-col gap-4 w-full">
                   
                   {/* Category Row */}
                   <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-                    <span className="text-[13px] font-bold text-[#1a1446]">Category</span>
+                    <span className="text-[13px] font-bold text-[#1a1446]">{t('ranks.detailsModal.category')}</span>
                     <div className={`inline-flex px-3 py-1 rounded-full text-[11px] font-bold ${getCategoryStyles(categoryName)}`}>
                       {categoryName}
                     </div>
@@ -220,24 +222,24 @@ export default function AchievementDetailsModal({ isOpen, onClose, achievement }
 
                   {/* Status Row */}
                   <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-                    <span className="text-[13px] font-bold text-[#1a1446]">Status</span>
+                    <span className="text-[13px] font-bold text-[#1a1446]">{t('ranks.detailsModal.status')}</span>
                     <div className="flex justify-end">
                       {isEarned && (
                         <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 w-fit">
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span className="text-[11px] font-bold uppercase tracking-wider">Earned</span>
+                          <span className="text-[11px] font-bold uppercase tracking-wider">{t('ranks.earnedBadge')}</span>
                         </div>
                       )}
                       {achievement.status === 'In Progress' && (
                         <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-600 w-fit">
                           <Clock className="w-3.5 h-3.5" />
-                          <span className="text-[11px] font-bold uppercase tracking-wider">In Progress</span>
+                          <span className="text-[11px] font-bold uppercase tracking-wider">{t('ranks.inProgressBadge')}</span>
                         </div>
                       )}
                       {achievement.status === 'Locked' && (
                         <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 w-fit">
                           <Lock className="w-3.5 h-3.5" />
-                          <span className="text-[11px] font-bold uppercase tracking-wider">Locked</span>
+                          <span className="text-[11px] font-bold uppercase tracking-wider">{t('ranks.lockedBadge')}</span>
                         </div>
                       )}
                     </div>
@@ -245,20 +247,20 @@ export default function AchievementDetailsModal({ isOpen, onClose, achievement }
 
                   {/* Achieved Date Row */}
                   <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-                    <span className="text-[13px] font-bold text-[#1a1446]">Achieved Date</span>
-                    <span className="text-[13px] font-medium text-slate-600">{isEarned ? earnedDateStr : '-'}</span>
+                    <span className="text-[13px] font-bold text-[#1a1446]">{t('ranks.detailsModal.achievedDate')}</span>
+                    <span className="text-[13px] font-medium text-slate-600">{isEarned ? earnedDateStr : t('common.notAvailable')}</span>
                   </div>
 
                   {/* Reward Row */}
                   <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-                    <span className="text-[13px] font-bold text-[#1a1446]">Reward</span>
-                    <span className="text-[13px] font-medium text-slate-600 truncate max-w-[150px]">{achievement.reward || '-'}</span>
+                    <span className="text-[13px] font-bold text-[#1a1446]">{t('ranks.detailsModal.reward')}</span>
+                    <span className="text-[13px] font-medium text-slate-600 truncate max-w-[150px]">{achievement.reward || t('common.notAvailable')}</span>
                   </div>
 
                   {/* Points Row */}
                   <div className="flex items-center justify-between">
-                    <span className="text-[13px] font-bold text-[#1a1446]">Points</span>
-                    <span className="text-[13px] font-medium text-slate-600">{achievement.points ? `+${achievement.points}` : '-'}</span>
+                    <span className="text-[13px] font-bold text-[#1a1446]">{t('ranks.detailsModal.points')}</span>
+                    <span className="text-[13px] font-medium text-slate-600">{achievement.points ? `+${achievement.points}` : t('common.notAvailable')}</span>
                   </div>
 
                 </div>
@@ -268,7 +270,7 @@ export default function AchievementDetailsModal({ isOpen, onClose, achievement }
                     onClick={onClose}
                     className="w-full py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 text-[14px] font-bold transition-colors border border-slate-200 cursor-pointer"
                   >
-                    Close
+                    {t('ranks.detailsModal.closeBtn')}
                   </button>
                 </div>
               </div>

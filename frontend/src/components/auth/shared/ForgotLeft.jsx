@@ -27,7 +27,7 @@ export default function ForgotLeft() {
           {/* TODO: ADD YOUR CUSTOM LOGO IMAGE/SVG HERE */}
           {/* ========================================== */}
           <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 overflow-hidden">
-            <img src={logoImg} alt="Eduvora Logo" className="w-full h-full object-contain" />
+            <img src={logoImg} alt={t('common.logoAlt')} className="w-full h-full object-contain" />
           </div>
           <div>
             <h2 className="text-white text-lg lg:text-xl font-bold tracking-tight leading-tight">{t('login.logoTitle')}</h2>
@@ -85,7 +85,7 @@ export default function ForgotLeft() {
       {/* Illustration */}
       <img
         src={illustration}
-        alt="Illustration"
+        alt={t('common.illustrationAlt')}
         className="absolute bottom-0 right-[0%] w-[70%] h-auto max-h-[70%] object-contain pointer-events-none z-0"
         style={{ opacity: 0.95 }}
       />

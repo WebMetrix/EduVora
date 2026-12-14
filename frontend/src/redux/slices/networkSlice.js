@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../https/axios';
+import { t } from '../../hooks/useTranslation';
 
 // Fetch the nested network tree hierarchy
 export const fetchNetworkTree = createAsyncThunk(
@@ -9,7 +10,7 @@ export const fetchNetworkTree = createAsyncThunk(
             const response = await api.get('/network');
             return response.data;
         } catch (error) {
-            return rejectWithValue(error.response?.data?.message || 'network.errors.fetchFailed');
+            return rejectWithValue(error.response?.data?.message || t('network.errors.fetchFailed'));
         }
     }
 );

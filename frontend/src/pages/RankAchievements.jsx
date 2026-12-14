@@ -37,15 +37,15 @@ export default function RankAchievements() {
       {/* Header & Breadcrumbs */}
       <div>
         <div className="hidden md:flex items-center text-[13px] font-medium text-slate-500 gap-1.5 mb-2">
-          <Link to="/" className="hover:text-indigo-600 transition-colors">Dashboard</Link>
+          <Link to="/" className="hover:text-indigo-600 transition-colors">{t('ranks.breadcrumbDashboard')}</Link>
           <ChevronRight className="w-3.5 h-3.5" />
-          <span className="text-slate-900 font-semibold">Rank & Achievements</span>
+          <span className="text-slate-900 font-semibold">{t('ranks.title')}</span>
         </div>
         <h1 className="text-[24px] lg:text-[28px] font-bold text-[#1a1446] mb-1">
-          Rank & Achievements
+          {t('ranks.title')}
         </h1>
         <p className="text-[14px] text-slate-500 font-medium">
-          Track your journey, unlock milestones and achieve new ranks.
+          {t('ranks.subtitle')}
         </p>
       </div>
 

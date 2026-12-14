@@ -12,7 +12,7 @@ export default function PhoneInputGroup({ label, placeholder, required = false, 
       </div>
       <div className="flex gap-2">
         <div className="w-[100px] shrink-0">
-          <CustomSelect options={[{ value: t('completeProfile.countryCode') || '+91', label: t('completeProfile.countryCode') || '+91' }]} placeholder={t('completeProfile.countryCode') || '+91'} value={t('completeProfile.countryCode') || '+91'} />
+          <CustomSelect options={[{ value: t('completeProfile.countryCode'), label: t('completeProfile.countryCode') }]} placeholder={t('completeProfile.countryCode')} value={t('completeProfile.countryCode')} />
         </div>
         <input
           type="tel"

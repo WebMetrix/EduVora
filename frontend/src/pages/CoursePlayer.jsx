@@ -15,69 +15,69 @@ export default function CoursePlayer() {
   // Mock data for the curriculum
   const mockCourseData = {
     id: courseId || '1',
-    title: 'Digital Marketing Mastery',
+    title: t('coursePlayer.mock.title'),
     level: 'beginner',
     progress: 25,
     totalModules: 12,
-    totalDuration: '4h 35m',
+    totalDuration: t('coursePlayer.mock.totalDuration'),
     image: 'https://images.unsplash.com/photo-1432888498266-38ffec3eaf0a?q=80&w=1000&auto=format&fit=crop',
     modules: [
       {
         id: 'm1',
-        title: 'Introduction',
+        title: t('coursePlayer.mock.m1Title'),
         lessonsCount: 3,
         duration: '45m',
         lessons: [
-          { id: 'l1', title: '1. Introduction to Digital Marketing', duration: '12:45', status: 'active', 
-            description: 'In this lesson, you will learn the basics of digital marketing, its importance, and how it helps businesses grow online.',
+          { id: 'l1', title: t('coursePlayer.mock.l1Title'), duration: '12:45', status: 'active', 
+            description: t('coursePlayer.mock.l1Desc'),
             learnings: [
-              { icon: Target, title: 'Understand the basics of digital marketing' },
-              { icon: Users, title: 'Learn key digital marketing channels' },
-              { icon: TrendingUp, title: 'Know the benefits for business growth' }
+              { icon: Target, title: t('coursePlayer.mock.l1Learn1') },
+              { icon: Users, title: t('coursePlayer.mock.l1Learn2') },
+              { icon: TrendingUp, title: t('coursePlayer.mock.l1Learn3') }
             ]
           },
-          { id: 'l2', title: '2. Importance of Digital Marketing', duration: '10:30', status: 'completed' },
-          { id: 'l3', title: '3. Digital Marketing vs Traditional Marketing', duration: '08:15', status: 'completed' }
+          { id: 'l2', title: t('coursePlayer.mock.l2Title'), duration: '10:30', status: 'completed' },
+          { id: 'l3', title: t('coursePlayer.mock.l3Title'), duration: '08:15', status: 'completed' }
         ]
       },
       {
         id: 'm2',
-        title: 'Website & Landing Pages',
+        title: t('coursePlayer.mock.m2Title'),
         lessonsCount: 2,
         duration: '35m',
         lessons: [
-          { id: 'l4', title: '1. Basics of Website Design', duration: '15:20', status: 'locked' },
-          { id: 'l5', title: '2. High Converting Landing Pages', duration: '19:40', status: 'locked' }
+          { id: 'l4', title: t('coursePlayer.mock.l4Title'), duration: '15:20', status: 'locked' },
+          { id: 'l5', title: t('coursePlayer.mock.l5Title'), duration: '19:40', status: 'locked' }
         ]
       },
       {
         id: 'm3',
-        title: 'SEO Basics',
+        title: t('coursePlayer.mock.m3Title'),
         lessonsCount: 3,
         duration: '55m',
         lessons: [
-          { id: 'l6', title: '1. What is SEO?', duration: '10:00', status: 'locked' },
-          { id: 'l7', title: '2. On-Page SEO', duration: '20:00', status: 'locked' },
-          { id: 'l8', title: '3. Off-Page SEO', duration: '25:00', status: 'locked' }
+          { id: 'l6', title: t('coursePlayer.mock.l6Title'), duration: '10:00', status: 'locked' },
+          { id: 'l7', title: t('coursePlayer.mock.l7Title'), duration: '20:00', status: 'locked' },
+          { id: 'l8', title: t('coursePlayer.mock.l8Title'), duration: '25:00', status: 'locked' }
         ]
       },
       {
         id: 'm4',
-        title: 'Social Media Marketing',
+        title: t('coursePlayer.mock.m4Title'),
         lessonsCount: 2,
         duration: '40m',
         lessons: []
       },
       {
         id: 'm5',
-        title: 'Email Marketing',
+        title: t('coursePlayer.mock.m5Title'),
         lessonsCount: 2,
         duration: '30m',
         lessons: []
       },
       {
         id: 'm6',
-        title: 'Analytics & Tools',
+        title: t('coursePlayer.mock.m6Title'),
         lessonsCount: 2,
         duration: '30m',
         lessons: []
@@ -179,7 +179,7 @@ export default function CoursePlayer() {
             
             <img 
               src={mockCourseData.image}
-              alt="Video Thumbnail"
+              alt={t('coursePlayer.videoThumbnailAlt')}
               className="absolute inset-0 w-full h-full object-cover opacity-60"
             />
 
@@ -189,7 +189,7 @@ export default function CoursePlayer() {
                 {activeLesson.title.replace(/^[0-9]+\.\s/, '')}
               </h2>
               <div className="text-white/80 text-[11px] md:text-[14px] font-medium mt-1 md:mt-2 drop-shadow-md">
-                {t('coursePlayer.lesson')} 1 of 3 • {t('coursePlayer.module')} 1
+                {t('coursePlayer.lesson')} 1 {t('coursePlayer.ofText')} 3 • {t('coursePlayer.module')} 1
               </div>
             </div>
 
@@ -213,11 +213,11 @@ export default function CoursePlayer() {
                   <button className="hover:text-white transition-colors hidden sm:block"><SkipBack className="w-4 h-4 md:w-5 md:h-5 fill-current" /></button>
                   <button className="hover:text-white transition-colors hidden sm:block"><SkipForward className="w-4 h-4 md:w-5 md:h-5 fill-current" /></button>
                   <button className="hover:text-white transition-colors"><Volume2 className="w-4 h-4 md:w-5 md:h-5" /></button>
-                  <span className="text-[10px] md:text-[13px] font-medium tracking-wide">06:20 / {activeLesson.duration}</span>
+                  <span className="text-[10px] md:text-[13px] font-medium tracking-wide">{t('coursePlayer.samplePreviewTime')} / {activeLesson.duration}</span>
                 </div>
                 <div className="flex items-center gap-3 md:gap-4">
-                  <button className="px-1.5 py-0.5 md:px-2 md:py-0.5 rounded border border-white/30 text-[10px] md:text-[12px] font-bold hover:bg-white/20 transition-colors">1x</button>
-                  <button className="text-[12px] md:text-[14px] font-bold hover:text-white transition-colors">CC</button>
+                  <button className="px-1.5 py-0.5 md:px-2 md:py-0.5 rounded border border-white/30 text-[10px] md:text-[12px] font-bold hover:bg-white/20 transition-colors">{t('coursePlayer.speedLabel')}</button>
+                  <button className="text-[12px] md:text-[14px] font-bold hover:text-white transition-colors">{t('coursePlayer.ccLabel')}</button>
                   <button className="hover:text-white transition-colors"><Maximize className="w-4 h-4 md:w-5 md:h-5" /></button>
                 </div>
               </div>

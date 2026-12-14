@@ -27,7 +27,7 @@ export default function ReferralProfileCard({ t }) {
         document.execCommand('copy');
         toast.success(t('toast.referral.codeCopied'));
       } catch (error) {
-        toast.error('Failed to copy code');
+        toast.error(t('toast.referral.copyCodeFailed'));
       }
       textArea.remove();
     }

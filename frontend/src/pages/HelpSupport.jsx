@@ -22,16 +22,17 @@ import {
   RefreshCw,
   AlertCircle,
 } from 'lucide-react';
+import { t, useTranslation } from '../hooks/useTranslation';
 
 // Env-driven configuration (safe fallbacks to prevent runtime crashes)
 const API_BASE_URL = String(import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 const SUPPORT_API_PREFIX = String(import.meta.env.VITE_SUPPORT_API_PREFIX || '/api/support');
 const SUPPORT_API_URL = `${API_BASE_URL}${SUPPORT_API_PREFIX}`;
-const SUPPORT_EMAIL = String(import.meta.env.VITE_SUPPORT_EMAIL || 'support@eduvora.in');
-const SUPPORT_HOURS = String(import.meta.env.VITE_SUPPORT_HOURS || 'Mon - Sat, 9:00 AM - 7:00 PM');
+const SUPPORT_EMAIL = String(import.meta.env.VITE_SUPPORT_EMAIL || t('support.defaults.supportEmail'));
+const SUPPORT_HOURS = String(import.meta.env.VITE_SUPPORT_HOURS || t('support.defaults.supportHours'));
 const FALLBACK_EMAIL = String(import.meta.env.VITE_SUPPORT_FALLBACK_EMAIL || '');
-const FALLBACK_NAME = String(import.meta.env.VITE_SUPPORT_FALLBACK_NAME || 'EduVora User');
-const MIN_WITHDRAWAL_AMOUNT = String(import.meta.env.VITE_MIN_WITHDRAWAL_AMOUNT || '500');
+const FALLBACK_NAME = String(import.meta.env.VITE_SUPPORT_FALLBACK_NAME || t('support.defaults.fallbackName'));
+const MIN_WITHDRAWAL_AMOUNT = String(import.meta.env.VITE_MIN_WITHDRAWAL_AMOUNT || t('support.defaults.minWithdrawalAmount'));
 const FALLBACK_AVATAR_BASE = String(
   import.meta.env.VITE_FALLBACK_PROF_PICTURE || 'https://ui-avatars.com/api/?name='
 ).trim();
@@ -136,7 +137,7 @@ function getSessionUser() {
 }
 
 function formatDateTime(isoString) {
-  if (!isoString) return 'Just now';
+  if (!isoString) return t('support.defaults.justNow');
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) return isoString;
   return date.toLocaleString('en-IN', {
@@ -200,26 +201,27 @@ function isBounceMessage(item, text) {
   );
 }
 
-function mapZohoTicket(t) {
+function mapZohoTicket(ticket) {
   return {
-    id: String(t.id),
-    displayId: t.ticketNumber
-      ? String(t.ticketNumber).startsWith('#')
-        ? String(t.ticketNumber)
-        : `#${t.ticketNumber}`
-      : String(t.id),
-    subject: t.subject || 'Untitled Ticket',
-    category: (t.category || 'General').replace(/\s+and\s+/gi, ' & '),
-    status: t.status || 'Open',
-    priority: t.priority || 'Medium',
-    description: stripHtml(t.description || ''),
-    updatedAt: formatDateTime(t.modifiedTime || t.createdTime),
-    createdAt: formatDateTime(t.createdTime),
+    id: String(ticket.id),
+    displayId: ticket.ticketNumber
+      ? String(ticket.ticketNumber).startsWith('#')
+        ? String(ticket.ticketNumber)
+        : `#${ticket.ticketNumber}`
+      : String(ticket.id),
+    subject: ticket.subject || t('support.defaults.untitledTicket'),
+    category: (ticket.category || t('support.defaults.generalCategory')).replace(/\s+and\s+/gi, ' & '),
+    status: ticket.status || t('support.defaults.defaultStatus'),
+    priority: ticket.priority || t('support.defaults.defaultPriority'),
+    description: stripHtml(ticket.description || ''),
+    updatedAt: formatDateTime(ticket.modifiedTime || ticket.createdTime),
+    createdAt: formatDateTime(ticket.createdTime),
     messages: [],
   };
 }
 
 export default function HelpSupport() {
+  const { t: translate } = useTranslation();
   const [currentUser] = useState(() => getSessionUser());
 
   // FAQ state
@@ -268,9 +270,9 @@ export default function HelpSupport() {
   const userAvatar = useMemo(
     () =>
       `${FALLBACK_AVATAR_BASE}${encodeURIComponent(
-        currentUser.name || 'User'
+        currentUser.name || translate('support.defaults.defaultUser')
       )}&background=5D1CF5&color=fff&bold=true`,
-    [currentUser.name]
+    [currentUser.name, translate]
   );
 
   // Fetch FAQs, categories & quickTopics from Express -> App_Data/faqs.json
@@ -283,7 +285,7 @@ export default function HelpSupport() {
       try {
         const res = await fetch(`${SUPPORT_API_URL}/faqs`, { credentials: 'include' });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Failed to load FAQs');
+        if (!res.ok) throw new Error(data.error || translate('support.errors.loadFaqsFailed'));
         if (!isMounted) return;
 
         const activeCategories = normalizeActiveCategories(data.categories || []);
@@ -298,7 +300,7 @@ export default function HelpSupport() {
         );
         setQuickTopics(activeQuickTopics);
 
-        const firstCategory = activeCategories.find((c) => c !== 'All') || 'General';
+        const firstCategory = activeCategories.find((c) => c !== 'All') || translate('support.defaults.generalCategory');
         setFormData((prev) => ({
           ...prev,
           category: prev.category || firstCategory,
@@ -323,7 +325,7 @@ export default function HelpSupport() {
         if (hydratedFaqs.length > 0) setOpenFaqId(hydratedFaqs[0].id);
       } catch (err) {
         console.error('Fetch FAQs error:', err);
-        if (isMounted) setFaqsError(err.message || 'Unable to load FAQs right now.');
+        if (isMounted) setFaqsError(err.message || translate('support.errors.loadFaqsFallback'));
       } finally {
         if (isMounted) setIsLoadingFaqs(false);
       }
@@ -333,7 +335,7 @@ export default function HelpSupport() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [translate]);
 
   // Fetch tickets from Express -> Zoho Desk
   const fetchTickets = useCallback(async () => {
@@ -347,17 +349,17 @@ export default function HelpSupport() {
         credentials: 'include',
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to load tickets');
+      if (!res.ok) throw new Error(data.error || translate('support.errors.loadTicketsFailed'));
 
       const mapped = (data.tickets || []).map(mapZohoTicket);
       setTickets(mapped);
     } catch (err) {
       console.error('Fetch tickets error:', err);
-      setTicketsError(err.message || 'Unable to load support tickets right now.');
+      setTicketsError(err.message || translate('support.errors.loadTicketsFallback'));
     } finally {
       setIsLoadingTickets(false);
     }
-  }, [currentUser.email]);
+  }, [currentUser.email, translate]);
 
   useEffect(() => {
     fetchTickets();
@@ -467,7 +469,7 @@ export default function HelpSupport() {
         credentials: 'include',
         body: JSON.stringify({
           subject: formData.subject.trim(),
-          category: formData.category || categories.find((c) => c !== 'All') || 'General',
+          category: formData.category || categories.find((c) => c !== 'All') || translate('support.defaults.generalCategory'),
           priority: formData.priority || 'Medium',
           description: formData.description.trim(),
           email: currentUser.email,
@@ -476,23 +478,23 @@ export default function HelpSupport() {
       });
 
       const created = await res.json();
-      if (!res.ok) throw new Error(created.error || 'Failed to submit ticket');
+      if (!res.ok) throw new Error(created.error || translate('support.errors.submitTicketFailed'));
 
       const mappedTicket = mapZohoTicket(created);
       setTickets((prev) => [mappedTicket, ...prev]);
 
       setFormData({
         subject: '',
-        category: categories.find((c) => c !== 'All') || 'General',
+        category: categories.find((c) => c !== 'All') || translate('support.defaults.generalCategory'),
         priority: 'Medium',
         description: '',
         attachment: null,
       });
-      setFormSuccess(`Ticket ${mappedTicket.displayId} submitted successfully.`);
+      setFormSuccess(translate('support.form.submittedSuccess', { id: mappedTicket.displayId }));
       setTimeout(() => setFormSuccess(''), 5000);
     } catch (err) {
       console.error('Create ticket error:', err);
-      setFormError(err.message || 'Could not submit ticket. Please try again.');
+      setFormError(err.message || translate('support.errors.submitTicketFallback'));
     } finally {
       setIsSubmitting(false);
     }
@@ -510,7 +512,7 @@ export default function HelpSupport() {
         credentials: 'include',
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to load conversations');
+      if (!res.ok) throw new Error(data.error || translate('support.errors.loadConversationsFailed'));
 
       const zohoMessages = (data.messages || [])
         .filter((item) => {
@@ -569,7 +571,7 @@ export default function HelpSupport() {
       );
     } catch (err) {
       console.error('Load conversations error:', err);
-      setReplyError(err.message || 'Could not load conversation history.');
+      setReplyError(err.message || translate('support.errors.loadConversationsFallback'));
       if (ticket.description) {
         setSelectedTicket((prev) =>
           prev?.id === ticket.id
@@ -611,26 +613,26 @@ export default function HelpSupport() {
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to send reply');
+      if (!res.ok) throw new Error(data.error || translate('support.errors.sendReplyFailed'));
 
       const newMsg = {
         id: String(data?.id || `local-${Date.now()}`),
         sender: 'user',
         isHtml: false,
         text: content,
-        time: 'Just now',
+        time: translate('support.defaults.justNow'),
       };
 
       setTickets((prev) =>
-        prev.map((t) =>
-          t.id === selectedTicket.id ? { ...t, updatedAt: 'Just now' } : t
+        prev.map((item) =>
+          item.id === selectedTicket.id ? { ...item, updatedAt: translate('support.defaults.justNow') } : item
         )
       );
       setSelectedTicket((prev) =>
         prev
           ? {
               ...prev,
-              updatedAt: 'Just now',
+              updatedAt: translate('support.defaults.justNow'),
               messages: [...(prev.messages || []), newMsg],
             }
           : prev
@@ -638,7 +640,7 @@ export default function HelpSupport() {
       setReplyText('');
     } catch (err) {
       console.error('Send reply error:', err);
-      setReplyError(err.message || 'Failed to send your reply. Please try again.');
+      setReplyError(err.message || translate('support.errors.sendReplyFallback'));
     } finally {
       setIsSendingReply(false);
     }
@@ -647,7 +649,7 @@ export default function HelpSupport() {
   const handleAttachmentChange = (e) => {
     const file = e.target.files?.[0] || null;
     if (file && file.size > 5 * 1024 * 1024) {
-      setFormError('Attachment must be 5MB or smaller.');
+      setFormError(translate('support.form.attachmentTooLarge'));
       e.target.value = '';
       return;
     }
@@ -669,13 +671,13 @@ export default function HelpSupport() {
       <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#5D1CF5] to-[#4312B8] p-5 sm:p-8 text-white shadow-sm">
         <div className="max-w-2xl">
           <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white/15 text-white mb-3">
-            Help & Support Center
+            {translate('support.hero.badge')}
           </span>
           <h1 className="text-xl sm:text-3xl font-bold tracking-tight">
-            How can we help you today?
+            {translate('support.hero.title')}
           </h1>
           <p className="mt-2 text-xs sm:text-base text-purple-100 leading-relaxed">
-            Search our knowledge base, track your support tickets, or connect directly with our team.
+            {translate('support.hero.subtitle')}
           </p>
 
           <div className="mt-5 relative">
@@ -684,14 +686,14 @@ export default function HelpSupport() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search for payouts, KYC, referrals, courses..."
+              placeholder={translate('support.hero.searchPlaceholder')}
               className="w-full pl-10 sm:pl-11 pr-10 py-2.5 sm:py-3 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-purple-300 shadow-sm"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                aria-label="Clear search"
+                aria-label={translate('support.hero.clearSearchAria')}
                 className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100"
               >
                 <X className="w-4 h-4" />
@@ -741,10 +743,10 @@ export default function HelpSupport() {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 sm:mb-5">
               <div>
                 <h2 className="text-base sm:text-lg font-semibold text-slate-900">
-                  Frequently Asked Questions
+                  {translate('support.faq.title')}
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Quick answers to common platform questions
+                  {translate('support.faq.subtitle')}
                 </p>
               </div>
               <button
@@ -753,7 +755,7 @@ export default function HelpSupport() {
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5D1CF5] hover:underline self-start sm:self-auto"
               >
                 <Plus className="w-4 h-4" />
-                Raise a Ticket
+                {translate('support.faq.raiseTicket')}
               </button>
             </div>
 
@@ -770,7 +772,7 @@ export default function HelpSupport() {
                       : 'bg-[#F3EEFF] text-[#5D1CF5] hover:bg-purple-100'
                   }`}
                 >
-                  {cat}
+                  {cat === 'All' ? translate('support.defaults.allCategory') : cat}
                 </button>
               ))}
             </div>
@@ -787,11 +789,11 @@ export default function HelpSupport() {
               {isLoadingFaqs ? (
                 <div className="py-10 flex items-center justify-center gap-2 text-sm text-slate-500">
                   <Loader2 className="w-4 h-4 animate-spin text-[#5D1CF5]" />
-                  <span>Loading FAQs...</span>
+                  <span>{translate('support.faq.loading')}</span>
                 </div>
               ) : filteredFaqs.length === 0 ? (
                 <div className="py-10 text-center text-sm text-slate-500">
-                  No matching FAQs found. Try another keyword or submit a support ticket.
+                  {translate('support.faq.empty')}
                 </div>
               ) : (
                 filteredFaqs.map((faq) => {
@@ -816,7 +818,7 @@ export default function HelpSupport() {
                         <div className="mt-3 text-sm text-slate-600 leading-relaxed space-y-3">
                           <p className="whitespace-pre-line">{faq.answer}</p>
                           <div className="flex items-center gap-2.5 pt-1">
-                            <span className="text-xs text-slate-400">Was this helpful?</span>
+                            <span className="text-xs text-slate-400">{translate('support.faq.wasHelpful')}</span>
                             <button
                               type="button"
                               onClick={() => setFaqFeedback((p) => ({ ...p, [faq.id]: 'up' }))}
@@ -826,7 +828,7 @@ export default function HelpSupport() {
                                   : 'border-slate-200 text-slate-500 hover:bg-slate-50'
                               }`}
                             >
-                              <ThumbsUp className="w-3.5 h-3.5" /> Yes
+                              <ThumbsUp className="w-3.5 h-3.5" /> {translate('support.faq.yes')}
                             </button>
                             <button
                               type="button"
@@ -837,7 +839,7 @@ export default function HelpSupport() {
                                   : 'border-slate-200 text-slate-500 hover:bg-slate-50'
                               }`}
                             >
-                              <ThumbsDown className="w-3.5 h-3.5" /> No
+                              <ThumbsDown className="w-3.5 h-3.5" /> {translate('support.faq.no')}
                             </button>
                           </div>
                         </div>
@@ -854,11 +856,11 @@ export default function HelpSupport() {
             <div className="flex items-center justify-between gap-3 mb-4">
               <div className="min-w-0">
                 <h2 className="text-base sm:text-lg font-semibold text-slate-900">
-                  My Support Tickets
+                  {translate('support.tickets.title')}
                 </h2>
                 {currentUser.email && (
                   <p className="text-xs text-slate-500 truncate">
-                    Showing tickets for{' '}
+                    {translate('support.tickets.showingFor')}
                     <span className="font-medium text-slate-700">{currentUser.email}</span>
                   </p>
                 )}
@@ -869,13 +871,13 @@ export default function HelpSupport() {
                   onClick={fetchTickets}
                   disabled={isLoadingTickets}
                   className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-[#5D1CF5] transition-colors disabled:opacity-50"
-                  title="Refresh tickets"
-                  aria-label="Refresh tickets"
+                  title={translate('support.tickets.refreshTitle')}
+                  aria-label={translate('support.tickets.refreshAria')}
                 >
                   <RefreshCw className={`w-4 h-4 ${isLoadingTickets ? 'animate-spin' : ''}`} />
                 </button>
                 <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-[#F3EEFF] text-[#5D1CF5]">
-                  {tickets.length} Total
+                  {translate('support.tickets.totalBadge', { count: tickets.length })}
                 </span>
               </div>
             </div>
@@ -890,11 +892,11 @@ export default function HelpSupport() {
             {isLoadingTickets ? (
               <div className="py-10 flex items-center justify-center gap-2 text-sm text-slate-500">
                 <Loader2 className="w-4 h-4 animate-spin text-[#5D1CF5]" />
-                <span>Loading your tickets...</span>
+                <span>{translate('support.tickets.loading')}</span>
               </div>
             ) : tickets.length === 0 ? (
               <div className="py-10 text-center text-sm text-slate-500">
-                No support tickets found yet. Raise a ticket if you need assistance.
+                {translate('support.tickets.empty')}
               </div>
             ) : (
               <>
@@ -903,10 +905,10 @@ export default function HelpSupport() {
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="border-b border-slate-100 text-xs font-medium text-slate-500">
-                        <th className="py-3 pr-4">Ticket ID</th>
-                        <th className="py-3 pr-4">Subject</th>
-                        <th className="py-3 pr-4">Status</th>
-                        <th className="py-3 text-right">Updated</th>
+                        <th className="py-3 pr-4">{translate('support.tickets.colId')}</th>
+                        <th className="py-3 pr-4">{translate('support.tickets.colSubject')}</th>
+                        <th className="py-3 pr-4">{translate('support.tickets.colStatus')}</th>
+                        <th className="py-3 text-right">{translate('support.tickets.colUpdated')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 text-sm">
@@ -983,7 +985,7 @@ export default function HelpSupport() {
         <aside className="space-y-5">
           {/* Direct Support Channels */}
           <div className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs space-y-4">
-            <h2 className="text-base font-semibold text-slate-900">Direct Support</h2>
+            <h2 className="text-base font-semibold text-slate-900">{translate('support.direct.title')}</h2>
 
             {/* Live Chat (Tawk.to) */}
             <div className="p-4 rounded-xl bg-[#F3EEFF]/70 border border-purple-100">
@@ -993,15 +995,15 @@ export default function HelpSupport() {
                 </div>
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <h3 className="text-sm font-semibold text-slate-900">Live Chat</h3>
+                    <h3 className="text-sm font-semibold text-slate-900">{translate('support.direct.liveChatTitle')}</h3>
                     {tawkReady && (
                       <span
                         className="w-2 h-2 rounded-full bg-emerald-500"
-                        title="Live chat online"
+                        title={translate('support.direct.liveChatOnlineTitle')}
                       />
                     )}
                   </div>
-                  <p className="text-xs text-slate-500">Typical reply under 5 mins</p>
+                  <p className="text-xs text-slate-500">{translate('support.direct.liveChatReplyDesc')}</p>
                 </div>
               </div>
               <button
@@ -1009,7 +1011,7 @@ export default function HelpSupport() {
                 onClick={handleOpenLiveChat}
                 className="mt-3 w-full py-2 rounded-lg bg-[#5D1CF5] hover:bg-[#4B14CC] text-white text-xs font-medium transition-colors"
               >
-                Start Live Chat
+                {translate('support.direct.startLiveChat')}
               </button>
             </div>
 
@@ -1020,7 +1022,7 @@ export default function HelpSupport() {
                   <Mail className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs text-slate-500">Email Support</p>
+                  <p className="text-xs text-slate-500">{translate('support.direct.emailSupportLabel')}</p>
                   <p className="text-[13px] font-medium text-slate-900 truncate">
                     {SUPPORT_EMAIL}
                   </p>
@@ -1030,8 +1032,8 @@ export default function HelpSupport() {
                 type="button"
                 onClick={handleCopyEmail}
                 className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-[#5D1CF5] transition-colors shrink-0"
-                title="Copy email"
-                aria-label="Copy support email"
+                title={translate('support.direct.copyEmailTitle')}
+                aria-label={translate('support.direct.copyEmailAria')}
               >
                 {copiedEmail ? (
                   <Check className="w-4 h-4 text-emerald-600" />
@@ -1047,7 +1049,7 @@ export default function HelpSupport() {
                 <Clock className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs text-slate-500">Support Hours (IST)</p>
+                <p className="text-xs text-slate-500">{translate('support.direct.supportHoursLabel')}</p>
                 <p className="text-[13px] font-medium text-slate-900 break-words">
                   {SUPPORT_HOURS}
                 </p>
@@ -1061,10 +1063,10 @@ export default function HelpSupport() {
             className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs"
           >
             <h2 className="text-base sm:text-lg font-semibold text-slate-900">
-              Raise a Support Ticket
+              {translate('support.form.title')}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5 mb-4 sm:mb-5">
-              Couldn&apos;t find your answer? Send us the details.
+              {translate('support.form.subtitle')}
             </p>
 
             {formSuccess && (
@@ -1083,13 +1085,13 @@ export default function HelpSupport() {
 
             <form onSubmit={handleCreateTicket} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1.5">Subject</label>
+                <label className="block text-xs font-medium text-slate-700 mb-1.5">{translate('support.form.subjectLabel')}</label>
                 <input
                   type="text"
                   required
                   value={formData.subject}
                   onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                  placeholder="Brief summary of your issue"
+                  placeholder={translate('support.form.subjectPlaceholder')}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5D1CF5]/30 focus:border-[#5D1CF5]"
                 />
               </div>
@@ -1097,14 +1099,14 @@ export default function HelpSupport() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                    Category
+                    {translate('support.form.categoryLabel')}
                   </label>
                   <select
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                     className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#5D1CF5]/30 focus:border-[#5D1CF5]"
                   >
-                    {(selectableCategories.length ? selectableCategories : ['General']).map(
+                    {(selectableCategories.length ? selectableCategories : [translate('support.defaults.generalCategory')]).map(
                       (c) => (
                         <option key={c} value={c}>
                           {c}
@@ -1115,44 +1117,44 @@ export default function HelpSupport() {
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                    Priority
+                    {translate('support.form.priorityLabel')}
                   </label>
                   <select
                     value={formData.priority}
                     onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
                     className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#5D1CF5]/30 focus:border-[#5D1CF5]"
                   >
-                    <option value="Low">Low</option>
-                    <option value="Medium">Medium</option>
-                    <option value="High">High</option>
+                    <option value="Low">{translate('support.form.priorities.low')}</option>
+                    <option value="Medium">{translate('support.form.priorities.medium')}</option>
+                    <option value="High">{translate('support.form.priorities.high')}</option>
                   </select>
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                  Description
+                  {translate('support.form.descriptionLabel')}
                 </label>
                 <textarea
                   rows={4}
                   required
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  placeholder="Include order ID, transaction reference, or steps to reproduce..."
+                  placeholder={translate('support.form.descriptionPlaceholder')}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#5D1CF5]/30 focus:border-[#5D1CF5] resize-none"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                  Attachment (Optional)
+                  {translate('support.form.attachmentLabel')}
                 </label>
                 <label className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-dashed border-slate-300 hover:border-[#5D1CF5] hover:bg-[#F3EEFF]/30 cursor-pointer transition-colors text-xs text-slate-600">
                   <Upload className="w-4 h-4 text-[#5D1CF5] shrink-0" />
                   <span className="truncate">
                     {formData.attachment
                       ? formData.attachment.name
-                      : 'Upload screenshot or PDF (max 5MB)'}
+                      : translate('support.form.attachmentPlaceholder')}
                   </span>
                   <input
                     type="file"
@@ -1169,7 +1171,7 @@ export default function HelpSupport() {
                 className="w-full py-2.5 rounded-xl bg-[#5D1CF5] hover:bg-[#4B14CC] disabled:opacity-60 text-white text-sm font-medium transition-colors shadow-xs flex items-center justify-center gap-2"
               >
                 {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                {isSubmitting ? 'Submitting...' : 'Submit Ticket'}
+                {isSubmitting ? translate('support.form.submitting') : translate('support.form.submitBtn')}
               </button>
             </form>
           </section>
@@ -1206,7 +1208,7 @@ export default function HelpSupport() {
               <button
                 type="button"
                 onClick={() => setSelectedTicket(null)}
-                aria-label="Close ticket modal"
+                aria-label={translate('support.modal.closeAria')}
                 className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 shrink-0"
               >
                 <X className="w-5 h-5" />
@@ -1224,11 +1226,11 @@ export default function HelpSupport() {
               {isLoadingMessages ? (
                 <div className="py-10 flex items-center justify-center gap-2 text-xs text-slate-500">
                   <Loader2 className="w-4 h-4 animate-spin text-[#5D1CF5]" />
-                  <span>Loading conversation...</span>
+                  <span>{translate('support.modal.loadingConversation')}</span>
                 </div>
               ) : selectedTicket.messages.length === 0 ? (
                 <p className="text-center text-xs text-slate-400 py-10">
-                  No messages yet. Add a reply below.
+                  {translate('support.modal.noMessages')}
                 </p>
               ) : (
                 <>
@@ -1243,7 +1245,7 @@ export default function HelpSupport() {
                       >
                         {!isUser && (
                           <span className="text-[11px] font-semibold text-slate-500 mb-1 pl-11">
-                            {msg.agentName || 'EduVora Support'}
+                            {msg.agentName || translate('support.defaults.agentName')}
                           </span>
                         )}
 
@@ -1254,7 +1256,7 @@ export default function HelpSupport() {
                         >
                           <img
                             src={isUser ? userAvatar : supportAvatar}
-                            alt={isUser ? currentUser.name : msg.agentName || 'EduVora Support'}
+                            alt={isUser ? currentUser.name : msg.agentName || translate('support.defaults.agentName')}
                             className={`w-8 h-8 rounded-full shrink-0 border border-slate-200 bg-white shadow-2xs ${
                               isUser ? 'object-cover' : 'object-contain p-0.5'
                             }`}
@@ -1306,13 +1308,13 @@ export default function HelpSupport() {
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
                 disabled={isSendingReply}
-                placeholder="Write a reply..."
+                placeholder={translate('support.modal.replyPlaceholder')}
                 className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-[#5D1CF5] disabled:opacity-50"
               />
               <button
                 type="submit"
                 disabled={isSendingReply || !replyText.trim()}
-                aria-label="Send reply"
+                aria-label={translate('support.modal.sendReplyAria')}
                 className="p-2.5 rounded-xl bg-[#5D1CF5] hover:bg-[#4B14CC] disabled:opacity-50 text-white transition-colors shrink-0"
               >
                 {isSendingReply ? (

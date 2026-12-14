@@ -2,31 +2,33 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Plus, Landmark, CheckCircle2, ShieldCheck, ChevronRight, AlertCircle, Trash2 } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { useTranslation } from '../../hooks/useTranslation';
 import { BankTransferIcon, UpiIcon, PaypalIcon } from './PayoutIcons';
 
 export default function ManagePayoutMethodsModal({ isOpen, onClose }) {
+  const { t } = useTranslation();
   const [methods, setMethods] = useState([
     {
       id: 'bank-1',
       type: 'bank',
-      title: 'HDFC Bank Account',
-      detail: '•••• 1234',
+      title: t('payouts.methods.defaultBankTitle'),
+      detail: t('payouts.methods.defaultBankDetail'),
       isPrimary: true,
       isVerified: true
     },
     {
       id: 'upi-1',
       type: 'upi',
-      title: 'UPI Virtual Payment Address',
-      detail: 'subham@upi',
+      title: t('payouts.methods.defaultUpiTitle'),
+      detail: t('payouts.methods.defaultUpiDetail'),
       isPrimary: false,
       isVerified: true
     },
     {
       id: 'paypal-1',
       type: 'paypal',
-      title: 'PayPal Account',
-      detail: 'subham@gmail',
+      title: t('payouts.methods.defaultPaypalTitle'),
+      detail: t('payouts.methods.defaultPaypalShortDetail'),
       isPrimary: false,
       isVerified: false
     }
@@ -58,48 +60,48 @@ export default function ManagePayoutMethodsModal({ isOpen, onClose }) {
 
   const handleSetPrimary = (id) => {
     setMethods(methods.map(m => ({ ...m, isPrimary: m.id === id })));
-    toast.success('Primary payout method updated!');
+    toast.success(t('payouts.manageMethods.toasts.primaryUpdated'));
   };
 
   const handleVerify = (id) => {
     setMethods(methods.map(m => m.id === id ? { ...m, isVerified: true } : m));
-    toast.success('Verification initiated! Method verified.');
+    toast.success(t('payouts.manageMethods.toasts.methodVerified'));
   };
 
   const handleAddNewMethod = (e) => {
     e.preventDefault();
     if (newMethodType === 'upi') {
       if (!upiInput.includes('@')) {
-        toast.error('Please enter a valid UPI ID (e.g. yourname@okaxis)');
+        toast.error(t('payouts.manageMethods.toasts.invalidUpi'));
         return;
       }
       const newMethod = {
         id: `upi-${Date.now()}`,
         type: 'upi',
-        title: 'UPI ID',
+        title: t('payouts.manageMethods.toasts.upiTitle'),
         detail: upiInput,
         isPrimary: false,
         isVerified: true
       };
       setMethods([...methods, newMethod]);
-      toast.success('UPI ID added successfully!');
+      toast.success(t('payouts.manageMethods.toasts.upiAdded'));
       setUpiInput('');
       setActiveTab('list');
     } else {
       if (!bankAccNumber || !bankIfsc || !bankHolder) {
-        toast.error('Please fill in all bank details');
+        toast.error(t('payouts.manageMethods.toasts.fillBankDetails'));
         return;
       }
       const newMethod = {
         id: `bank-${Date.now()}`,
         type: 'bank',
-        title: `${bankHolder} (Bank)`,
+        title: `${bankHolder}${t('payouts.methods.newBankTitleSuffix')}`,
         detail: `•••• ${bankAccNumber.slice(-4)}`,
         isPrimary: false,
         isVerified: true
       };
       setMethods([...methods, newMethod]);
-      toast.success('Bank Account linked successfully!');
+      toast.success(t('payouts.manageMethods.toasts.bankLinked'));
       setBankAccNumber('');
       setBankIfsc('');
       setBankHolder('');
@@ -127,8 +129,8 @@ export default function ManagePayoutMethodsModal({ isOpen, onClose }) {
         {/* Header */}
         <div className="flex items-start justify-between px-6 py-4 border-b border-slate-100 shrink-0">
           <div>
-            <h2 className="text-[18px] md:text-[20px] font-extrabold text-[#1a1446]">Payout Methods</h2>
-            <p className="text-[12.5px] text-slate-500 font-medium mt-0.5">Manage and verify your bank accounts and payment handles</p>
+            <h2 className="text-[18px] md:text-[20px] font-extrabold text-[#1a1446]">{t('payouts.manageMethods.title')}</h2>
+            <p className="text-[12.5px] text-slate-500 font-medium mt-0.5">{t('payouts.manageMethods.subtitle')}</p>
           </div>
           <button
             onClick={onClose}
@@ -148,7 +150,7 @@ export default function ManagePayoutMethodsModal({ isOpen, onClose }) {
                 : 'border-transparent text-slate-500 hover:text-slate-700'
             }`}
           >
-            Connected Methods ({methods.length})
+            {t('payouts.manageMethods.connectedTab', { count: methods.length })}
           </button>
           <button
             onClick={() => setActiveTab('add')}
@@ -159,7 +161,7 @@ export default function ManagePayoutMethodsModal({ isOpen, onClose }) {
             }`}
           >
             <Plus className="w-3.5 h-3.5" />
-            Add New Method
+            {t('payouts.manageMethods.addNewTab')}
           </button>
         </div>
 
@@ -182,7 +184,7 @@ export default function ManagePayoutMethodsModal({ isOpen, onClose }) {
                           <span className="text-[13.5px] font-bold text-slate-900">{item.title}</span>
                           {item.isPrimary && (
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700 border border-indigo-200">
-                              Primary
+                              {t('payouts.manageMethods.primaryBadge')}
                             </span>
                           )}
                         </div>
@@ -193,14 +195,14 @@ export default function ManagePayoutMethodsModal({ isOpen, onClose }) {
                     <div>
                       {item.isVerified ? (
                         <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200/60">
-                          Verified
+                          {t('payouts.methods.verified')}
                         </span>
                       ) : (
                         <button
                           onClick={() => handleVerify(item.id)}
                           className="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-sky-50 text-sky-600 border border-sky-200/60 hover:bg-sky-100 transition-colors"
                         >
-                          Verify Now
+                          {t('payouts.manageMethods.verifyNow')}
                         </button>
                       )}
                     </div>
@@ -208,14 +210,14 @@ export default function ManagePayoutMethodsModal({ isOpen, onClose }) {
 
                   <div className="flex items-center justify-between pt-2 border-t border-slate-200/60 text-[12px]">
                     <span className="text-slate-400">
-                      {item.isPrimary ? 'Default for withdrawals' : 'Secondary payout method'}
+                      {item.isPrimary ? t('payouts.manageMethods.defaultDesc') : t('payouts.manageMethods.secondaryDesc')}
                     </span>
                     {!item.isPrimary && (
                       <button
                         onClick={() => handleSetPrimary(item.id)}
                         className="font-bold text-indigo-600 hover:text-indigo-800"
                       >
-                        Set as Primary
+                        {t('payouts.manageMethods.setPrimary')}
                       </button>
                     )}
                   </div>
@@ -235,7 +237,7 @@ export default function ManagePayoutMethodsModal({ isOpen, onClose }) {
                   }`}
                 >
                   <UpiIcon className="w-4 h-4" />
-                  UPI Handle
+                  {t('payouts.manageMethods.upiHandle')}
                 </button>
                 <button
                   type="button"
@@ -247,49 +249,49 @@ export default function ManagePayoutMethodsModal({ isOpen, onClose }) {
                   }`}
                 >
                   <BankTransferIcon className="w-4 h-4 text-slate-700" />
-                  Bank Account
+                  {t('payouts.manageMethods.bankAccount')}
                 </button>
               </div>
 
               {newMethodType === 'upi' ? (
                 <div className="space-y-1.5">
-                  <label className="text-[12.5px] font-bold text-slate-700">UPI ID / VPA</label>
+                  <label className="text-[12.5px] font-bold text-slate-700">{t('payouts.manageMethods.upiLabel')}</label>
                   <input
                     type="text"
-                    placeholder="e.g. mobile@upi or username@okhdfcbank"
+                    placeholder={t('payouts.manageMethods.upiPlaceholder')}
                     value={upiInput}
                     onChange={(e) => setUpiInput(e.target.value)}
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-[13.5px] font-semibold text-slate-800 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/10"
                   />
-                  <p className="text-[11px] text-slate-400">Instant deposits are supported for all registered UPI handles.</p>
+                  <p className="text-[11px] text-slate-400">{t('payouts.manageMethods.upiHint')}</p>
                 </div>
               ) : (
                 <div className="space-y-3">
                   <div className="space-y-1.5">
-                    <label className="text-[12.5px] font-bold text-slate-700">Account Holder Name</label>
+                    <label className="text-[12.5px] font-bold text-slate-700">{t('payouts.manageMethods.accountHolderLabel')}</label>
                     <input
                       type="text"
-                      placeholder="Name as per bank records"
+                      placeholder={t('payouts.manageMethods.accountHolderPlaceholder')}
                       value={bankHolder}
                       onChange={(e) => setBankHolder(e.target.value)}
                       className="w-full px-4 py-2 rounded-xl border border-slate-200 text-[13.5px] font-semibold text-slate-800 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/10"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[12.5px] font-bold text-slate-700">Bank Account Number</label>
+                    <label className="text-[12.5px] font-bold text-slate-700">{t('payouts.manageMethods.accountNumberLabel')}</label>
                     <input
                       type="text"
-                      placeholder="Account number"
+                      placeholder={t('payouts.manageMethods.accountNumberPlaceholder')}
                       value={bankAccNumber}
                       onChange={(e) => setBankAccNumber(e.target.value)}
                       className="w-full px-4 py-2 rounded-xl border border-slate-200 text-[13.5px] font-semibold text-slate-800 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/10"
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[12.5px] font-bold text-slate-700">IFSC Code</label>
+                    <label className="text-[12.5px] font-bold text-slate-700">{t('payouts.manageMethods.ifscLabel')}</label>
                     <input
                       type="text"
-                      placeholder="e.g. HDFC0001234"
+                      placeholder={t('payouts.manageMethods.ifscPlaceholder')}
                       value={bankIfsc}
                       onChange={(e) => setBankIfsc(e.target.value.toUpperCase())}
                       className="w-full px-4 py-2 rounded-xl border border-slate-200 text-[13.5px] font-semibold text-slate-800 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/10"
@@ -302,7 +304,7 @@ export default function ManagePayoutMethodsModal({ isOpen, onClose }) {
                 type="submit"
                 className="w-full py-2.5 rounded-xl bg-[#4f3bf3] text-white text-[13.5px] font-bold hover:bg-indigo-700 shadow-md shadow-indigo-500/20 transition-all mt-2"
               >
-                Save Payout Method
+                {t('payouts.manageMethods.saveBtn')}
               </button>
             </form>
           )}
@@ -314,7 +316,7 @@ export default function ManagePayoutMethodsModal({ isOpen, onClose }) {
             onClick={onClose}
             className="px-5 py-2 rounded-xl border border-slate-200 text-slate-700 text-[13px] font-bold hover:bg-slate-50 transition-colors"
           >
-            Close
+            {t('payouts.manageMethods.closeBtn')}
           </button>
         </div>
 

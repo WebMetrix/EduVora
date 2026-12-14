@@ -117,11 +117,11 @@ export default function CompleteProfileContent() {
   };
 
   const stepsList = [
-    { num: 1, title: t('completeProfile.personalInfo'), subtitle: 'Add your personal details' },
-    { num: 2, title: 'Contact Info', subtitle: 'Add contact details' },
-    { num: 3, title: 'Address Info', subtitle: 'Add address details' },
-    { num: 4, title: 'Bank Info', subtitle: 'Add bank details' },
-    { num: 5, title: t('completeProfile.reviewConfirmTitle'), subtitle: 'Review your details' }
+    { num: 1, title: t('completeProfile.personalInfo'), subtitle: t('completeProfile.steps.personalSubtitle') },
+    { num: 2, title: t('completeProfile.steps.contactTitle'), subtitle: t('completeProfile.steps.contactSubtitle') },
+    { num: 3, title: t('completeProfile.steps.addressTitle'), subtitle: t('completeProfile.steps.addressSubtitle') },
+    { num: 4, title: t('completeProfile.steps.bankTitle'), subtitle: t('completeProfile.steps.bankSubtitle') },
+    { num: 5, title: t('completeProfile.reviewConfirmTitle'), subtitle: t('completeProfile.steps.reviewSubtitle') }
   ];
 
   return (

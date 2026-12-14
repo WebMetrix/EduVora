@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import EBookReaderModal from './EBookReaderModal';
 import ListenToAudioModal from './ListenToAudioModal';
+import { useTranslation } from '../../hooks/useTranslation';
 
 // Helper to remove raw HTML tags from DB description
 const stripHtml = (html) => {
@@ -22,6 +23,7 @@ export default function PackageCourseView({
   onOpenReader,
   loading = false
 }) {
+  const { t } = useTranslation();
   const [internalSelectedPackageId, setInternalSelectedPackageId] = useState(1);
   const selectedPackageId = propPackageId !== undefined ? propPackageId : internalSelectedPackageId;
   const setSelectedPackageId = propOnSelectPackage || setInternalSelectedPackageId;
@@ -46,15 +48,15 @@ export default function PackageCourseView({
 
     return {
       ...p,
-      tag: p.tag || p.name || `Package ${p.id || p.packageId || 'N/A'}`,
-      title: p.title || p.name || 'N/A',
-      description: stripHtml(p.description) || 'N/A',
+      tag: p.tag || p.name || t('myCourses.packagePrefix', { id: p.id || p.packageId || t('common.naLabel') }),
+      title: p.title || p.name || t('common.naLabel'),
+      description: stripHtml(p.description) || t('common.naLabel'),
       coverImagePath: coverImage,
       coursesCount: p.coursesCount ?? packageCourses.length,
       ebooksCount: p.ebooksCount ?? 0,
       audioCount: p.audioCount ?? 0,
-      purchasedDate: p.purchasedDate || 'N/A',
-      statusLabel: p.statusLabel || 'N/A',
+      purchasedDate: p.purchasedDate || t('common.naLabel'),
+      statusLabel: p.statusLabel || t('common.naLabel'),
       statusColor: p.statusColor || 'bg-slate-100 text-slate-500 border-slate-200/60',
       courses: packageCourses,
       content: packageCourses
@@ -101,7 +103,7 @@ export default function PackageCourseView({
       <div className="w-full flex items-center justify-center min-h-[350px]">
         <div className="flex flex-col items-center gap-3 text-slate-500">
           <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
-          <span className="text-[13px] font-semibold">Loading courses from database...</span>
+          <span className="text-[13px] font-semibold">{t('myCourses.packageView.loadingCourses')}</span>
         </div>
       </div>
     );
@@ -115,10 +117,10 @@ export default function PackageCourseView({
           <AlertCircle className="w-7 h-7 sm:w-8 sm:h-8" />
         </div>
         <h3 className="text-[18px] sm:text-[20px] font-black text-slate-900 mb-1">
-          No Course Packages Found
+          {t('myCourses.packageView.noPackagesTitle')}
         </h3>
         <p className="text-[13px] sm:text-[13.5px] text-slate-500 font-medium max-w-md mb-6 leading-relaxed">
-          No course packages have been unlocked for your account yet. Once you purchase or activate a course package, its courses, eBooks, and audio lessons will appear here automatically.
+          {t('myCourses.packageView.noPackagesDesc')}
         </p>
       </div>
     );
@@ -137,7 +139,7 @@ export default function PackageCourseView({
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <span>📦 Packages</span>
+          <span>{t('myCourses.packageView.packagesTab')}</span>
           <span className="text-[10px] sm:text-[11px] px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-600 font-extrabold shrink-0">
             {displayPackages.length}
           </span>
@@ -150,7 +152,7 @@ export default function PackageCourseView({
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <span className="truncate">🎓 {activePackage?.tag || 'Course Details'}</span>
+          <span className="truncate">🎓 {activePackage?.tag || t('myCourses.packageView.courseDetailsFallback')}</span>
         </button>
       </div>
 
@@ -165,10 +167,10 @@ export default function PackageCourseView({
         >
           <div className="flex items-center justify-between px-1 mb-0.5">
             <h2 className="text-[18px] sm:text-[20px] font-bold text-slate-900">
-              Purchased Packages
+              {t('myCourses.packageView.purchasedPackages')}
             </h2>
             <span className="text-[11px] sm:text-[12px] font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">
-              {displayPackages.length} Available
+              {t('myCourses.packageView.availableCount', { count: displayPackages.length })}
             </span>
           </div>
 
@@ -206,7 +208,7 @@ export default function PackageCourseView({
                           {pkg.title}
                         </span>
                         <span className="text-[7.5px] sm:text-[8px] font-bold text-slate-400 uppercase tracking-wider">
-                          Cover: N/A
+                          {t('myCourses.packageView.coverNa')}
                         </span>
                       </div>
                     )}
@@ -229,15 +231,15 @@ export default function PackageCourseView({
                     <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-[10.5px] sm:text-[12px] font-semibold text-slate-500 mb-2">
                       <div className="flex items-center gap-1">
                         <GraduationCap className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-                        <span>{pkg.coursesCount} Courses</span>
+                        <span>{t('myCourses.packageView.coursesCount', { count: pkg.coursesCount })}</span>
                       </div>
                       <div className="flex items-center gap-1">
                         <FileText className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                        <span>{pkg.ebooksCount} EBooks</span>
+                        <span>{t('myCourses.packageView.ebooksCount', { count: pkg.ebooksCount })}</span>
                       </div>
                       <div className="flex items-center gap-1">
                         <Headphones className="w-3.5 h-3.5 text-sky-500 shrink-0" />
-                        <span>{pkg.audioCount} Audio</span>
+                        <span>{t('myCourses.packageView.audioCount', { count: pkg.audioCount })}</span>
                       </div>
                     </div>
 
@@ -279,13 +281,13 @@ export default function PackageCourseView({
           <div className="flex flex-row items-start justify-between gap-3 sm:gap-6">
             <div className="flex flex-col flex-1 min-w-0">
               <span className="text-[11px] sm:text-[12px] font-bold text-indigo-600 uppercase tracking-wider mb-0.5">
-                {activePackage?.tag || 'Package'}
+                {activePackage?.tag || t('myCourses.packageView.packageFallback')}
               </span>
               <h2 className="text-[18px] sm:text-[26px] font-black text-slate-900 tracking-tight leading-snug">
-                {activePackage?.title || 'N/A'}
+                {activePackage?.title || t('common.naLabel')}
               </h2>
               <p className="text-[12px] sm:text-[13.5px] text-slate-500 font-medium leading-relaxed mt-1.5 max-w-xl line-clamp-3 sm:line-clamp-none">
-                {activePackage?.description || 'N/A'}
+                {activePackage?.description || t('common.naLabel')}
               </p>
             </div>
 
@@ -306,10 +308,10 @@ export default function PackageCourseView({
                     <BookOpen className="w-3.5 h-3.5 sm:w-5 sm:h-5" />
                   </div>
                   <span className="text-[9px] sm:text-[12px] font-bold text-slate-700 leading-tight line-clamp-1">
-                    {activePackage?.title || 'Package'}
+                    {activePackage?.title || t('myCourses.packageView.packageFallback')}
                   </span>
                   <span className="text-[7.5px] sm:text-[9px] font-semibold text-slate-400 uppercase tracking-wider">
-                    Cover: N/A
+                    {t('myCourses.packageView.coverNa')}
                   </span>
                 </div>
               )}
@@ -328,7 +330,7 @@ export default function PackageCourseView({
                   {activePackage?.coursesCount ?? activePackage?.courses?.length ?? 0}
                 </span>
                 <span className="text-[10px] sm:text-[11.5px] font-semibold text-slate-500 truncate">
-                  Courses
+                  {t('myCourses.packageView.coursesLabel')}
                 </span>
               </div>
             </div>
@@ -343,7 +345,7 @@ export default function PackageCourseView({
                   {activePackage?.ebooksCount ?? 0}
                 </span>
                 <span className="text-[10px] sm:text-[11.5px] font-semibold text-slate-500 truncate">
-                  EBooks
+                  {t('myCourses.packageView.ebooksLabel')}
                 </span>
               </div>
             </div>
@@ -358,7 +360,7 @@ export default function PackageCourseView({
                   {activePackage?.audioCount ?? 0}
                 </span>
                 <span className="text-[10px] sm:text-[11.5px] font-semibold text-slate-500 truncate">
-                  Audio Files
+                  {t('myCourses.packageView.audioFilesLabel')}
                 </span>
               </div>
             </div>
@@ -370,10 +372,10 @@ export default function PackageCourseView({
               </div>
               <div className="flex flex-col min-w-0">
                 <span className="text-[9px] sm:text-[10.5px] font-semibold text-slate-400 truncate">
-                  Purchased
+                  {t('myCourses.packageView.purchasedLabel')}
                 </span>
                 <span className="text-[11px] sm:text-[13px] font-bold text-slate-800 truncate">
-                  {activePackage?.purchasedDate || 'N/A'}
+                  {activePackage?.purchasedDate || t('common.naLabel')}
                 </span>
               </div>
             </div>
@@ -385,10 +387,10 @@ export default function PackageCourseView({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div>
                 <h3 className="text-[16px] sm:text-[19px] font-black text-slate-900">
-                  Courses & Study Materials
+                  {t('myCourses.packageView.materialsTitle')}
                 </h3>
                 <p className="text-[11.5px] sm:text-[12.5px] text-slate-500 font-medium">
-                  Select a course to view its curriculum and study materials.
+                  {t('myCourses.packageView.materialsSubtitle')}
                 </p>
               </div>
               {activePackage?.courses?.length > 0 && (
@@ -397,7 +399,7 @@ export default function PackageCourseView({
                   className="self-start sm:self-auto border border-indigo-200 text-indigo-600 hover:bg-indigo-50 px-3 py-1.5 rounded-xl text-[11px] sm:text-[12px] font-bold flex items-center gap-1.5 transition-colors shadow-2xs active:scale-95 cursor-pointer shrink-0"
                 >
                   <ChevronsUpDown className="w-3.5 h-3.5" />
-                  <span>{allExpanded ? 'Collapse All' : 'Expand All'}</span>
+                  <span>{allExpanded ? t('myCourses.packageView.collapseAll') : t('myCourses.packageView.expandAll')}</span>
                 </button>
               )}
             </div>
@@ -407,10 +409,10 @@ export default function PackageCourseView({
               <div className="p-6 sm:p-8 border border-slate-200/80 rounded-2xl bg-slate-50/50 flex flex-col items-center justify-center text-center gap-2">
                 <GraduationCap className="w-7 h-7 sm:w-8 sm:h-8 text-slate-300" />
                 <span className="text-[13px] sm:text-[14px] font-bold text-slate-700">
-                  No Courses Configured (N/A)
+                  {t('myCourses.packageView.noCoursesConfiguredTitle')}
                 </span>
                 <p className="text-[11.5px] sm:text-[12px] text-slate-400 max-w-sm">
-                  There are currently no courses configured for this package in the database.
+                  {t('myCourses.packageView.noCoursesConfiguredDesc')}
                 </p>
               </div>
             ) : (
@@ -438,13 +440,13 @@ export default function PackageCourseView({
                           </div>
                           <div className="flex flex-col min-w-0">
                             <span className="text-[10.5px] sm:text-[11.5px] font-bold text-indigo-600 mb-0.5">
-                              {course.number || `Course ${course.courseId}`}
+                              {course.number || t('myCourses.packageView.coursePrefix', { id: course.courseId })}
                             </span>
                             <h4 className="text-[13.5px] sm:text-[15.5px] font-extrabold text-slate-900 leading-tight truncate">
-                              {course.title || course.name || 'N/A'}
+                              {course.title || course.name || t('common.naLabel')}
                             </h4>
                             <p className="text-[11px] sm:text-[12.5px] font-medium text-slate-500 line-clamp-1 mt-0.5">
-                              {course.description || course.summary || 'N/A'}
+                              {course.description || course.summary || t('common.naLabel')}
                             </p>
                           </div>
                         </div>
@@ -456,7 +458,10 @@ export default function PackageCourseView({
                               ? 'bg-emerald-50 text-emerald-700 border-emerald-200/70' 
                               : 'bg-slate-100 text-slate-500 border-slate-200/60'
                           }`}>
-                            {course.ebooks?.length ?? 0} {course.ebooks?.length === 1 ? 'EBook' : 'EBooks'}
+                            {t('myCourses.packageView.ebookCountLabel', {
+                              count: course.ebooks?.length ?? 0,
+                              unit: course.ebooks?.length === 1 ? t('myCourses.packageView.ebookSingular') : t('myCourses.packageView.ebookPlural')
+                            })}
                           </span>
                           <div className="p-1 text-slate-400">
                             <ChevronDown
@@ -473,24 +478,24 @@ export default function PackageCourseView({
                         <div className="px-3.5 sm:px-6 pb-4 sm:pb-5 pt-2 border-t border-slate-100 bg-slate-50/40 flex flex-col gap-3 animate-fade-in">
                           {/* Course Description */}
                           <div className="p-2.5 sm:p-3 bg-white rounded-xl border border-slate-200/70 text-[11.5px] sm:text-[12.5px] text-slate-600 leading-relaxed font-medium">
-                            <span className="font-bold text-slate-800">Course Overview: </span>
-                            {course.description || course.summary || 'N/A'}
+                            <span className="font-bold text-slate-800">{t('myCourses.packageView.courseOverviewPrefix')}</span>
+                            {course.description || course.summary || t('common.naLabel')}
                           </div>
 
                           {/* EBooks List under this Course */}
                           <div className="flex flex-col gap-2 sm:gap-2.5">
                             <span className="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                              Course EBooks & Modules ({course.ebooks?.length ?? 0})
+                              {t('myCourses.packageView.ebooksModulesHeader', { count: course.ebooks?.length ?? 0 })}
                             </span>
 
                             {!hasEBooks ? (
                               <div className="p-4 border border-dashed border-slate-200 rounded-xl bg-white text-center flex flex-col items-center justify-center gap-1.5 text-slate-400">
                                 <FileText className="w-5 h-5 text-slate-300" />
                                 <span className="text-[11.5px] sm:text-[12px] font-bold text-slate-600">
-                                  No EBooks Published for this Course (N/A)
+                                  {t('myCourses.packageView.noEbooksTitle')}
                                 </span>
                                 <p className="text-[10.5px] sm:text-[11px] text-slate-400 max-w-sm">
-                                  There are currently no eBooks or study materials published under "{course.title}" in the database.
+                                  {t('myCourses.packageView.noEbooksDesc', { title: course.title })}
                                 </p>
                               </div>
                             ) : (
@@ -508,10 +513,10 @@ export default function PackageCourseView({
                                         </div>
                                         <div className="flex flex-col min-w-0">
                                           <span className="text-[10px] sm:text-[11px] font-bold text-emerald-700">
-                                            {ebook.number || 'EBook 1'}
+                                            {ebook.number || t('myCourses.defaultEbookNumber')}
                                           </span>
                                           <h5 className="text-[12.5px] sm:text-[13.5px] font-bold text-slate-900 leading-tight truncate">
-                                            {ebook.title || 'N/A'}
+                                            {ebook.title || t('common.naLabel')}
                                           </h5>
                                         </div>
                                       </div>
@@ -529,7 +534,7 @@ export default function PackageCourseView({
                                           className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 border border-indigo-200 text-indigo-600 hover:bg-indigo-50 rounded-xl text-[11.5px] sm:text-[12px] font-bold transition-all active:scale-95 cursor-pointer"
                                         >
                                           <BookOpen className="w-3.5 h-3.5" />
-                                          <span>Read EBook</span>
+                                          <span>{t('myCourses.packageView.readEbook')}</span>
                                         </button>
 
                                         <button
@@ -537,7 +542,7 @@ export default function PackageCourseView({
                                           className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3 py-1.5 border border-emerald-200 text-emerald-600 hover:bg-emerald-50 rounded-xl text-[11.5px] sm:text-[12px] font-bold transition-all active:scale-95 cursor-pointer"
                                         >
                                           <Headphones className="w-3.5 h-3.5" />
-                                          <span>Play Audio</span>
+                                          <span>{t('myCourses.reader.playAudio')}</span>
                                         </button>
                                       </div>
                                     </div>
@@ -545,20 +550,20 @@ export default function PackageCourseView({
                                     {/* EBook Metadata: Duration, Length, Download */}
                                     <div className="flex flex-wrap items-center justify-between text-[10.5px] sm:text-[11.5px] pt-2 border-t border-slate-100 text-slate-500 gap-1.5">
                                       <span>
-                                        Duration: <strong className="text-slate-700">{ebook.duration || 'N/A'}</strong> • Length: <strong className="text-slate-700">{ebook.pages || 'N/A'}</strong>
+                                        {t('myCourses.packageView.durationLabel')} <strong className="text-slate-700">{ebook.duration || t('common.naLabel')}</strong> • {t('myCourses.packageView.lengthLabel')} <strong className="text-slate-700">{ebook.pages || t('common.naLabel')}</strong>
                                       </span>
                                       <button
                                         onClick={() => {
                                           if (ebook.pdfFilePath) {
                                             window.open(ebook.pdfFilePath, '_blank');
                                           } else {
-                                            alert(`Offline PDF: N/A for "${ebook.title || 'this eBook'}".`);
+                                            alert(t('myCourses.packageView.offlinePdfAlert', { title: ebook.title || t('myCourses.packageView.defaultEbookRef') }));
                                           }
                                         }}
                                         className="text-indigo-600 font-bold hover:underline flex items-center gap-1 cursor-pointer"
                                       >
                                         <Download className="w-3 h-3" />
-                                        <span>Download PDF</span>
+                                        <span>{t('myCourses.packageView.downloadPdf')}</span>
                                       </button>
                                     </div>
                                   </div>
@@ -581,7 +586,7 @@ export default function PackageCourseView({
               <Info className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
             <p className="text-[11.5px] sm:text-[13px] font-semibold text-indigo-950">
-              Each course in your package contains dedicated study materials and interactive eBooks you can read and listen to anytime.
+              {t('myCourses.packageView.bottomBanner')}
             </p>
           </div>
 
@@ -601,9 +606,9 @@ export default function PackageCourseView({
       <ListenToAudioModal
         isOpen={!!activeAudioModalItem}
         onClose={() => setActiveAudioModalItem(null)}
-        chapterNumber={activeAudioModalItem?.number ? activeAudioModalItem.number.replace(/\D/g, '').padStart(2, '0') : "N/A"}
-        chapterTitle={activeAudioModalItem?.chapters?.[0]?.replace(/^\d+\.\s*/, '') || activeAudioModalItem?.title || "N/A"}
-        chapterDesc={activeAudioModalItem?.summary || "N/A"}
+        chapterNumber={activeAudioModalItem?.number ? activeAudioModalItem.number.replace(/\D/g, '').padStart(2, '0') : t('common.naLabel')}
+        chapterTitle={activeAudioModalItem?.chapters?.[0]?.replace(/^\d+\.\s*/, '') || activeAudioModalItem?.title || t('common.naLabel')}
+        chapterDesc={activeAudioModalItem?.summary || t('common.naLabel')}
         audioUrlPath={activeAudioModalItem?.audioUrlPath || null}
         audioDurationSeconds={activeAudioModalItem?.audioDurationSeconds || 0}
       />

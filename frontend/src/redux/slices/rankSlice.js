@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../https/axios';
+import { t } from '../../hooks/useTranslation';
 
 // Fetch Full Overview for Rank & Achievements Page (ActionType 1)
 export const fetchUserRanksOverview = createAsyncThunk(
@@ -9,7 +10,7 @@ export const fetchUserRanksOverview = createAsyncThunk(
             const response = await api.get('/ranks');
             return response.data;
         } catch (error) {
-            return rejectWithValue(error.response?.data?.message || 'Failed to fetch rank overview');
+            return rejectWithValue(error.response?.data?.message || t('ranks.errors.fetchOverviewFailed'));
         }
     }
 );
@@ -29,7 +30,7 @@ export const fetchFilteredAchievements = createAsyncThunk(
             const response = await api.get('/ranks/achievements', { params });
             return response.data;
         } catch (error) {
-            return rejectWithValue(error.response?.data?.message || 'Failed to fetch achievements');
+            return rejectWithValue(error.response?.data?.message || t('ranks.errors.fetchAchievementsFailed'));
         }
     }
 );
@@ -42,7 +43,7 @@ export const fetchAchievementHistory = createAsyncThunk(
             const response = await api.get('/ranks/history');
             return response.data;
         } catch (error) {
-            return rejectWithValue(error.response?.data?.message || 'Failed to fetch achievement history');
+            return rejectWithValue(error.response?.data?.message || t('ranks.errors.fetchHistoryFailed'));
         }
     }
 );
@@ -55,7 +56,7 @@ export const fetchAchievementCategories = createAsyncThunk(
             const response = await api.get('/ranks/categories');
             return response.data;
         } catch (error) {
-            return rejectWithValue(error.response?.data?.message || 'Failed to fetch categories');
+            return rejectWithValue(error.response?.data?.message || t('ranks.errors.fetchCategoriesFailed'));
         }
     }
 );

@@ -14,7 +14,7 @@ export default function MobileLogin() {
       <div className="flex justify-between items-start w-full mb-[clamp(0.5rem,2dvh,0.75rem)] relative z-10 shrink-0">
         <div className="flex flex-col items-center flex-1 mt-[clamp(0.25rem,1dvh,0.5rem)]">
           <div className="w-[clamp(3rem,9dvh,4rem)] h-[clamp(3rem,9dvh,4rem)] rounded-2xl flex items-center justify-center mb-[clamp(0.25rem,1dvh,0.5rem)] overflow-hidden shadow-[0_4px_30px_rgba(0,0,0,0.1)]">
-            <img src={logoImg} alt="Eduvora Logo" className="w-full h-full object-contain" />
+            <img src={logoImg} alt={t('common.logoAlt')} className="w-full h-full object-contain" />
           </div>
           <h2 className="text-[clamp(1.125rem,4dvh,1.5rem)] font-bold text-slate-900 leading-tight tracking-tight">{t('login.logoTitle')}</h2>
           <p className="text-slate-500 text-[10px] font-semibold tracking-[0.2em] uppercase mt-0.5">{t('login.logoSubtitle')}</p>
@@ -50,7 +50,7 @@ export default function MobileLogin() {
       <div className="absolute bottom-0 left-0 w-full pointer-events-none z-0">
         <img
           src={authMobileBg}
-          alt="Background Pattern"
+          alt={t('common.bgPatternAlt')}
           className="w-full h-auto max-h-[18dvh] object-cover object-bottom opacity-80 translate-y-[1px]"
         />
       </div>

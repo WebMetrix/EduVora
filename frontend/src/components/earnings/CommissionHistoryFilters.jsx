@@ -14,7 +14,7 @@ export default function CommissionHistoryFilters({ t, loading }) {
           <div className={`flex items-center justify-between gap-3 px-4 py-2.5 bg-white border border-slate-200 rounded-xl transition-colors ${loading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:border-indigo-300'}`}>
             <div className="flex items-center gap-2 text-[13px] font-bold text-slate-700">
               <Calendar className="w-4 h-4 text-slate-500" />
-              01 May 2025 - 31 May 2025
+              {t('earnings.history.filters.dateRangePlaceholder')}
             </div>
             <ChevronDown className="w-4 h-4 text-slate-500" />
           </div>
@@ -26,8 +26,8 @@ export default function CommissionHistoryFilters({ t, loading }) {
             <CustomSelect
               options={[
                 { label: t('earnings.history.filters.allLevels'), value: '' },
-                { label: 'Level 1', value: 'Level 1' },
-                { label: 'Level 2', value: 'Level 2' },
+                { label: t('earnings.history.filters.level1'), value: 'Level 1' },
+                { label: t('earnings.history.filters.level2'), value: 'Level 2' },
               ]}
               value={levelFilter}
               onChange={(val) => setLevelFilter(val)}
@@ -43,8 +43,8 @@ export default function CommissionHistoryFilters({ t, loading }) {
             <CustomSelect
               options={[
                 { label: t('earnings.history.filters.allTypes'), value: '' },
-                { label: 'Package Purchase', value: 'Package Purchase' },
-                { label: 'Package Upgrade', value: 'Package Upgrade' },
+                { label: t('earnings.history.filters.packagePurchase'), value: 'Package Purchase' },
+                { label: t('earnings.history.filters.packageUpgrade'), value: 'Package Upgrade' },
               ]}
               value={typeFilter}
               onChange={(val) => setTypeFilter(val)}

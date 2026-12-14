@@ -3,6 +3,7 @@ import {
     Trophy, Star, Users, DollarSign, Target, ArrowUpCircle, 
     Award, Sparkles, CheckCircle2, Clock, Lock, ShieldCheck, Zap
 } from 'lucide-react';
+import { t } from '../hooks/useTranslation';
 
 /**
  * Returns the appropriate Lucide icon component for an achievement by name
@@ -34,12 +35,12 @@ export const getAchievementIcon = (iconName, className = "w-5 h-5") => {
 /**
  * Maps rank names to consistent color palettes, gradients, and badges
  */
-export const getRankTheme = (rankName = 'Bronze') => {
+export const getRankTheme = (rankName = t('ranks.tiers.bronze')) => {
     const name = (rankName || '').toLowerCase();
     switch (name) {
         case 'silver':
             return {
-                name: 'Silver',
+                name: t('ranks.tiers.silver'),
                 color: '#C0C0C0',
                 textClass: 'text-slate-700',
                 bgGradient: 'from-[#F8FAFC] to-[#EDF2F7]',
@@ -52,7 +53,7 @@ export const getRankTheme = (rankName = 'Bronze') => {
             };
         case 'gold':
             return {
-                name: 'Gold',
+                name: t('ranks.tiers.gold'),
                 color: '#FFD700',
                 textClass: 'text-amber-800',
                 bgGradient: 'from-[#FFFCF1] to-[#FFF8E1]',
@@ -65,7 +66,7 @@ export const getRankTheme = (rankName = 'Bronze') => {
             };
         case 'platinum':
             return {
-                name: 'Platinum',
+                name: t('ranks.tiers.platinum'),
                 color: '#E5E4E2',
                 textClass: 'text-indigo-900',
                 bgGradient: 'from-[#F5F3FF] to-[#EDE9FE]',
@@ -78,7 +79,7 @@ export const getRankTheme = (rankName = 'Bronze') => {
             };
         case 'diamond':
             return {
-                name: 'Diamond',
+                name: t('ranks.tiers.diamond'),
                 color: '#B9F2FF',
                 textClass: 'text-cyan-900',
                 bgGradient: 'from-[#F0FDFA] to-[#CCFBF1]',
@@ -92,7 +93,7 @@ export const getRankTheme = (rankName = 'Bronze') => {
         case 'bronze':
         default:
             return {
-                name: 'Bronze',
+                name: t('ranks.tiers.bronze'),
                 color: '#CD7F32',
                 textClass: 'text-amber-900',
                 bgGradient: 'from-[#FFFDF7] to-[#FEF3C7]',
@@ -110,9 +111,9 @@ export const getRankTheme = (rankName = 'Bronze') => {
  * Format date string into readable format (e.g., '15 Sep 2026')
  */
 export const formatRankDate = (dateStr) => {
-    if (!dateStr) return '-';
+    if (!dateStr) return t('common.notAvailable');
     const dateObj = new Date(dateStr);
-    if (isNaN(dateObj.getTime())) return '-';
+    if (isNaN(dateObj.getTime())) return t('common.notAvailable');
 
     return dateObj.toLocaleDateString('en-GB', {
         day: '2-digit',

@@ -20,8 +20,8 @@ export default function TeamDashboard() {
   };
 
   const getGrowthLabel = () => {
-    if (trendFilter === 'quarterly') return 'Quarterly Growth';
-    if (trendFilter === 'yearly') return 'Yearly Growth';
+    if (trendFilter === 'quarterly') return t('network.dashboard.quarterlyGrowth');
+    if (trendFilter === 'yearly') return t('network.dashboard.yearlyGrowth');
     return t('network.dashboard.monthlyGrowth');
   };
 
@@ -100,8 +100,8 @@ export default function TeamDashboard() {
           <CustomSelect
             options={[
               { label: t('network.charts.thisMonth'), value: 'monthly' },
-              { label: 'Quarterly', value: 'quarterly' },
-              { label: 'Yearly', value: 'yearly' }
+              { label: t('network.dashboard.quarterly'), value: 'quarterly' },
+              { label: t('network.dashboard.yearly'), value: 'yearly' }
             ]}
             value={trendFilter}
             onChange={(val) => setTrendFilter(val)}

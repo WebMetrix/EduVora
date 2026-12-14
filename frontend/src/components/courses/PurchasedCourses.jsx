@@ -7,33 +7,33 @@ export default function PurchasedCourses({ t, searchQuery, statusFilter = '' }) 
   const courses = [
     {
       id: 1,
-      title: "Digital Marketing Mastery",
+      title: t('myCourses.mockCourses.c1Title'),
       level: "beginner",
-      description: "Learn the essential strategies of digital marketing and grow your online business.",
+      description: t('myCourses.mockCourses.c1Desc'),
       modules: 12,
-      duration: "8h 45m",
+      duration: t('myCourses.mockCourses.c1Duration'),
       status: "inProgress",
       image: "https://images.unsplash.com/photo-1432888498266-38ffec3eaf0a?q=80&w=600&auto=format&fit=crop",
       theme: "purple"
     },
     {
       id: 2,
-      title: "Social Media Marketing Secrets",
+      title: t('myCourses.mockCourses.c2Title'),
       level: "intermediate",
-      description: "Master social media platforms and create engaging content that converts.",
+      description: t('myCourses.mockCourses.c2Desc'),
       modules: 10,
-      duration: "6h 20m",
+      duration: t('myCourses.mockCourses.c2Duration'),
       status: "completed",
       image: "https://images.unsplash.com/photo-1611162617474-5b21e879e113?q=80&w=600&auto=format&fit=crop",
       theme: "green"
     },
     {
       id: 3,
-      title: "Affiliate Marketing Pro",
+      title: t('myCourses.mockCourses.c3Title'),
       level: "advanced",
-      description: "Build passive income streams through affiliate marketing and partnerships.",
+      description: t('myCourses.mockCourses.c3Desc'),
       modules: 15,
-      duration: "9h 25m",
+      duration: t('myCourses.mockCourses.c3Duration'),
       status: "notStarted",
       image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?q=80&w=600&auto=format&fit=crop",
       theme: "blue"
@@ -152,7 +152,7 @@ export default function PurchasedCourses({ t, searchQuery, statusFilter = '' }) 
       ))}
       {filteredCourses.length === 0 && (
         <div className="col-span-full py-12 text-center text-slate-500 font-medium">
-          No courses found matching "{searchQuery}"
+          {t('myCourses.noCoursesMatch', { query: searchQuery })}
         </div>
       )}
     </div>

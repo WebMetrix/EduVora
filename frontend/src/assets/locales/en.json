@@ -5,7 +5,66 @@
     "loadingDots": "...",
     "loading": "Loading...",
     "editing": "Validating Credentials",
-    "processing": "Saving"
+    "processing": "Saving",
+    "notAvailable": "-",
+    "na": "N/A",
+    "errorBoundaryTitle": "Something went wrong.",
+    "logoAlt": "Eduvora Logo",
+    "brandNameAlt": "EduVora",
+    "illustrationAlt": "Illustration",
+    "bgPatternAlt": "Background Pattern",
+    "datePicker": {
+      "selectToday": "Select Today",
+      "monthsShort": [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug",
+        "Sep",
+        "Oct",
+        "Nov",
+        "Dec"
+      ],
+      "monthsFull": [
+        "January",
+        "February",
+        "March",
+        "April",
+        "May",
+        "June",
+        "July",
+        "August",
+        "September",
+        "October",
+        "November",
+        "December"
+      ],
+      "daysShort": [
+        "Mo",
+        "Tu",
+        "We",
+        "Th",
+        "Fr",
+        "Sa",
+        "Su"
+      ]
+    },
+    "currencyZero": "₹ 0.00",
+    "cancel": "Cancel",
+    "save": "Save",
+    "profileAlt": "Profile",
+    "avatarAlt": "Avatar",
+    "pagination": {
+      "option10": "10",
+      "option20": "20",
+      "option30": "30"
+    },
+    "naLabel": "N/A",
+    "noEntries": "No entries to show"
   },
   "toast": {
     "wallet": {
@@ -35,7 +94,9 @@
       "sendOtpFailedBackup": "Failed to send OTP",
       "invalidOtpBackup": "Invalid OTP",
       "resendOtpFailedBackup": "Failed to resend OTP",
-      "passwordResetFailedBackup": "Password reset failed"
+      "passwordResetFailedBackup": "Password reset failed",
+      "unauthorized": "Unauthorized access",
+      "unauthorizedMissingToken": "Unauthorized access: missing authentication token"
     },
     "profile": {
       "loadFailed": "Failed to load profile data",
@@ -55,8 +116,12 @@
       "codeCopied": "Referral code copied!",
       "linkCopied": "Referral link copied!",
       "pngDownloaded": "QR Code downloaded as PNG!",
-      "pdfDownloaded": "QR Code downloaded as PDF!"
-    }
+      "pdfDownloaded": "QR Code downloaded as PDF!",
+      "copyLinkFailed": "Failed to copy link",
+      "copyCodeFailed": "Failed to copy code",
+      "instagramShareCopied": "Link copied! Paste it in your Instagram messages."
+    },
+    "error": "Something went wrong. Please try again."
   },
   "login": {
     "title": "Welcome Back!",
@@ -123,7 +188,10 @@
     "passwordsDoNotMatch": "Passwords don't match",
     "otpSent": "OTP Sent",
     "sending": "Sending...",
-    "creating": "Creating..."
+    "creating": "Creating...",
+    "verifyBtn": "Verify",
+    "verifiedBadge": "Verified",
+    "resendOtp": "Resend OTP"
   },
   "forgot": {
     "heroSubtitle": "Reset your password and get back to learning, sharing and earning.",
@@ -171,7 +239,8 @@
     "contactSupport": "Contact Support",
     "passwordsMatch": "Passwords match",
     "passwordsDoNotMatch": "Passwords don't match",
-    "resettingBtn": "Resetting..."
+    "resettingBtn": "Resetting...",
+    "passwordMaskPlaceholder": "••••••••••••"
   },
   "dashboard": {
     "nav": {
@@ -190,18 +259,22 @@
       "settings": "Settings",
       "support": "Support",
       "helpSupport": "Help & Support",
-      "logout": "Logout"
+      "logout": "Logout",
+      "mobilePagesTab": "Pages",
+      "mobileUserTab": "User"
     },
     "upgrade": {
       "title": "Go Diamond",
       "desc": "Upgrade your plan and unlock more benefits.",
-      "button": "Upgrade Now"
+      "button": "Upgrade Now",
+      "goTier": "Go {{tier}}"
     },
     "superadmin": {
       "userManagement": "User Management",
       "allUsers": "All Users",
       "createUser": "Create User",
       "title": "Super Admin",
+      "initials": "SA",
       "accessDesc": "You have full access to manage all users and system settings."
     },
     "mock": {
@@ -227,7 +300,9 @@
       "activeReferrals": "Active Referrals",
       "coursesSold": "Courses Sold",
       "totalCommission": "Total Commission",
-      "vsLastMonth": "vs last month"
+      "vsLastMonth": "vs last month",
+      "thisQuarter": "This Quarter",
+      "thisYear": "This Year"
     },
     "packages": {
       "title": "Available Packages",
@@ -313,7 +388,52 @@
         "securePayment": "Secure Payment",
         "secureDesc": "Your payment information is safe and encrypted with 256-bit SSL security.",
         "secureBadge": "100% Secure",
-        "whatYouWillGet": "What you will get:"
+        "whatYouWillGet": "What you will get:",
+        "zeroPrice": "₹0",
+        "zeroNum": "0",
+        "defaultPackageName": "Demo Package",
+        "initiateFailed": "Failed to initiate payment. Check console and ensure backend is running.",
+        "sessionFailed": "Failed to create payment session",
+        "mobileRequired": "Mobile number is required to proceed with payment.",
+        "processing": "Processing..."
+      },
+      "loadingName": "Loading...",
+      "loadingPrice": "₹...",
+      "skeletonLineShort": "Placeholder for a standard line",
+      "skeletonLineLong": "Placeholder for a slightly longer wrapping line",
+      "compare": {
+        "title": "Compare Packages",
+        "packageFeatures": "Package Features",
+        "oneTimePayment": "One Time Payment",
+        "purchaseNow": "Purchase Now",
+        "footerTitle": "All packages are one-time payments with lifetime access.",
+        "footerDesc": "Choose the package that best fits your goals and start your journey today!",
+        "features": {
+          "accessFeatures": "Access to Package Features",
+          "allDiamond": "All Diamond Features",
+          "allGold": "All Gold Features",
+          "allSilver": "All Silver Features",
+          "allBronze": "All Bronze Features",
+          "additionalCourses": "Additional Courses",
+          "unlimited": "Unlimited",
+          "advanced": "Advanced",
+          "basic": "Basic",
+          "limited": "Limited",
+          "highestEarning": "Highest level earning plan",
+          "upTo40": "Up to 40%",
+          "upTo25": "Up to 25%",
+          "upTo15": "Up to 15%",
+          "upTo5": "Up to 5%",
+          "advancedCourses": "Advanced level courses",
+          "prioritySupport": "Priority Member Support",
+          "highPriority": "High Priority",
+          "normalPriority": "Normal Priority",
+          "vipSupport": "24/7 VIP Support",
+          "emailSupport": "Email Support",
+          "communityAccess": "Community Access",
+          "exclusive": "Exclusive",
+          "standard": "Standard"
+        }
       }
     },
     "activities": {
@@ -323,7 +443,21 @@
       "newSignup": "New Signup",
       "sale": "Sale",
       "completed": "Completed",
-      "noActivities": "No recent activities"
+      "noActivities": "No recent activities",
+      "networkJoinTitle": "{{name}} joined your network",
+      "saleTitle": "Package \"{{name}}\" sold",
+      "commCreditTitle": "Commission of ₹{{amount}} credited",
+      "credited": "Credited",
+      "rankUpgradeTitle": "Rank upgraded to {{rank}}",
+      "achievement": "Achievement",
+      "packageUpgradeTitle": "Upgraded to {{name}}",
+      "upgrade": "Upgrade",
+      "withdrawalSuccessTitle": "Withdrawal of ₹{{amount}} successful",
+      "payout": "Payout",
+      "kycApprovedTitle": "KYC Application Approved",
+      "verified": "Verified",
+      "defaultActivity": "Activity",
+      "info": "Info"
     },
     "info": {
       "secureTitle": "Secure & Safe",
@@ -383,7 +517,11 @@
       "thisMonth": "This Month",
       "vsLastMonth": "vs last month",
       "vsLastQuarter": "vs last quarter",
-      "vsLastYear": "vs last year"
+      "vsLastYear": "vs last year",
+      "quarterly": "Quarterly",
+      "yearly": "Yearly",
+      "quarterlyGrowth": "Quarterly Growth",
+      "yearlyGrowth": "Yearly Growth"
     },
     "charts": {
       "referralGrowth": "Referral Growth",
@@ -402,7 +540,8 @@
       "search": "Search",
       "refresh": "Refresh",
       "totalMembers": "Total Members",
-      "levels": "Levels"
+      "levels": "Levels",
+      "resetZoom": "Reset Zoom"
     },
     "tree": {
       "you": "You",
@@ -455,7 +594,6 @@
       "goldRank": "★ Gold Rank",
       "ProfilePictureSuccessfullyUpdated": "Profile Picture Successfully Updated!"
     },
-
     "errors": {
       "fetchFailed": "Failed to fetch profile"
     },
@@ -489,12 +627,16 @@
       "ifscCode": "IFSC Code",
       "accountType": "Account Type",
       "branch": "Branch",
-      "edit": "Edit"
+      "edit": "Edit",
+      "additionalNotes": "Additional Notes",
+      "noAdditionalNotes": "No additional notes provided"
     },
     "about": {
       "title": "About Me",
       "subtitle": "Tell us something about yourself",
-      "empty": "No about me provided yet."
+      "empty": "No about me provided yet.",
+      "placeholder": "Write something about yourself (max 200 characters)...",
+      "charCount": "{{count}} / {{max}} characters"
     },
     "overview": {
       "title": "Account Overview",
@@ -521,6 +663,33 @@
     "safe": {
       "title": "Your information is safe with us.",
       "desc": "We use industry-standard security to protect your data and privacy."
+    },
+    "changePassword": {
+      "secureTitle": "Keep Your Account Secure",
+      "secureDesc": "A strong password protects your account and personal information from unauthorized access.",
+      "currentPassword": "Current Password",
+      "currentPasswordPlaceholder": "Enter your current password",
+      "newPassword": "New Password",
+      "newPasswordPlaceholder": "Enter your new password",
+      "confirmPassword": "Confirm New Password",
+      "confirmPasswordPlaceholder": "Confirm your new password",
+      "mustContain": "Password must contain:",
+      "ruleLength": "At least 8 characters",
+      "ruleUpper": "One uppercase letter (A-Z)",
+      "ruleLower": "One lowercase letter (a-z)",
+      "ruleNumber": "One number (0-9)",
+      "ruleSpecial": "One special character (!@#$%^&*)",
+      "passwordsMatch": "Passwords match",
+      "passwordsDoNotMatch": "Passwords don't match",
+      "cancelBtn": "Cancel",
+      "updateBtn": "Update Password",
+      "updatedAlert": "Password updated successfully!",
+      "tipLabel": "Tip:",
+      "tipText": "Avoid using easily guessable information like your name, birthdate, or common words.",
+      "strengthWeak": "Weak",
+      "strengthFair": "Fair",
+      "strengthGood": "Good",
+      "strengthStrong": "Strong"
     }
   },
   "completeProfile": {
@@ -606,6 +775,18 @@
       "married": "Married",
       "in": "Indian",
       "india": "India"
+    },
+    "matched": "Matched",
+    "mismatch": "Mismatch",
+    "steps": {
+      "personalSubtitle": "Add your personal details",
+      "contactTitle": "Contact Info",
+      "contactSubtitle": "Add contact details",
+      "addressTitle": "Address Info",
+      "addressSubtitle": "Add address details",
+      "bankTitle": "Bank Info",
+      "bankSubtitle": "Add bank details",
+      "reviewSubtitle": "Review your details"
     }
   },
   "myReferrals": {
@@ -670,7 +851,39 @@
       "statusRegistered": "Registered",
       "statusCancelled": "Cancelled",
       "levelPrefix": "Level ",
-      "rowsPerPage": "Rows per page:"
+      "rowsPerPage": "Rows per page:",
+      "allTime": "All Time",
+      "noReferrals": "No referrals found",
+      "exportSheet": "Referrals",
+      "exportFile": "Referrals_Report",
+      "exportPackageHeader": "Package Name"
+    },
+    "defaultCode": "CODE",
+    "qrAlt": "Referral QR Code",
+    "shareDefaultText": "Join EduVora using my referral!",
+    "shareTitle": "Eduvora Referral",
+    "shareQRText": "Scan this QR code to join Eduvora!",
+    "shareLinkText": "Join Eduvora with my referral link!",
+    "qrPrint": {
+      "pageTitle": "Eduvora Referral QR",
+      "brandName": "EDUVORA",
+      "platformTagline": "EDTECH PLATFORM",
+      "heroTitlePre": "Join ",
+      "heroTitleBrand": "Eduvora",
+      "heroTitlePost": " Today!",
+      "subtitle": "Scan this QR code to register with my referral!",
+      "referralCodeLabel": "Referral Code",
+      "step1Title": "Invite Friends",
+      "step1Desc": "Share your referral link or QR code",
+      "step2Title": "They Register",
+      "step2Desc": "Your friends sign up using your referral",
+      "step3Title": "You Earn Rewards",
+      "step3Desc": "Earn points and unlock exciting benefits",
+      "step4Title": "Unlock More",
+      "step4Desc": "Climb ranks and enjoy premium perks",
+      "footerSlogan1": "Learn • Connect • Grow",
+      "footerSlogan2": "with Eduvora",
+      "footerUrl": "www.eduvora.com"
     }
   },
   "myCourses": {
@@ -739,6 +952,148 @@
       "defaultModules": "12",
       "defaultLessons": "48",
       "defaultDuration": "8h 45m"
+    },
+    "noCoursesMatch": "No courses found matching \"{{query}}\"",
+    "defaultEbookNumber": "EBook 1",
+    "defaultEbookTitle": "Introduction to Financial Freedom",
+    "defaultPackageTag": "Package 1",
+    "packagePrefix": "Package {{id}}",
+    "backToPackage": "Back to Package",
+    "errors": {
+      "fetchFailed": "Failed to fetch courses overview",
+      "readerFailed": "Failed to fetch eBook reader details",
+      "saveProgressFailed": "Failed to save progress",
+      "audioFailed": "Failed to fetch audio track"
+    },
+    "mockCourses": {
+      "c1Title": "Digital Marketing Mastery",
+      "c1Desc": "Learn the essential strategies of digital marketing and grow your online business.",
+      "c1Modules": "12 Modules",
+      "c1Duration": "8h 45m",
+      "c1Date": "18 May 2025",
+      "c2Title": "Social Media Marketing Secrets",
+      "c2Desc": "Master social media platforms and create engaging content that converts.",
+      "c2Modules": "10 Modules",
+      "c2Duration": "6h 20m",
+      "c2Date": "10 May 2025",
+      "c3Title": "Affiliate Marketing Pro",
+      "c3Desc": "Build passive income streams through affiliate marketing and partnerships.",
+      "c3Modules": "15 Modules",
+      "c3Duration": "9h 25m",
+      "c3Date": "05 May 2025"
+    },
+    "reader": {
+      "bookView": "Book View",
+      "ebookContentsTab": "📑 EBook Contents",
+      "listenAudio": "Listen Audio",
+      "jumpTo": "Jump to",
+      "pageOption": "Page {{page}}",
+      "page1Na": "Page 1 (N/A)",
+      "zoomOut": "Zoom out",
+      "zoomIn": "Zoom in",
+      "bookmark": "Bookmark",
+      "fullscreen": "Fullscreen",
+      "loadingChapter": "Loading chapter from database...",
+      "chapterDetailsNa": "Chapter Details: N/A",
+      "noChaptersConfigured": "No chapters have been configured for this eBook in the database yet. Content will load dynamically once added.",
+      "chapterHeading": "CHAPTER {{num}}",
+      "noSummaryNa": "N/A - No summary provided for this chapter.",
+      "chapterIllustrationAlt": "Chapter Illustration",
+      "illustrationNa": "Illustration: N/A",
+      "prevPageAria": "Previous Page",
+      "nextPageAria": "Next Page",
+      "pageProgress": "{{current}} / {{total}}",
+      "page1NaBadge": "Page 1 / N/A",
+      "ebookContents": "EBook Contents",
+      "completedPct": "{{pct}}% Completed",
+      "noChaptersAvailable": "No chapters available for this eBook (N/A).",
+      "pageRange": "Page {{start}} - {{end}}",
+      "listenInsteadTitle": "Want to listen instead?",
+      "listenInsteadDesc": "Listen to the audio version of this eBook.",
+      "playAudio": "Play Audio"
+    },
+    "readerModal": {
+      "downloadAlert": "Starting download for \"{{title}}.pdf\"",
+      "downloadPdf": "Download PDF",
+      "closeReaderAria": "Close reader",
+      "chapterOf": "CHAPTER {{current}} OF {{total}}",
+      "pageOf": "PAGE {{current}} / {{total}}",
+      "placeholderP1": "In this module, we examine the practical applications and strategic mindset required to excel. Mastery is not merely about accumulating information; it is about deliberate execution, disciplined habit formation, and continuous iteration.",
+      "keyTakeaway": "Key Takeaway",
+      "placeholderQuote": "\"Consistency compounds faster than intensity. The small adjustments you commit to every single day produce exponential results over time.\"",
+      "placeholderP2": "As you study this material, make sure to take reflective notes and pair your theoretical insights with immediate action. Every chapter is structured to build upon the previous milestone, giving you a comprehensive roadmap toward sustainable growth.",
+      "prevChapter": "Previous Chapter",
+      "pageOfFull": "Page {{current}} of {{total}}",
+      "nextChapter": "Next Chapter"
+    },
+    "audioPlayer": {
+      "title": "Audio Masterclass",
+      "defaultDuration": "18m audio",
+      "rewind15": "Rewind 15 seconds",
+      "forward15": "Forward 15 seconds",
+      "backgroundActive": "Background playback active",
+      "done": "Done"
+    },
+    "audioModal": {
+      "title": "Listen to Audio",
+      "closeAria": "Close audio player",
+      "artworkAlt": "Chapter Artwork",
+      "chShort": "Ch {{num}}",
+      "artworkNa": "Artwork: N/A",
+      "chapterLabel": "Chapter {{num}}",
+      "unavailableNotice": "Audio track file is currently N/A for this chapter in the database.",
+      "rewind10": "Rewind 10 seconds",
+      "prevChapter": "Previous chapter",
+      "pauseAria": "Pause audio",
+      "playAria": "Play audio",
+      "nextChapter": "Next chapter",
+      "forward10": "Forward 10 seconds",
+      "speeds": [
+        "0.75x",
+        "1.0x",
+        "1.25x",
+        "1.5x",
+        "2.0x"
+      ]
+    },
+    "packageView": {
+      "loadingCourses": "Loading courses from database...",
+      "noPackagesTitle": "No Course Packages Found",
+      "noPackagesDesc": "No course packages have been unlocked for your account yet. Once you purchase or activate a course package, its courses, eBooks, and audio lessons will appear here automatically.",
+      "packagesTab": "📦 Packages",
+      "courseDetailsFallback": "Course Details",
+      "purchasedPackages": "Purchased Packages",
+      "availableCount": "{{count}} Available",
+      "coverNa": "Cover: N/A",
+      "coursesCount": "{{count}} Courses",
+      "ebooksCount": "{{count}} EBooks",
+      "audioCount": "{{count}} Audio",
+      "packageFallback": "Package",
+      "coursesLabel": "Courses",
+      "ebooksLabel": "EBooks",
+      "audioFilesLabel": "Audio Files",
+      "purchasedLabel": "Purchased",
+      "materialsTitle": "Courses & Study Materials",
+      "materialsSubtitle": "Select a course to view its curriculum and study materials.",
+      "expandAll": "Expand All",
+      "collapseAll": "Collapse All",
+      "noCoursesConfiguredTitle": "No Courses Configured (N/A)",
+      "noCoursesConfiguredDesc": "There are currently no courses configured for this package in the database.",
+      "coursePrefix": "Course {{id}}",
+      "ebookCountLabel": "{{count}} {{unit}}",
+      "ebookSingular": "EBook",
+      "ebookPlural": "EBooks",
+      "courseOverviewPrefix": "Course Overview: ",
+      "ebooksModulesHeader": "Course EBooks & Modules ({{count}})",
+      "noEbooksTitle": "No EBooks Published for this Course (N/A)",
+      "noEbooksDesc": "There are currently no eBooks or study materials published under \"{{title}}\" in the database.",
+      "durationLabel": "Duration:",
+      "lengthLabel": "Length:",
+      "offlinePdfAlert": "Offline PDF: N/A for \"{{title}}\".",
+      "defaultEbookRef": "this eBook",
+      "downloadPdf": "Download PDF",
+      "bottomBanner": "Each course in your package contains dedicated study materials and interactive eBooks you can read and listen to anytime.",
+      "readEbook": "Read EBook"
     }
   },
   "orders": {
@@ -820,6 +1175,13 @@
       "failedDesc": "Your payment could not be processed. Please retry.",
       "copied": "Order ID copied to clipboard!",
       "noInvoice": "Invoice is not available for this order."
+    },
+    "defaultPaymentMethod": "Net Banking",
+    "errors": {
+      "fetchFailed": "Failed to fetch orders",
+      "detailsFailed": "Failed to fetch order details",
+      "exportFailed": "Failed to export orders",
+      "downloadInvoiceFailed": "Failed to download invoice"
     }
   },
   "coursePlayer": {
@@ -836,13 +1198,41 @@
     "yourProgress": "Your Progress",
     "needHelp": "Need Help?",
     "stuckText": "If you're stuck somewhere,\nour support team is here to help.",
-    "contactSupport": "Contact Support"
+    "contactSupport": "Contact Support",
+    "videoThumbnailAlt": "Video Thumbnail",
+    "ofText": "of",
+    "speedLabel": "1x",
+    "ccLabel": "CC",
+    "samplePreviewTime": "06:20",
+    "mock": {
+      "title": "Digital Marketing Mastery",
+      "totalDuration": "4h 35m",
+      "m1Title": "Introduction",
+      "l1Title": "1. Introduction to Digital Marketing",
+      "l1Desc": "In this lesson, you will learn the basics of digital marketing, its importance, and how it helps businesses grow online.",
+      "l1Learn1": "Understand the basics of digital marketing",
+      "l1Learn2": "Learn key digital marketing channels",
+      "l1Learn3": "Know the benefits for business growth",
+      "l2Title": "2. Importance of Digital Marketing",
+      "l3Title": "3. Digital Marketing vs Traditional Marketing",
+      "m2Title": "Website & Landing Pages",
+      "l4Title": "1. Basics of Website Design",
+      "l5Title": "2. High Converting Landing Pages",
+      "m3Title": "SEO Basics",
+      "l6Title": "1. What is SEO?",
+      "l7Title": "2. On-Page SEO",
+      "l8Title": "3. Off-Page SEO",
+      "m4Title": "Social Media Marketing",
+      "m5Title": "Email Marketing",
+      "m6Title": "Analytics & Tools"
+    }
   },
   "accessDenied": {
     "generic": {
       "title": "Access Denied",
       "desc": "Sorry, you don't have permission to access this page. If you believe this is a mistake, please contact support.",
-      "goToLogin": "Go to Login"
+      "goToLogin": "Go to Login",
+      "imageAlt": "403 Access Denied"
     },
     "course": {
       "title": "Access Denied",
@@ -851,7 +1241,8 @@
       "goToHome": "Go to Home",
       "purchaseCourse": "Purchase a Course",
       "whyPurchase": "Why purchase a course?",
-      "whyPurchaseDesc": "Get access to high-quality videos, quizzes, assignments, and earn certificates to grow your skills."
+      "whyPurchaseDesc": "Get access to high-quality videos, quizzes, assignments, and earn certificates to grow your skills.",
+      "imageAlt": "Course Access Denied"
     }
   },
   "payment": {
@@ -885,6 +1276,13 @@
       "tryAgain": "Please try again or use a different payment method.",
       "dashboard": "Go to Dashboard",
       "retry": "Retry Payment"
+    },
+    "defaultOrderId": "ORD987654321",
+    "defaultAmount": "₹5,898",
+    "defaultPackageName": "Gold Package",
+    "defaultPackagePrice": "₹4,999",
+    "errors": {
+      "createOrderFailed": "Failed to create payment session"
     }
   },
   "earnings": {
@@ -924,7 +1322,8 @@
       "other": "Other Earnings",
       "directPercent": "Direct",
       "level1Percent": "Level 1",
-      "level2Percent": "Level 2"
+      "level2Percent": "Level 2",
+      "otherPercent": "Other"
     },
     "table": {
       "recent": "Recent Commission",
@@ -965,6 +1364,19 @@
           "amount": "Amount (₹)",
           "status": "Status",
           "referenceId": "Reference ID"
+        },
+        "showing": "Showing {{start}} to {{end}} of {{total}} entries",
+        "received": "Received",
+        "withdrawal": "Withdrawal",
+        "pending": "Pending",
+        "exportFile": "Wallet_Transactions",
+        "exportColumns": {
+          "transactionId": "Transaction ID",
+          "date": "Date",
+          "type": "Type",
+          "description": "Description",
+          "amount": "Amount",
+          "status": "Status"
         }
       },
       "details": {
@@ -976,7 +1388,9 @@
         "lastUpdated": "Last Updated",
         "withdrawNow": "Withdraw Now",
         "verifyKycFirst": "Please verify KYC first",
-        "verifyKycBtn": "Verify KYC"
+        "verifyKycBtn": "Verify KYC",
+        "active": "Active",
+        "inactive": "Inactive"
       },
       "actions": {
         "title": "Quick Actions",
@@ -1007,7 +1421,12 @@
         "allLevels": "All Levels",
         "allTypes": "All Types",
         "export": "Export",
-        "filter": "Filter"
+        "filter": "Filter",
+        "dateRangePlaceholder": "01 May 2025 - 31 May 2025",
+        "level1": "Level 1",
+        "level2": "Level 2",
+        "packagePurchase": "Package Purchase",
+        "packageUpgrade": "Package Upgrade"
       },
       "table": {
         "dateTime": "Date & Time",
@@ -1017,7 +1436,21 @@
         "description": "Description",
         "amount": "Amount (₹)",
         "status": "Status",
-        "idPrefix": "ID: "
+        "idPrefix": "ID: ",
+        "levelPrefix": "Level {{level}}",
+        "defaultInitial": "U",
+        "exportFile": "Commission_History",
+        "exportColumns": {
+          "ledgerId": "Ledger ID",
+          "date": "Date",
+          "fromUserId": "From User ID",
+          "fromUserName": "From User Name",
+          "level": "Level",
+          "type": "Type",
+          "description": "Description",
+          "amount": "Amount",
+          "status": "Status"
+        }
       }
     },
     "withdraw": {
@@ -1027,13 +1460,28 @@
       "withdrawAmount": "Withdraw Amount",
       "withdrawalMethod": "Withdrawal Method",
       "bankTransfer": "Bank Transfer",
-      "selectBankAccount": "Select Bank Account"
+      "selectBankAccount": "Select Bank Account",
+      "minError": "Minimum withdrawal amount is ₹{{amount}}",
+      "insufficientBalance": "Insufficient wallet balance",
+      "successToast": "Withdrawal request successfully processed!",
+      "amountPlaceholder": "Enter amount",
+      "minHint": "Minimum withdrawal amount: ₹ {{amount}}",
+      "registeredBank": "Registered Bank Account",
+      "registeredBankDesc": "Funds will be sent to your primary profile bank",
+      "processingNotice": "Withdrawals are processed within 24-48 working hours on business days.",
+      "cancelBtn": "Cancel",
+      "processingBtn": "Processing...",
+      "confirmBtn": "Confirm Withdrawal"
     },
     "transactions": {
       "action": "Action",
       "details": "Details",
       "noTransactions": "No transactions found.",
       "viewDetailsAction": "View Details"
+    },
+    "errors": {
+      "fetchFailed": "Failed to fetch earnings",
+      "withdrawFailed": "Failed to process withdrawal"
     }
   },
   "kyc": {
@@ -1190,6 +1638,651 @@
       "updateTitle": "Need to update something?",
       "updateDesc": "If you want to update any information or documents, you can edit your information at any time.",
       "editBtn": "Edit Information"
+    },
+    "errors": {
+      "fetchFailed": "Failed to fetch KYC details",
+      "fetchIdentityTypesFailed": "Failed to fetch identity proof types"
+    }
+  },
+  "referrals": {
+    "errors": {
+      "fetchFailed": "Failed to fetch referrals data"
+    }
+  },
+  "payouts": {
+    "title": "Payouts",
+    "requestsTitle": "Payout Requests",
+    "breadcrumbHome": "Home",
+    "requestPayoutBtn": "Request Payout",
+    "tabs": {
+      "history": "Payout History",
+      "requests": "Payout Requests",
+      "methods": "Payout Methods"
+    },
+    "export": {
+      "colIndex": "#",
+      "colTransactionId": "Transaction ID",
+      "colRequestDate": "Request Date",
+      "colProcessedDate": "Processed Date",
+      "colAmount": "Amount",
+      "colMethod": "Payout Method",
+      "colStatus": "Status",
+      "colRemarks": "Remarks",
+      "fileRequests": "Eduvora_Payout_Requests",
+      "fileHistory": "Eduvora_Payouts_Statement",
+      "sheetRequests": "Payout Requests",
+      "sheetHistory": "Payouts",
+      "successToast": "Report exported successfully!",
+      "errorToast": "Failed to export statement"
+    },
+    "methods": {
+      "bankTransfer": "Bank Transfer",
+      "upi": "UPI",
+      "paypal": "PayPal",
+      "bankDesc": "Transfer to your registered bank account",
+      "upiDesc": "Transfer to your UPI ID",
+      "paypalDesc": "Transfer to your PayPal account",
+      "defaultBankDetail": "•••• 1234",
+      "defaultBankMasked": "**** 1234",
+      "defaultBankWithName": "•••• 1234 (HDFC Bank)",
+      "defaultBankTitle": "HDFC Bank Account",
+      "defaultBankIfsc": "SBIN0001234",
+      "defaultAccountHolder": "Subham Chakraborty",
+      "defaultUpiTitle": "UPI Virtual Payment Address",
+      "defaultUpiDetail": "subham@upi",
+      "defaultPaypalTitle": "PayPal Account",
+      "defaultPaypalDetail": "subham@gmail.com",
+      "defaultPaypalShortDetail": "subham@gmail",
+      "verified": "Verified",
+      "notVerified": "Not Verified",
+      "newBankTitleSuffix": " (Bank)"
+    },
+    "remarksDefault": "Under process",
+    "requestSubmittedToast": "Payout request of ₹{{amount}} submitted successfully!",
+    "stats": {
+      "history": {
+        "earningsTitle": "Total Earnings",
+        "earningsSubtitle": "All-time commission earned",
+        "earningsTooltip": "Total cumulative commission and affiliate earnings earned to date.",
+        "paidOutTitle": "Total Paid Out",
+        "paidOutSubtitle": "Successfully transferred",
+        "paidOutTooltip": "Total amount successfully credited to your bank or payout accounts.",
+        "pendingTitle": "Pending Payouts",
+        "pendingSubtitle": "Under verification / processing",
+        "pendingTooltip": "Payout requests currently under verification or bank processing.",
+        "availableTitle": "Available Balance",
+        "availableSubtitle": "Eligible for instant withdrawal",
+        "availableTooltip": "Current eligible balance ready to be withdrawn anytime (min ₹500.00)."
+      },
+      "requests": {
+        "totalTitle": "Total Requests",
+        "totalSubtitle": "Submitted payout requests",
+        "totalTooltip": "Total withdrawal requests submitted across all payout methods.",
+        "approvedTitle": "Approved",
+        "approvedSubtitle": "Successfully approved & paid",
+        "approvedTooltip": "Requests successfully approved, processed, and disbursed to your account.",
+        "pendingTitle": "Pending",
+        "pendingSubtitle": "Under verification / review",
+        "pendingTooltip": "Requests currently pending bank clearance or compliance verification.",
+        "rejectedTitle": "Rejected",
+        "rejectedSubtitle": "Declined with remarks",
+        "rejectedTooltip": "Requests declined due to KYC issues, incorrect details, or bank returns."
+      },
+      "aboutTooltip": "About {{title}}"
+    },
+    "filters": {
+      "dateRange": "Date Range",
+      "allTime": "All Time",
+      "today": "Today",
+      "thisWeek": "This Week",
+      "thisMonth": "This Month",
+      "last30": "Last 30 Days",
+      "thisYear": "This Year",
+      "status": "Status",
+      "allStatus": "All Status",
+      "approvedPaid": "Approved / Paid",
+      "pending": "Pending",
+      "rejected": "Rejected",
+      "payoutMethod": "Payout Method",
+      "allMethods": "All Methods",
+      "searchPlaceholder": "Search by transaction ID...",
+      "exportTitle": "Export payouts to Excel",
+      "export": "Export"
+    },
+    "table": {
+      "hash": "#",
+      "transactionId": "Transaction ID",
+      "requestDate": "Request Date",
+      "processedDate": "Processed Date",
+      "amount": "Amount (₹)",
+      "payoutMethod": "Payout Method",
+      "status": "Status",
+      "actions": "Actions",
+      "noPayoutsFiltered": "No payouts found matching your criteria.",
+      "noPayouts": "No payouts found",
+      "viewDetails": "View Details",
+      "mobileAmount": "Amount",
+      "mobileRequested": "Requested",
+      "mobileProcessed": "Processed",
+      "showing": "Showing {{start}} to {{end}} of {{total}} payouts",
+      "noEntries": "No entries to show",
+      "rowsPerPage": "Rows per page"
+    },
+    "sidebar": {
+      "payoutMethods": "Payout Methods",
+      "manageMethodsBtn": "Manage Payout Methods",
+      "importantInfo": "Important Information",
+      "infoMinAmount": "Minimum payout amount: ₹500.00",
+      "infoProcessing": "Payouts are processed within 2-5 business days",
+      "infoVerified": "Ensure your payout method is verified",
+      "infoEmail": "You will receive an email notification once the payout is processed"
+    },
+    "requestsList": {
+      "title": "Active Payout Requests",
+      "subtitle": "Monitor real-time status of your pending withdrawal requests.",
+      "newRequestBtn": "New Payout Request",
+      "noPendingTitle": "No Pending Requests",
+      "noPendingDesc": "All your payout requests have been processed. You can submit a new request anytime your balance reaches ₹500.00.",
+      "underProcess": "Under Process",
+      "requestedOn": "Requested on {{date}}",
+      "requestAmount": "Request Amount",
+      "submitted": "Submitted",
+      "processing": "Processing",
+      "verifyingBank": "Verifying Bank",
+      "completed": "Completed",
+      "estDate": "Est. {{date}}",
+      "destination": "Destination:",
+      "sampleRemarks": "Under verification with Cashfree Payouts",
+      "sampleRequestDate": "10 Jul 2026",
+      "sampleEstimatedDate": "13 Jul 2026"
+    },
+    "manageMethods": {
+      "title": "Payout Methods",
+      "subtitle": "Manage and verify your bank accounts and payment handles",
+      "connectedTab": "Connected Methods ({{count}})",
+      "addNewTab": "Add New Method",
+      "primaryBadge": "Primary",
+      "verifyNow": "Verify Now",
+      "defaultDesc": "Default for withdrawals",
+      "secondaryDesc": "Secondary payout method",
+      "setPrimary": "Set as Primary",
+      "upiHandle": "UPI Handle",
+      "bankAccount": "Bank Account",
+      "upiLabel": "UPI ID / VPA",
+      "upiPlaceholder": "e.g. mobile@upi or username@okhdfcbank",
+      "upiHint": "Instant deposits are supported for all registered UPI handles.",
+      "accountHolderLabel": "Account Holder Name",
+      "accountHolderPlaceholder": "Name as per bank records",
+      "accountNumberLabel": "Bank Account Number",
+      "accountNumberPlaceholder": "Account number",
+      "ifscLabel": "IFSC Code",
+      "ifscPlaceholder": "e.g. HDFC0001234",
+      "saveBtn": "Save Payout Method",
+      "closeBtn": "Close",
+      "toasts": {
+        "primaryUpdated": "Primary payout method updated!",
+        "methodVerified": "Verification initiated! Method verified.",
+        "invalidUpi": "Please enter a valid UPI ID (e.g. yourname@okaxis)",
+        "upiTitle": "UPI ID",
+        "upiAdded": "UPI ID added successfully!",
+        "fillBankDetails": "Please fill in all bank details",
+        "bankLinked": "Bank Account linked successfully!"
+      }
+    },
+    "requestModal": {
+      "title": "Request Payout",
+      "subtitle": "Submit a payout request to transfer your available balance to your preferred method.",
+      "closeAria": "Close",
+      "step1Title": "1. Payout Amount",
+      "availableBalance": "Available Balance",
+      "enterAmountLabel": "Enter Payout Amount",
+      "amountPlaceholder": "0.00",
+      "maxBtn": "Max",
+      "minHint": "Minimum payout amount is ₹{{amount}}",
+      "step2Title": "2. Select Payout Method",
+      "step3Title": "3. Remarks (Optional)",
+      "remarksPlaceholder": "Add any additional notes for your request...",
+      "summaryTitle": "Payout Summary",
+      "requestedAmount": "Requested Amount",
+      "payoutMethod": "Payout Method",
+      "account": "Account",
+      "processingTime": "Processing Time",
+      "processingTimeVal": "2 - 5 business days",
+      "importantTitle": "Important Information",
+      "infoMin": "Minimum payout amount: ₹500.00",
+      "infoProcessing": "Payouts are processed within 2-5 business days.",
+      "infoVerified": "Ensure your selected payout method is verified.",
+      "infoEmail": "You will receive an email notification once the payout is processed.",
+      "cancelBtn": "Cancel",
+      "submittingBtn": "Submitting...",
+      "submitBtn": "Submit Request",
+      "zeroAmount": "0.00",
+      "defaultRemarks": "Payout request",
+      "toasts": {
+        "invalidAmount": "Please enter a valid payout amount",
+        "minAmountError": "Minimum payout amount is ₹{{amount}}",
+        "exceedsBalance": "Amount exceeds your available balance",
+        "notVerifiedWarning": "Selected payout method is not verified. Please select a verified method.",
+        "submitFailed": "Failed to submit payout request"
+      }
+    },
+    "detailsModal": {
+      "title": "Payout Request Details",
+      "subtitle": "View the complete details of your payout request including status, payment information and processing history.",
+      "closeAria": "Close",
+      "requestId": "Request ID",
+      "defaultRequestId": "PR202608150001",
+      "defaultTxnRef": "TXN20260818001234",
+      "defaultReqDate": "15 Aug 2026",
+      "defaultProcDate": "18 Aug 2026",
+      "defaultStatus": "Paid",
+      "paidStatus": "Paid",
+      "pendingStatus": "Pending",
+      "rejectedStatus": "Rejected",
+      "requestedOnTime": "Requested on {{date}}, 10:24 AM",
+      "payoutAmount": "Payout Amount",
+      "payoutInfoTitle": "Payout Information",
+      "payoutMethod": "Payout Method",
+      "accountNumber": "Account Number",
+      "ifscCode": "IFSC Code",
+      "accountHolderName": "Account Holder Name",
+      "requestedAmount": "Requested Amount",
+      "processingFee": "Processing Fee",
+      "zeroFee": "₹ 0.00",
+      "totalAmount": "Total Amount",
+      "remarksTitle": "Remarks",
+      "userRemarks": "User Remarks",
+      "adminRemarks": "Admin Remarks",
+      "adminRemarkRejected": "Bank account name mismatch",
+      "adminRemarkPending": "Under review",
+      "adminRemarkSuccess": "Transferred sucessfully",
+      "transactionReference": "Transaction Reference",
+      "statusTimeline": "Status Timeline",
+      "downloadReceipt": "Download Receipt",
+      "closeBtn": "Close",
+      "receiptDownloadedToast": "Receipt for {{requestId}} downloaded!",
+      "timeline": {
+        "step1Title": "Request Submitted",
+        "step1Time": "{{date}}, 10:24 AM",
+        "step1Desc": "Your payout request has been submitted successfully.",
+        "step2Title": "Under Review",
+        "step2InProgress": "In Progress",
+        "step2Time": "16 Aug 2026, 11:15 AM",
+        "step2DescPending": "Your request is currently being verified by our finance team.",
+        "step2DescDone": "Your request is being reviewed by our team.",
+        "step3Rejected": "Rejected",
+        "step3Approved": "Approved",
+        "step3RejectedTime": "16 Aug 2026, 02:10 PM",
+        "step3PaidTime": "17 Aug 2026, 04:30 PM",
+        "step3PendingTime": "Pending",
+        "step3DescRejected": "Your request was rejected. Reason: {{reason}}",
+        "step3DescPaid": "Your request has been approved.",
+        "step3DescPending": "Awaiting approval from admin.",
+        "step4Title": "Payment Processed",
+        "step4TimePaid": "18 Aug 2026, 10:20 AM",
+        "step4DescPaid": "Payment has been transferred to your bank account.",
+        "step4DescRejected": "Payment cancelled due to rejection.",
+        "step4DescPending": "Payment will be initiated upon approval.",
+        "step5Title": "Paid",
+        "step5TimePaid": "{{date}}, 10:25 AM",
+        "step5DescPaid": "Payment completed successfully.",
+        "step5DescRejected": "Payout closed.",
+        "step5DescPending": "Funds will reflect in your account within 2-5 days."
+      },
+      "receipt": {
+        "headerTitle": "EDUVORA PAYOUT RECEIPT",
+        "requestIdLabel": "Request ID:",
+        "txnRefLabel": "Transaction Reference:",
+        "reqDateLabel": "Date of Request:",
+        "procDateLabel": "Processed Date:",
+        "statusLabel": "Status:",
+        "paymentDetailsTitle": "PAYMENT DETAILS",
+        "methodLabel": "Payout Method:",
+        "accNumLabel": "Account Number:",
+        "accHolderLabel": "Account Holder:",
+        "ifscLabel": "IFSC Code:",
+        "reqAmountLabel": "Requested Amount:",
+        "feeLabel": "Processing Fee:",
+        "totalAmountLabel": "Total Amount:",
+        "remarksTitle": "REMARKS",
+        "userRemarksLabel": "User Remarks:",
+        "adminRemarksLabel": "Admin Remarks:",
+        "footerThanks": "Thank you for partnering with EduVora!",
+        "footerSupport": "For any queries, please contact support."
+      }
+    },
+    "mockRemarks": {
+      "transferredSuccess": "Transferred successfully",
+      "kycNotVerified": "KYC not verified",
+      "underVerificationBank": "Under verification with bank",
+      "processingBatch": "Processing payout batch",
+      "nameMismatch": "Bank account name mismatch",
+      "invalidVpa": "Invalid VPA address"
+    }
+  },
+  "ranks": {
+    "breadcrumbDashboard": "Dashboard",
+    "title": "Rank & Achievements",
+    "subtitle": "Track your journey, unlock milestones and achieve new ranks.",
+    "currentRankLabel": "Current Rank",
+    "nextRankLabel": "Next Rank",
+    "peakRankLabel": "Peak Rank",
+    "rankSuffix": "{{rank}} Rank",
+    "achievedOn": "Achieved on",
+    "achievedOnTitle": "Achieved On",
+    "viewRankDetails": "View Rank Details",
+    "completeLabel": "Complete",
+    "completedBadge": "Completed",
+    "earnedBadge": "Earned",
+    "inProgressBadge": "In Progress",
+    "lockedBadge": "Locked",
+    "generalCategory": "General",
+    "tiers": {
+      "bronze": "Bronze",
+      "silver": "Silver",
+      "gold": "Gold",
+      "platinum": "Platinum",
+      "diamond": "Diamond"
+    },
+    "milestonesMaintained": "Milestones for {{rank}} maintained",
+    "requirementsToReach": "Requirements to reach {{rank}}",
+    "viewRequirementsAria": "View {{rank}} requirements help",
+    "moreNeeded": "{{val}} more",
+    "neededSuffix": "{{val}} needed",
+    "requiredLabel": "required",
+    "level1MembersDesc": "Level 1 members",
+    "eligibleBusinessDesc": "eligible business",
+    "qualifiedMembersDesc": "qualified members",
+    "errors": {
+      "fetchOverviewFailed": "Failed to fetch rank overview",
+      "fetchAchievementsFailed": "Failed to fetch achievements",
+      "fetchHistoryFailed": "Failed to fetch achievement history",
+      "fetchCategoriesFailed": "Failed to fetch categories"
+    },
+    "achievements": {
+      "title": "Achievements",
+      "subtitle": "Complete milestones and unlock achievements on your journey.",
+      "viewAllBtn": "View All Achievements",
+      "scrollLeftAria": "Scroll left",
+      "scrollRightAria": "Scroll right",
+      "emptyTab": "No achievements found in this tab",
+      "tabs": {
+        "all": "All ({{count}})",
+        "earned": "Earned ({{count}})",
+        "inProgress": "In Progress ({{count}})",
+        "locked": "Locked ({{count}})"
+      }
+    },
+    "recent": {
+      "title": "Recent Achievements",
+      "viewAllHistory": "View All History",
+      "colAchievement": "Achievement",
+      "colDate": "Date",
+      "colStatus": "Status",
+      "emptyTitle": "No achievements unlocked yet",
+      "emptyDesc": "Complete milestone goals to earn badges and rewards!",
+      "defaultTitle": "Milestone Unlocked"
+    },
+    "detailsModal": {
+      "title": "Achievement Details",
+      "subtitle": "Detailed information about this achievement and your progress.",
+      "achievedDate": "Achieved Date",
+      "reward": "Reward",
+      "points": "Points",
+      "pointsPlus": "+{{points}} Points",
+      "description": "Description",
+      "criteria": "Criteria",
+      "defaultCriteria": "Complete the required milestones to unlock this achievement.",
+      "rewardEarnedDesc": "Earned upon successful completion of this milestone.",
+      "congrats": "Congratulations!",
+      "unlockedDesc": "You have unlocked this achievement.",
+      "relatedInfo": "Related Information",
+      "category": "Category",
+      "status": "Status",
+      "closeBtn": "Close"
+    },
+    "historyModal": {
+      "title": "Achievement History",
+      "subtitle": "View the list of achievements you have earned and your milestone journey.",
+      "allTime": "All Time",
+      "last30": "Last 30 Days",
+      "last90": "Last 90 Days",
+      "thisYear": "This Year",
+      "searchPlaceholder": "Search achievements...",
+      "colHash": "#",
+      "colAchievement": "Achievement",
+      "colCategory": "Category",
+      "colDescription": "Description",
+      "colAchievedDate": "Achieved Date",
+      "colStatus": "Status",
+      "colReward": "Reward",
+      "viewDetails": "View Details",
+      "empty": "No achievements found.",
+      "showing": "Showing {{start}} to {{end}} of {{total}} achievements"
+    },
+    "rankDetailsModal": {
+      "title": "Rank Details",
+      "subtitle": "Detailed information about your current rank and progress.",
+      "rankBenefits": "Rank Benefits",
+      "defaultBenefits": [
+        "Standard affiliate commissions",
+        "Access to member dashboard",
+        "Email support",
+        "Recognition badge"
+      ],
+      "qualificationDetails": "Rank Qualification Details",
+      "peakAttained": "You've attained the peak rank of {{rank}}!",
+      "progressTowardsPre": "You're {{pct}}% towards ",
+      "progressTowardsRank": "{{rank}} Rank!",
+      "qualificationCriteriaFor": "Qualification Criteria for {{rank}}",
+      "criteriaGuideAria": "View criteria guide",
+      "advancementRules": "Advancement Rules",
+      "closeAria": "Close",
+      "advancementRulesDesc": "All criteria milestones must be maintained concurrently. Once targets are completed, your {{rank}} rank and privileges upgrade automatically.",
+      "directMembers": "Direct Members",
+      "totalLevel1Members": "Total Level 1 members",
+      "eligibleBusinessVolume": "Eligible Business Volume",
+      "totalTurnoverVolume": "Total turnover volume",
+      "qualifiedMembers": "Qualified Members",
+      "activePackageDownlines": "Active package downlines",
+      "nextRankPrefix": "Next Rank: {{rank}}",
+      "nextRankDesc": "Reach all qualification criteria to achieve {{rank}} Rank and unlock higher commissions and exclusive tier rewards."
+    },
+    "requirementsModal": {
+      "title": "{{rank}} Qualification Guide",
+      "subtitle": "Advancement rules & milestones",
+      "closeAria": "Close",
+      "overviewPre": "To advance from ",
+      "overviewMid": " to ",
+      "overviewPost": ", you must fulfill all qualification conditions. Once reached, your rank upgrade is applied automatically!",
+      "currentMilestoneStatus": "Current Milestone Status",
+      "directMembers": "Direct Members",
+      "level1Size": "Level 1 team size",
+      "turnoverVolume": "Turnover Volume",
+      "eligiblePackageSales": "Eligible package sales",
+      "qualifiedMembers": "Qualified Members",
+      "activePackageHolders": "Active package holders",
+      "gotItBtn": "Got it"
+    },
+    "viewAllModal": {
+      "title": "All Achievements",
+      "subtitle": "Complete milestones and unlock achievements on your journey.",
+      "allCategories": "All Categories",
+      "searchPlaceholder": "Search achievements...",
+      "empty": "No achievements found.",
+      "backToAchievements": "Back to achievements",
+      "unlockedMilestone": "You have unlocked this milestone.",
+      "keepWorking": "Keep working to unlock."
+    }
+  },
+  "superadminForm": {
+    "selectOption": "Select an option from the sidebar.",
+    "breadcrumbParent": "User Management",
+    "breadcrumbCurrent": "Create User",
+    "title": "Create New User",
+    "subtitle": "Add a new user to the platform. No referral code is required.",
+    "cancelBtn": "Cancel",
+    "createBtn": "Create User",
+    "userInfo": {
+      "title": "User Information",
+      "fullNameLabel": "Full Name",
+      "fullNamePlaceholder": "Enter full name",
+      "userRoleLabel": "User Role",
+      "userRolePlaceholder": "Select role",
+      "emailLabel": "Email Address",
+      "emailPlaceholder": "Enter email address",
+      "usernameLabel": "Username",
+      "usernamePlaceholder": "Enter username",
+      "mobileLabel": "Mobile Number",
+      "mobilePlaceholder": "Enter mobile number",
+      "countryCodes": [
+        "+91",
+        "+1",
+        "+44"
+      ],
+      "dobLabel": "Date of Birth",
+      "dobPlaceholder": "Select date",
+      "passwordLabel": "Password",
+      "passwordPlaceholder": "Enter password",
+      "statusLabel": "Status",
+      "statusPlaceholder": "Select status",
+      "confirmPasswordLabel": "Confirm Password",
+      "confirmPasswordPlaceholder": "Confirm password",
+      "roles": {
+        "superadmin": "Super Admin",
+        "admin": "Admin",
+        "instructor": "Instructor",
+        "member": "Member"
+      },
+      "statuses": {
+        "active": "Active",
+        "inactive": "Inactive"
+      }
+    },
+    "additionalInfo": {
+      "title": "Additional Information (Optional)",
+      "addressLabel": "Address",
+      "addressPlaceholder": "Enter address",
+      "cityLabel": "City",
+      "cityPlaceholder": "Enter city",
+      "stateLabel": "State",
+      "statePlaceholder": "Enter state",
+      "pincodeLabel": "Pincode",
+      "pincodePlaceholder": "Enter pincode",
+      "notesLabel": "Notes",
+      "notesPlaceholder": "Enter any additional notes"
+    },
+    "rolesCard": {
+      "title": "Roles & Permissions",
+      "superadminTitle": "Super Admin",
+      "superadminDesc": "Full access to all modules and system settings.",
+      "adminTitle": "Admin",
+      "adminDesc": "Manage users, courses, orders, and reports.",
+      "instructorTitle": "Instructor",
+      "instructorDesc": "Create and manage courses and content.",
+      "memberTitle": "Member",
+      "memberDesc": "Access courses and manage own profile."
+    },
+    "noteCard": {
+      "title": "Note",
+      "desc": "A welcome email with login details will be sent to the user's email address."
+    }
+  },
+  "support": {
+    "defaults": {
+      "supportEmail": "support@eduvora.in",
+      "supportHours": "Mon - Sat, 9:00 AM - 7:00 PM",
+      "fallbackName": "EduVora User",
+      "minWithdrawalAmount": "500",
+      "allCategory": "All",
+      "generalCategory": "General",
+      "defaultUser": "User",
+      "untitledTicket": "Untitled Ticket",
+      "defaultStatus": "Open",
+      "defaultPriority": "Medium",
+      "justNow": "Just now",
+      "agentName": "EduVora Support"
+    },
+    "hero": {
+      "badge": "Help & Support Center",
+      "title": "How can we help you today?",
+      "subtitle": "Search our knowledge base, track your support tickets, or connect directly with our team.",
+      "searchPlaceholder": "Search for payouts, KYC, referrals, courses...",
+      "clearSearchAria": "Clear search"
+    },
+    "faq": {
+      "title": "Frequently Asked Questions",
+      "subtitle": "Quick answers to common platform questions",
+      "raiseTicket": "Raise a Ticket",
+      "loading": "Loading FAQs...",
+      "empty": "No matching FAQs found. Try another keyword or submit a support ticket.",
+      "wasHelpful": "Was this helpful?",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "tickets": {
+      "title": "My Support Tickets",
+      "showingFor": "Showing tickets for ",
+      "refreshTitle": "Refresh tickets",
+      "refreshAria": "Refresh tickets",
+      "totalBadge": "{{count}} Total",
+      "loading": "Loading your tickets...",
+      "empty": "No support tickets found yet. Raise a ticket if you need assistance.",
+      "colId": "Ticket ID",
+      "colSubject": "Subject",
+      "colStatus": "Status",
+      "colUpdated": "Updated"
+    },
+    "direct": {
+      "title": "Direct Support",
+      "liveChatTitle": "Live Chat",
+      "liveChatOnlineTitle": "Live chat online",
+      "liveChatReplyDesc": "Typical reply under 5 mins",
+      "startLiveChat": "Start Live Chat",
+      "emailSupportLabel": "Email Support",
+      "copyEmailTitle": "Copy email",
+      "copyEmailAria": "Copy support email",
+      "supportHoursLabel": "Support Hours (IST)"
+    },
+    "form": {
+      "title": "Raise a Support Ticket",
+      "subtitle": "Couldn't find your answer? Send us the details.",
+      "subjectLabel": "Subject",
+      "subjectPlaceholder": "Brief summary of your issue",
+      "categoryLabel": "Category",
+      "priorityLabel": "Priority",
+      "priorities": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High"
+      },
+      "descriptionLabel": "Description",
+      "descriptionPlaceholder": "Include order ID, transaction reference, or steps to reproduce...",
+      "attachmentLabel": "Attachment (Optional)",
+      "attachmentPlaceholder": "Upload screenshot or PDF (max 5MB)",
+      "submitting": "Submitting...",
+      "submitBtn": "Submit Ticket",
+      "attachmentTooLarge": "Attachment must be 5MB or smaller.",
+      "submittedSuccess": "Ticket {{id}} submitted successfully."
+    },
+    "modal": {
+      "closeAria": "Close ticket modal",
+      "loadingConversation": "Loading conversation...",
+      "noMessages": "No messages yet. Add a reply below.",
+      "replyPlaceholder": "Write a reply...",
+      "sendReplyAria": "Send reply"
+    },
+    "errors": {
+      "loadFaqsFailed": "Failed to load FAQs",
+      "loadFaqsFallback": "Unable to load FAQs right now.",
+      "loadTicketsFailed": "Failed to load tickets",
+      "loadTicketsFallback": "Unable to load support tickets right now.",
+      "submitTicketFailed": "Failed to submit ticket",
+      "submitTicketFallback": "Could not submit ticket. Please try again.",
+      "loadConversationsFailed": "Failed to load conversations",
+      "loadConversationsFallback": "Could not load conversation history.",
+      "sendReplyFailed": "Failed to send reply",
+      "sendReplyFallback": "Failed to send your reply. Please try again."
     }
   }
 }

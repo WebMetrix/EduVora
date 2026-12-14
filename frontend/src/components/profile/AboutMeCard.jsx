@@ -75,7 +75,7 @@ export default function AboutMeCard({ t, profileData, onUpdate }) {
                             className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors text-[12px] font-bold disabled:opacity-50"
                         >
                             <X className="w-3.5 h-3.5" />
-                            Cancel
+                            {t('common.cancel')}
                         </button>
                         <button 
                             onClick={handleSave}
@@ -83,7 +83,7 @@ export default function AboutMeCard({ t, profileData, onUpdate }) {
                             className="flex items-center gap-2 px-4 py-1.5 rounded-lg bg-[#4f3bf3] text-white hover:bg-indigo-700 transition-colors text-[12px] font-bold shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                         >
                             {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
-                            Save
+                            {t('common.save')}
                         </button>
                     </>
                 )}
@@ -104,12 +104,12 @@ export default function AboutMeCard({ t, profileData, onUpdate }) {
                         <textarea 
                             value={aboutText}
                             onChange={handleChange}
-                            placeholder="Write something about yourself (max 200 characters)..."
+                            placeholder={t('profile.about.placeholder')}
                             className="w-full min-h-[120px] p-4 text-[13px] text-slate-700 border border-indigo-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-400 resize-y bg-white shadow-inner"
                         />
                         <div className="flex justify-end text-[11px] font-medium">
                             <span className={charCount >= maxChars ? 'text-red-500' : 'text-slate-400'}>
-                                {charCount} / {maxChars} characters
+                                {t('profile.about.charCount', { count: charCount, max: maxChars })}
                             </span>
                         </div>
                     </div>

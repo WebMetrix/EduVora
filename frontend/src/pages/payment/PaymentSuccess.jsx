@@ -3,17 +3,19 @@ import { useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import PaymentSuccessModal from '../../components/payment/PaymentSuccessModal';
 import { clearPaymentData } from '../../redux/slices/paymentSlice';
+import { useTranslation } from '../../hooks/useTranslation';
 
 export default function PaymentSuccess() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const paymentContext = useSelector((state) => state.payment.paymentData) || {};
   
   const paymentData = {
-    orderId: paymentContext.orderId || 'ORD987654321',
-    amount: paymentContext.amount || '₹5,898',
-    packageName: paymentContext.packageName || 'Gold Package',
-    packagePrice: paymentContext.packagePrice || '₹4,999'
+    orderId: paymentContext.orderId || t('payment.defaultOrderId'),
+    amount: paymentContext.amount || t('payment.defaultAmount'),
+    packageName: paymentContext.packageName || t('payment.defaultPackageName'),
+    packagePrice: paymentContext.packagePrice || t('payment.defaultPackagePrice')
   };
 
   return (

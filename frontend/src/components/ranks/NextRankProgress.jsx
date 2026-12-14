@@ -2,17 +2,19 @@ import React, { useState } from 'react';
 import { ChevronRight, Users, IndianRupee, UserCheck, Info } from 'lucide-react';
 import RankRequirementsModal from './RankRequirementsModal';
 import { getRankTheme, formatCurrency } from '../../utils/rankHelper';
+import { useTranslation } from '../../hooks/useTranslation';
 
 export default function NextRankProgress({ rankSummary, ranksCatalog = [], loading = false }) {
+  const { t } = useTranslation();
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const currentRankName = rankSummary?.currentRankName || 'Bronze';
+  const currentRankName = rankSummary?.currentRankName || t('ranks.tiers.bronze');
   const getFallbackNextRank = (curr) => {
     const c = (curr || '').toLowerCase();
-    if (c === 'bronze') return 'Silver';
-    if (c === 'silver') return 'Gold';
-    if (c === 'gold') return 'Diamond';
-    return 'Diamond';
+    if (c === 'bronze') return t('ranks.tiers.silver');
+    if (c === 'silver') return t('ranks.tiers.gold');
+    if (c === 'gold') return t('ranks.tiers.diamond');
+    return t('ranks.tiers.diamond');
   };
   const nextRankName = (rankSummary?.nextRankName && rankSummary?.currentRankId !== rankSummary?.nextRankId)
     ? rankSummary.nextRankName 
@@ -56,7 +58,7 @@ export default function NextRankProgress({ rankSummary, ranksCatalog = [], loadi
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={currentTheme.color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={currentTheme.iconFill}><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7c0 3.31 2.69 6 6 6s6-2.69 6-6V2z"/></svg>
               </div>
               <div className="flex flex-col">
-                <span className="text-[11px] sm:text-[12px] font-bold text-slate-500 uppercase tracking-wide">Current Rank</span>
+                <span className="text-[11px] sm:text-[12px] font-bold text-slate-500 uppercase tracking-wide">{t('ranks.currentRankLabel')}</span>
                 <span className="text-[15px] sm:text-[16px] font-extrabold text-[#1a1446]">{currentRankName}</span>
               </div>
             </div>
@@ -70,7 +72,7 @@ export default function NextRankProgress({ rankSummary, ranksCatalog = [], loadi
               </div>
               <div className="flex flex-col">
                 <span className="text-[11px] sm:text-[12px] font-bold text-slate-500 uppercase tracking-wide">
-                  {isMaxRank ? 'Peak Rank' : 'Next Rank'}
+                  {isMaxRank ? t('ranks.peakRankLabel') : t('ranks.nextRankLabel')}
                 </span>
                 <span className="text-[15px] sm:text-[16px] font-extrabold text-[#1a1446]">{nextRankName}</span>
               </div>
@@ -81,7 +83,7 @@ export default function NextRankProgress({ rankSummary, ranksCatalog = [], loadi
           <div className="flex items-center justify-end sm:items-end w-full sm:w-auto">
              <div className="bg-indigo-50/80 border border-indigo-100 rounded-xl px-3.5 py-1.5 sm:px-4 sm:py-2 flex items-center sm:flex-col gap-2 sm:gap-0 sm:min-w-[100px] shrink-0">
                <span className="text-[16px] sm:text-[18px] font-black text-indigo-700 leading-tight whitespace-nowrap tabular-nums">{overallProgress}%</span>
-               <span className="text-[11px] font-bold text-indigo-500/80 whitespace-nowrap">Complete</span>
+               <span className="text-[11px] font-bold text-indigo-500/80 whitespace-nowrap">{t('ranks.completeLabel')}</span>
              </div>
           </div>
         </div>
@@ -99,12 +101,12 @@ export default function NextRankProgress({ rankSummary, ranksCatalog = [], loadi
           {/* Requirements Header with Clean Info Button */}
           <div className="flex items-center gap-1.5">
             <span className="text-[13px] sm:text-[14px] font-bold text-[#1a1446]">
-              {isMaxRank ? `Milestones for ${currentRankName} maintained` : `Requirements to reach ${nextRankName}`}
+              {isMaxRank ? t('ranks.milestonesMaintained', { rank: currentRankName }) : t('ranks.requirementsToReach', { rank: nextRankName })}
             </span>
             <button
               type="button"
               onClick={() => setIsModalOpen(true)}
-              aria-label={`View ${nextRankName} requirements help`}
+              aria-label={t('ranks.viewRequirementsAria', { rank: nextRankName })}
               className="w-5 h-5 rounded-full text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 flex items-center justify-center transition-all focus:outline-none focus:ring-2 focus:ring-indigo-300 cursor-pointer"
             >
               <Info className="w-3.5 h-3.5" />
@@ -121,9 +123,9 @@ export default function NextRankProgress({ rankSummary, ranksCatalog = [], loadi
                       </div>
                       <div className="flex flex-col pt-0.5">
                           <span className="text-[13px] font-extrabold text-[#1a1446] leading-tight mb-0.5">
-                            {membersNeeded > 0 ? `${membersNeeded} more` : 'Completed'}
+                            {membersNeeded > 0 ? t('ranks.moreNeeded', { val: membersNeeded }) : t('ranks.completedBadge')}
                           </span>
-                          <span className="text-[11px] font-medium text-slate-500 leading-tight">Level 1 members</span>
+                          <span className="text-[11px] font-medium text-slate-500 leading-tight">{t('ranks.level1MembersDesc')}</span>
                       </div>
                   </div>
                   <div className="mt-auto flex flex-col gap-1.5">
@@ -142,9 +144,9 @@ export default function NextRankProgress({ rankSummary, ranksCatalog = [], loadi
                       </div>
                       <div className="flex flex-col pt-0.5">
                           <span className="text-[13px] font-extrabold text-[#1a1446] leading-tight mb-0.5">
-                            {businessNeeded > 0 ? `${formatCurrency(businessNeeded)} more` : 'Completed'}
+                            {businessNeeded > 0 ? t('ranks.moreNeeded', { val: formatCurrency(businessNeeded) }) : t('ranks.completedBadge')}
                           </span>
-                          <span className="text-[11px] font-medium text-slate-500 leading-tight">eligible business</span>
+                          <span className="text-[11px] font-medium text-slate-500 leading-tight">{t('ranks.eligibleBusinessDesc')}</span>
                       </div>
                   </div>
                   <div className="mt-auto flex flex-col gap-1.5">
@@ -163,9 +165,9 @@ export default function NextRankProgress({ rankSummary, ranksCatalog = [], loadi
                       </div>
                       <div className="flex flex-col pt-0.5">
                           <span className="text-[13px] font-extrabold text-[#1a1446] leading-tight mb-0.5">
-                            {qualifiedNeeded > 0 ? `${qualifiedNeeded} more` : 'Completed'}
+                            {qualifiedNeeded > 0 ? t('ranks.moreNeeded', { val: qualifiedNeeded }) : t('ranks.completedBadge')}
                           </span>
-                          <span className="text-[11px] font-medium text-slate-500 leading-tight">qualified members</span>
+                          <span className="text-[11px] font-medium text-slate-500 leading-tight">{t('ranks.qualifiedMembersDesc')}</span>
                       </div>
                   </div>
                   <div className="mt-auto flex flex-col gap-1.5">

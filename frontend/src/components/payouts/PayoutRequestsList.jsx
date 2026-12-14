@@ -1,22 +1,24 @@
 import React from 'react';
 import { Clock, CheckCircle2, AlertCircle, ArrowUpRight, Plus, RefreshCw } from 'lucide-react';
+import { useTranslation } from '../../hooks/useTranslation';
 import { BankTransferIcon, UpiIcon, PaypalIcon } from './PayoutIcons';
 
 export default function PayoutRequestsList({ onRequestPayout, onViewDetails }) {
+  const { t } = useTranslation();
   // Active/pending requests
   const activeRequests = [
     {
       id: 3,
       transactionId: "TRX202607100002",
-      requestDate: "10 Jul 2026",
-      estimatedDate: "13 Jul 2026",
+      requestDate: t('payouts.requestsList.sampleRequestDate'),
+      estimatedDate: t('payouts.requestsList.sampleEstimatedDate'),
       amount: "1,500.00",
-      method: "Bank Transfer",
+      method: t('payouts.methods.bankTransfer'),
       methodType: "bank",
-      account: "•••• 1234 (HDFC Bank)",
+      account: t('payouts.methods.defaultBankWithName'),
       status: "pending",
       statusStep: 2, // 1: Submitted, 2: Under Process, 3: Completed
-      remarks: "Under verification with Cashfree Payouts"
+      remarks: t('payouts.requestsList.sampleRemarks')
     }
   ];
 
@@ -33,9 +35,9 @@ export default function PayoutRequestsList({ onRequestPayout, onViewDetails }) {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
         <div>
-          <h3 className="text-[16px] font-bold text-slate-900">Active Payout Requests</h3>
+          <h3 className="text-[16px] font-bold text-slate-900">{t('payouts.requestsList.title')}</h3>
           <p className="text-[12.5px] text-slate-500 font-medium mt-0.5">
-            Monitor real-time status of your pending withdrawal requests.
+            {t('payouts.requestsList.subtitle')}
           </p>
         </div>
 
@@ -44,7 +46,7 @@ export default function PayoutRequestsList({ onRequestPayout, onViewDetails }) {
           className="flex items-center gap-2 px-4 py-2 bg-[#4f3bf3] text-white rounded-xl text-[13px] font-bold hover:bg-indigo-700 shadow-sm transition-all self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
-          New Payout Request
+          {t('payouts.requestsList.newRequestBtn')}
         </button>
       </div>
 
@@ -53,9 +55,9 @@ export default function PayoutRequestsList({ onRequestPayout, onViewDetails }) {
           <div className="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 mb-3">
             <Clock className="w-7 h-7" />
           </div>
-          <h4 className="text-[15px] font-bold text-slate-800">No Pending Requests</h4>
+          <h4 className="text-[15px] font-bold text-slate-800">{t('payouts.requestsList.noPendingTitle')}</h4>
           <p className="text-[13px] text-slate-500 max-w-sm mt-1">
-            All your payout requests have been processed. You can submit a new request anytime your balance reaches ₹500.00.
+            {t('payouts.requestsList.noPendingDesc')}
           </p>
         </div>
       ) : (
@@ -74,15 +76,15 @@ export default function PayoutRequestsList({ onRequestPayout, onViewDetails }) {
                     <div className="flex items-center gap-2">
                       <span className="text-[14px] font-bold text-slate-900">{req.transactionId}</span>
                       <span className="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-100 text-amber-700 border border-amber-300/50">
-                        Under Process
+                        {t('payouts.requestsList.underProcess')}
                       </span>
                     </div>
-                    <span className="text-[12px] text-slate-500 font-medium">Requested on {req.requestDate}</span>
+                    <span className="text-[12px] text-slate-500 font-medium">{t('payouts.requestsList.requestedOn', { date: req.requestDate })}</span>
                   </div>
                 </div>
 
                 <div className="text-left sm:text-right">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Request Amount</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">{t('payouts.requestsList.requestAmount')}</span>
                   <span className="text-[18px] sm:text-[20px] font-black text-slate-900">₹ {req.amount}</span>
                 </div>
               </div>
@@ -100,7 +102,7 @@ export default function PayoutRequestsList({ onRequestPayout, onViewDetails }) {
                     <div className="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[11px] font-bold">
                       ✓
                     </div>
-                    <span className="text-[11px] font-bold text-slate-700">Submitted</span>
+                    <span className="text-[11px] font-bold text-slate-700">{t('payouts.requestsList.submitted')}</span>
                     <span className="text-[10px] text-slate-400">{req.requestDate}</span>
                   </div>
 
@@ -109,8 +111,8 @@ export default function PayoutRequestsList({ onRequestPayout, onViewDetails }) {
                     <div className="w-6 h-6 rounded-full bg-amber-500 text-white flex items-center justify-center text-[11px] font-bold">
                       2
                     </div>
-                    <span className="text-[11px] font-bold text-amber-700">Processing</span>
-                    <span className="text-[10px] text-slate-400">Verifying Bank</span>
+                    <span className="text-[11px] font-bold text-amber-700">{t('payouts.requestsList.processing')}</span>
+                    <span className="text-[10px] text-slate-400">{t('payouts.requestsList.verifyingBank')}</span>
                   </div>
 
                   {/* Step 3 */}
@@ -118,8 +120,8 @@ export default function PayoutRequestsList({ onRequestPayout, onViewDetails }) {
                     <div className="w-6 h-6 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[11px] font-bold">
                       3
                     </div>
-                    <span className="text-[11px] font-semibold text-slate-400">Completed</span>
-                    <span className="text-[10px] text-slate-400">Est. {req.estimatedDate}</span>
+                    <span className="text-[11px] font-semibold text-slate-400">{t('payouts.requestsList.completed')}</span>
+                    <span className="text-[10px] text-slate-400">{t('payouts.requestsList.estDate', { date: req.estimatedDate })}</span>
                   </div>
                 </div>
               </div>
@@ -128,7 +130,7 @@ export default function PayoutRequestsList({ onRequestPayout, onViewDetails }) {
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-1">
                 <div className="flex items-center gap-2 text-[12px] text-slate-600">
                   {renderMethodIcon(req.methodType)}
-                  <span>Destination: <strong>{req.method}</strong> ({req.account})</span>
+                  <span>{t('payouts.requestsList.destination')} <strong>{req.method}</strong> ({req.account})</span>
                 </div>
 
                 <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -136,7 +138,7 @@ export default function PayoutRequestsList({ onRequestPayout, onViewDetails }) {
                     onClick={() => onViewDetails(req)}
                     className="flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-[12px] font-bold text-slate-700 bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-600 transition-colors"
                   >
-                    View Details
+                    {t('payouts.table.viewDetails')}
                   </button>
                 </div>
               </div>

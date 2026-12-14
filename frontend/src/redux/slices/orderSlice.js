@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../https/axios';
+import { t } from '../../hooks/useTranslation';
 
 export const fetchUserOrders = createAsyncThunk(
     'order/fetchUserOrders',
@@ -16,7 +17,7 @@ export const fetchUserOrders = createAsyncThunk(
             const response = await api.get('/orders', { params });
             return response.data;
         } catch (error) {
-            return rejectWithValue(error.response?.data?.message || 'Failed to fetch orders');
+            return rejectWithValue(error.response?.data?.message || t('orders.errors.fetchFailed'));
         }
     }
 );
@@ -28,7 +29,7 @@ export const fetchOrderDetails = createAsyncThunk(
             const response = await api.get(`/orders/details/${orderNumber}`);
             return response.data;
         } catch (error) {
-            return rejectWithValue(error.response?.data?.message || 'Failed to fetch order details');
+            return rejectWithValue(error.response?.data?.message || t('orders.errors.detailsFailed'));
         }
     }
 );
@@ -45,7 +46,7 @@ export const fetchOrdersExport = createAsyncThunk(
             const response = await api.get('/orders/export', { params });
             return response.data?.data || [];
         } catch (error) {
-            return rejectWithValue(error.response?.data?.message || 'Failed to export orders');
+            return rejectWithValue(error.response?.data?.message || t('orders.errors.exportFailed'));
         }
     }
 );
@@ -71,7 +72,7 @@ export const downloadOrderInvoice = createAsyncThunk(
 
             return { orderNumber };
         } catch (error) {
-            return rejectWithValue(error.response?.data?.message || 'Failed to download invoice');
+            return rejectWithValue(error.response?.data?.message || t('orders.errors.downloadInvoiceFailed'));
         }
     }
 );

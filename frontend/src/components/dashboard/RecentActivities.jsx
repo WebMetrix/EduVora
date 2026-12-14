@@ -21,81 +21,81 @@ export default function RecentActivities() {
     switch (activity.ActivityCode) {
       case 'NETWORK_JOIN':
         return {
-          title: `${activity.Param1} joined your network`,
+          title: t('dashboard.activities.networkJoinTitle', { name: activity.Param1 }),
           icon: UserPlus,
           iconColor: "text-indigo-600",
           iconBg: "bg-indigo-100",
-          badgeText: "New Signup",
+          badgeText: t('dashboard.activities.newSignup'),
           badgeColor: "text-indigo-700",
           badgeBg: "bg-indigo-50"
         };
       case 'SALE':
         return {
-          title: `Package "${activity.Param1}" sold`,
+          title: t('dashboard.activities.saleTitle', { name: activity.Param1 }),
           icon: ShoppingCart,
           iconColor: "text-blue-600",
           iconBg: "bg-blue-100",
-          badgeText: "Sale",
+          badgeText: t('dashboard.activities.sale'),
           badgeColor: "text-blue-700",
           badgeBg: "bg-blue-50"
         };
       case 'COMM_CREDIT':
         return {
-          title: `Commission of ₹${activity.Param1} credited`,
+          title: t('dashboard.activities.commCreditTitle', { amount: activity.Param1 }),
           icon: IndianRupee,
           iconColor: "text-emerald-600",
           iconBg: "bg-emerald-100",
-          badgeText: "Credited",
+          badgeText: t('dashboard.activities.credited'),
           badgeColor: "text-emerald-700",
           badgeBg: "bg-emerald-50"
         };
       case 'RANK_UPGRADE':
         return {
-          title: `Rank upgraded to ${activity.Param1}`,
+          title: t('dashboard.activities.rankUpgradeTitle', { rank: activity.Param1 }),
           icon: Award,
           iconColor: "text-amber-600",
           iconBg: "bg-amber-100",
-          badgeText: "Achievement",
+          badgeText: t('dashboard.activities.achievement'),
           badgeColor: "text-amber-700",
           badgeBg: "bg-amber-50"
         };
       case 'PACKAGE_UPGRADE':
         return {
-          title: `Upgraded to ${activity.Param1}`,
+          title: t('dashboard.activities.packageUpgradeTitle', { name: activity.Param1 }),
           icon: Package,
           iconColor: "text-purple-600",
           iconBg: "bg-purple-100",
-          badgeText: "Upgrade",
+          badgeText: t('dashboard.activities.upgrade'),
           badgeColor: "text-purple-700",
           badgeBg: "bg-purple-50"
         };
       case 'WITHDRAWAL_SUCCESS':
         return {
-          title: `Withdrawal of ₹${activity.Param1} successful`,
+          title: t('dashboard.activities.withdrawalSuccessTitle', { amount: activity.Param1 }),
           icon: ArrowUpRight,
           iconColor: "text-orange-600",
           iconBg: "bg-orange-100",
-          badgeText: "Payout",
+          badgeText: t('dashboard.activities.payout'),
           badgeColor: "text-orange-700",
           badgeBg: "bg-orange-50"
         };
       case 'KYC_APPROVED':
         return {
-          title: `KYC Application Approved`,
+          title: t('dashboard.activities.kycApprovedTitle'),
           icon: CheckCircle,
           iconColor: "text-emerald-600",
           iconBg: "bg-emerald-100",
-          badgeText: "Verified",
+          badgeText: t('dashboard.activities.verified'),
           badgeColor: "text-emerald-700",
           badgeBg: "bg-emerald-50"
         };
       default:
         return {
-          title: activity.Param1 || 'Activity',
+          title: activity.Param1 || t('dashboard.activities.defaultActivity'),
           icon: Clock,
           iconColor: "text-slate-600",
           iconBg: "bg-slate-100",
-          badgeText: "Info",
+          badgeText: t('dashboard.activities.info'),
           badgeColor: "text-slate-700",
           badgeBg: "bg-slate-50"
         };
@@ -139,7 +139,7 @@ export default function RecentActivities() {
             })
           ) : (
             <div className="text-center py-6 text-sm text-slate-500">
-              {t('dashboard.activities.noActivities') || 'No recent activities'}
+              {t('dashboard.activities.noActivities')}
             </div>
           )}
         </div>

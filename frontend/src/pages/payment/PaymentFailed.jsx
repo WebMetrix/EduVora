@@ -3,14 +3,16 @@ import { useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import PaymentFailedModal from '../../components/payment/PaymentFailedModal';
 import { clearPaymentData } from '../../redux/slices/paymentSlice';
+import { useTranslation } from '../../hooks/useTranslation';
 
 export default function PaymentFailed() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const paymentContext = useSelector((state) => state.payment.paymentData) || {};
   
   const paymentData = {
-    orderId: paymentContext.orderId || 'ORD987654321',
+    orderId: paymentContext.orderId || t('payment.defaultOrderId'),
     amount: paymentContext.amount,
     packageName: paymentContext.packageName
   };

@@ -2,8 +2,10 @@ import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Sparkles, Users, IndianRupee, UserCheck, Award } from 'lucide-react';
 import { getRankTheme, formatCurrency } from '../../utils/rankHelper';
+import { useTranslation } from '../../hooks/useTranslation';
 
 export default function RankRequirementsModal({ isOpen, onClose, rankSummary, ranksCatalog = [] }) {
+  const { t } = useTranslation();
   // Prevent body scrolling when modal is open
   useEffect(() => {
     if (isOpen) {
@@ -33,13 +35,13 @@ export default function RankRequirementsModal({ isOpen, onClose, rankSummary, ra
 
   if (!isOpen) return null;
 
-  const currentRankName = rankSummary?.currentRankName || 'Bronze';
+  const currentRankName = rankSummary?.currentRankName || t('ranks.tiers.bronze');
   const getFallbackNextRank = (curr) => {
     const c = (curr || '').toLowerCase();
-    if (c === 'bronze') return 'Silver';
-    if (c === 'silver') return 'Gold';
-    if (c === 'gold') return 'Diamond';
-    return 'Diamond';
+    if (c === 'bronze') return t('ranks.tiers.silver');
+    if (c === 'silver') return t('ranks.tiers.gold');
+    if (c === 'gold') return t('ranks.tiers.diamond');
+    return t('ranks.tiers.diamond');
   };
   const nextRankName = (rankSummary?.nextRankName && rankSummary?.currentRankId !== rankSummary?.nextRankId)
     ? rankSummary.nextRankName 
@@ -86,17 +88,17 @@ export default function RankRequirementsModal({ isOpen, onClose, rankSummary, ra
             </div>
             <div className="flex flex-col">
               <h3 className="text-[17px] font-extrabold text-[#1a1446] leading-tight">
-                {nextRankName} Qualification Guide
+                {t('ranks.requirementsModal.title', { rank: nextRankName })}
               </h3>
               <span className="text-[12px] font-semibold text-slate-500">
-                Advancement rules & milestones
+                {t('ranks.requirementsModal.subtitle')}
               </span>
             </div>
           </div>
           <button
             onClick={onClose}
             className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-            aria-label="Close"
+            aria-label={t('ranks.requirementsModal.closeAria')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -107,14 +109,14 @@ export default function RankRequirementsModal({ isOpen, onClose, rankSummary, ra
           {/* Overview Banner */}
           <div className="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-3.5">
             <p className="text-[13px] text-indigo-950 font-medium leading-relaxed">
-              To advance from <span className="font-extrabold text-amber-600">{currentRankName}</span> to <span className="font-extrabold text-indigo-600">{nextRankName} Rank</span>, you must fulfill all qualification conditions. Once reached, your rank upgrade is applied automatically!
+              {t('ranks.requirementsModal.overviewPre')}<span className="font-extrabold text-amber-600">{currentRankName}</span>{t('ranks.requirementsModal.overviewMid')}<span className="font-extrabold text-indigo-600">{t('ranks.rankSuffix', { rank: nextRankName })}</span>{t('ranks.requirementsModal.overviewPost')}
             </p>
           </div>
 
           {/* Criteria Breakdown Cards */}
           <div className="flex flex-col gap-2.5">
             <span className="text-[12px] font-bold text-slate-400 uppercase tracking-wider">
-              Current Milestone Status
+              {t('ranks.requirementsModal.currentMilestoneStatus')}
             </span>
 
             {/* Requirement 1: Members */}
@@ -125,14 +127,14 @@ export default function RankRequirementsModal({ isOpen, onClose, rankSummary, ra
                     <Users className="w-4 h-4" />
                   </div>
                   <div className="flex flex-col">
-                    <span className="text-[13px] font-bold text-[#1a1446]">Direct Members</span>
-                    <span className="text-[11px] text-slate-500">Level 1 team size</span>
+                    <span className="text-[13px] font-bold text-[#1a1446]">{t('ranks.requirementsModal.directMembers')}</span>
+                    <span className="text-[11px] text-slate-500">{t('ranks.requirementsModal.level1Size')}</span>
                   </div>
                 </div>
                 <div className="text-right">
                   <span className="text-[13px] font-black text-[#1a1446]">{currentMembers} / {requiredMembers}</span>
                   <span className="block text-[11px] font-bold text-indigo-600">
-                    {membersNeeded > 0 ? `${membersNeeded} needed` : 'Completed'}
+                    {membersNeeded > 0 ? t('ranks.neededSuffix', { val: membersNeeded }) : t('ranks.completedBadge')}
                   </span>
                 </div>
               </div>
@@ -149,14 +151,14 @@ export default function RankRequirementsModal({ isOpen, onClose, rankSummary, ra
                     <IndianRupee className="w-4 h-4" />
                   </div>
                   <div className="flex flex-col">
-                    <span className="text-[13px] font-bold text-[#1a1446]">Turnover Volume</span>
-                    <span className="text-[11px] text-slate-500">Eligible package sales</span>
+                    <span className="text-[13px] font-bold text-[#1a1446]">{t('ranks.requirementsModal.turnoverVolume')}</span>
+                    <span className="text-[11px] text-slate-500">{t('ranks.requirementsModal.eligiblePackageSales')}</span>
                   </div>
                 </div>
                 <div className="text-right">
                   <span className="text-[13px] font-black text-[#1a1446]">{formatCurrency(currentBusiness)} / {formatCurrency(requiredBusiness)}</span>
                   <span className="block text-[11px] font-bold text-emerald-600">
-                    {businessNeeded > 0 ? `${formatCurrency(businessNeeded)} needed` : 'Completed'}
+                    {businessNeeded > 0 ? t('ranks.neededSuffix', { val: formatCurrency(businessNeeded) }) : t('ranks.completedBadge')}
                   </span>
                 </div>
               </div>
@@ -173,14 +175,14 @@ export default function RankRequirementsModal({ isOpen, onClose, rankSummary, ra
                     <UserCheck className="w-4 h-4" />
                   </div>
                   <div className="flex flex-col">
-                    <span className="text-[13px] font-bold text-[#1a1446]">Qualified Members</span>
-                    <span className="text-[11px] text-slate-500">Active package holders</span>
+                    <span className="text-[13px] font-bold text-[#1a1446]">{t('ranks.requirementsModal.qualifiedMembers')}</span>
+                    <span className="text-[11px] text-slate-500">{t('ranks.requirementsModal.activePackageHolders')}</span>
                   </div>
                 </div>
                 <div className="text-right">
                   <span className="text-[13px] font-black text-[#1a1446]">{currentQualified} / {requiredQualified}</span>
                   <span className="block text-[11px] font-bold text-orange-600">
-                    {qualifiedNeeded > 0 ? `${qualifiedNeeded} needed` : 'Completed'}
+                    {qualifiedNeeded > 0 ? t('ranks.neededSuffix', { val: qualifiedNeeded }) : t('ranks.completedBadge')}
                   </span>
                 </div>
               </div>
@@ -195,7 +197,7 @@ export default function RankRequirementsModal({ isOpen, onClose, rankSummary, ra
               onClick={onClose}
               className="px-5 py-2.5 rounded-xl bg-[#4f3bf3] text-white font-bold text-[13px] hover:bg-[#3f2ee6] transition-all shadow-md shadow-indigo-500/20 cursor-pointer"
             >
-              Got it
+              {t('ranks.requirementsModal.gotItBtn')}
             </button>
           </div>
         </div>

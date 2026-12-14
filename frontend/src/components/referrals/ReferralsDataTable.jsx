@@ -48,24 +48,24 @@ export default function ReferralsDataTable({ t }) {
 
   const handleExport = () => {
     const columns = [
-      { header: 'User ID', key: 'UserID', width: 20 },
-      { header: 'Name', key: 'Name', width: 25 },
-      { header: 'Package Name', key: 'PackageName', width: 25 },
-      { header: 'Registration Date', key: 'RegistrationDate', width: 20, format: (item) => formatDate(item.RegistrationDate) },
-      { header: 'Status', key: 'StatusId', width: 15, format: (item) => {
-          if (item.StatusId === 3) return 'Active';
-          if (item.StatusId === 2) return 'Registered';
-          if (item.StatusId === 4) return 'Cancelled';
-          return 'Pending';
+      { header: t('myReferrals.table.userId'), key: 'UserID', width: 20 },
+      { header: t('myReferrals.table.name'), key: 'Name', width: 25 },
+      { header: t('myReferrals.table.exportPackageHeader'), key: 'PackageName', width: 25 },
+      { header: t('myReferrals.table.registrationDate'), key: 'RegistrationDate', width: 20, format: (item) => formatDate(item.RegistrationDate) },
+      { header: t('myReferrals.table.status'), key: 'StatusId', width: 15, format: (item) => {
+          if (item.StatusId === 3) return t('myReferrals.table.statusActive');
+          if (item.StatusId === 2) return t('myReferrals.table.statusRegistered');
+          if (item.StatusId === 4) return t('myReferrals.table.statusCancelled');
+          return t('myReferrals.table.statusPending');
       }},
-      { header: 'Referral Level', key: 'ReferralLevel', width: 15, format: (item) => `Level ${item.ReferralLevel}` }
+      { header: t('myReferrals.table.referralLevel'), key: 'ReferralLevel', width: 15, format: (item) => `${t('myReferrals.table.levelPrefix')}${item.ReferralLevel}` }
     ];
 
     exportToExcel({
       data: listData, // Exporting all data, not just paginated
-      fileName: 'Referrals_Report',
+      fileName: t('myReferrals.table.exportFile'),
       columns,
-      sheetName: 'Referrals'
+      sheetName: t('myReferrals.table.exportSheet')
     });
   };
 
@@ -92,7 +92,7 @@ export default function ReferralsDataTable({ t }) {
               onClick={() => setFilter('')}
               className={`px-4 py-1.5 rounded-lg text-[13px] font-bold whitespace-nowrap transition-all duration-300 ${filter === '' ? 'bg-[#4f3bf3] text-white shadow-md' : 'text-indigo-900/60 hover:text-[#4f3bf3] hover:bg-white'}`}
             >
-              All Time
+              {t('myReferrals.table.allTime')}
             </button>
             {['today', 'week', 'month'].map(f => (
               <button
@@ -144,17 +144,17 @@ export default function ReferralsDataTable({ t }) {
           <tbody>
             {isLoading ? (
               <tr>
-                <td colSpan="7" className="px-6 py-8 text-center text-indigo-400 font-bold">Loading...</td>
+                <td colSpan="7" className="px-6 py-8 text-center text-indigo-400 font-bold">{t('common.loading')}</td>
               </tr>
             ) : paginatedData.length === 0 ? (
               <tr>
-                <td colSpan="7" className="px-6 py-8 text-center text-indigo-400 font-bold">No referrals found</td>
+                <td colSpan="7" className="px-6 py-8 text-center text-indigo-400 font-bold">{t('myReferrals.table.noReferrals')}</td>
               </tr>
             ) : (
               paginatedData.map((row, idx) => (
                 <tr key={idx} className="group border-b border-indigo-100/30 hover:bg-white hover:shadow-md hover:-translate-y-0.5 hover:scale-[1.01] hover:z-10 relative transition-all duration-300 cursor-pointer">
                   <td className="px-6 py-3 rounded-l-xl">
-                    <img src={row.ProfilePicturePath || `https://ui-avatars.com/api/?name=${encodeURIComponent(row.Name)}&background=random`} alt="Avatar" className="w-8 h-8 rounded-full border border-indigo-200 shadow-sm transition-transform duration-300 group-hover:scale-110 group-hover:shadow-md" />
+                    <img src={row.ProfilePicturePath || `https://ui-avatars.com/api/?name=${encodeURIComponent(row.Name)}&background=random`} alt={t('common.avatarAlt')} className="w-8 h-8 rounded-full border border-indigo-200 shadow-sm transition-transform duration-300 group-hover:scale-110 group-hover:shadow-md" />
                   </td>
                   <td className="px-6 py-3 text-[13px] font-extrabold text-[#1a1446] group-hover:text-[#4f3bf3] transition-colors">{row.UserID}</td>
                   <td className="px-6 py-3 text-[13px] font-bold text-slate-700 whitespace-nowrap">{row.Name}</td>
@@ -186,7 +186,7 @@ export default function ReferralsDataTable({ t }) {
           <div key={idx} className="group p-4 flex flex-col gap-3 bg-white/40 border border-indigo-100/50 rounded-2xl hover:bg-white hover:shadow-lg hover:border-indigo-300 hover:-translate-y-1 transition-all duration-300 cursor-pointer relative z-10">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <img src={row.ProfilePicturePath || `https://ui-avatars.com/api/?name=${encodeURIComponent(row.Name)}&background=random`} alt="Avatar" className="w-10 h-10 rounded-full border border-indigo-200 shadow-sm shrink-0 transition-transform duration-300 group-hover:scale-110" />
+                <img src={row.ProfilePicturePath || `https://ui-avatars.com/api/?name=${encodeURIComponent(row.Name)}&background=random`} alt={t('common.avatarAlt')} className="w-10 h-10 rounded-full border border-indigo-200 shadow-sm shrink-0 transition-transform duration-300 group-hover:scale-110" />
                 <div>
                   <div className="text-[14px] font-bold text-slate-900 group-hover:text-[#4f3bf3] transition-colors">{row.Name}</div>
                   <div className="text-[12px] font-extrabold text-indigo-900/60">{row.UserID}</div>

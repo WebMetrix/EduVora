@@ -15,7 +15,7 @@ const CourseAccessDenied = () => {
       <div className="w-full max-w-[450px] md:max-w-[750px] -mb-12 md:-mb-24 -mt-4 md:-mt-20 lg:-mt-20">
         <img
           src={coursesImage}
-          alt="Course Access Denied"
+          alt={t('accessDenied.course.imageAlt')}
           className="w-full h-auto object-contain select-none pointer-events-none"
         />
       </div>

@@ -27,7 +27,7 @@ export default function ReferralLinkCard({ t, profile }) {
         document.execCommand('copy');
         toast.success(t('toast.referral.linkCopied'));
       } catch (error) {
-        toast.error('Failed to copy link');
+        toast.error(t('toast.referral.copyLinkFailed'));
       }
       textArea.remove();
     }

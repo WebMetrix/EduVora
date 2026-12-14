@@ -82,9 +82,9 @@ export default function ChangePasswordCard({ setActiveTab }) {
           </div>
         </div>
 
-        <h3 className="text-[20px] font-bold text-slate-900 mb-3">Keep Your Account Secure</h3>
+        <h3 className="text-[20px] font-bold text-slate-900 mb-3">{t('profile.changePassword.secureTitle')}</h3>
         <p className="text-[14px] text-slate-500 leading-relaxed max-w-[280px]">
-          A strong password protects your account and personal information from unauthorized access.
+          {t('profile.changePassword.secureDesc')}
         </p>
       </div>
 
@@ -98,7 +98,7 @@ export default function ChangePasswordCard({ setActiveTab }) {
           {/* Current Password - Tinted Glass Effect */}
           <div>
             <label className="block text-[13px] font-bold text-slate-900 mb-2">
-              Current Password <span className="text-red-500">*</span>
+              {t('profile.changePassword.currentPassword')} <span className="text-red-500">*</span>
             </label>
             <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none z-10">
@@ -109,7 +109,7 @@ export default function ChangePasswordCard({ setActiveTab }) {
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 className="w-full pl-12 pr-12 py-3.5 bg-[#f8f6ff]/80 backdrop-blur-sm border border-indigo-100/50 rounded-xl focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:bg-white transition-all text-[14px] text-slate-900 placeholder:text-indigo-900/30 font-medium"
-                placeholder="Enter your current password"
+                placeholder={t('profile.changePassword.currentPasswordPlaceholder')}
               />
               <button
                 type="button"
@@ -128,7 +128,7 @@ export default function ChangePasswordCard({ setActiveTab }) {
           {/* New Password */}
           <div>
             <label className="block text-[13px] font-bold text-slate-900 mb-2">
-              New Password <span className="text-red-500">*</span>
+              {t('profile.changePassword.newPassword')} <span className="text-red-500">*</span>
             </label>
             <div className="relative group mb-4">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
@@ -139,7 +139,7 @@ export default function ChangePasswordCard({ setActiveTab }) {
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 className={`w-full pl-12 pr-12 py-3 bg-white border rounded-xl focus:outline-none transition-all text-[14px] text-slate-900 placeholder:text-slate-400 ${strengthConfig.border} ${strengthConfig.shadow}`}
-                placeholder="Enter your new password"
+                placeholder={t('profile.changePassword.newPasswordPlaceholder')}
               />
               <button
                 type="button"
@@ -171,27 +171,27 @@ export default function ChangePasswordCard({ setActiveTab }) {
 
             {/* Rules Checklist */}
             <div className="mb-2">
-              <p className="text-[13px] font-bold text-slate-900 mb-2">Password must contain:</p>
+              <p className="text-[13px] font-bold text-slate-900 mb-2">{t('profile.changePassword.mustContain')}</p>
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className={`w-4 h-4 transition-colors ${hasLength ? 'text-emerald-500' : 'text-slate-300'}`} />
-                  <span className={`text-[13px] font-medium transition-colors ${hasLength ? 'text-slate-900' : 'text-slate-500'}`}>At least 8 characters</span>
+                  <span className={`text-[13px] font-medium transition-colors ${hasLength ? 'text-slate-900' : 'text-slate-500'}`}>{t('profile.changePassword.ruleLength')}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className={`w-4 h-4 transition-colors ${hasUpper ? 'text-emerald-500' : 'text-slate-300'}`} />
-                  <span className={`text-[13px] font-medium transition-colors ${hasUpper ? 'text-slate-900' : 'text-slate-500'}`}>One uppercase letter (A-Z)</span>
+                  <span className={`text-[13px] font-medium transition-colors ${hasUpper ? 'text-slate-900' : 'text-slate-500'}`}>{t('profile.changePassword.ruleUpper')}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className={`w-4 h-4 transition-colors ${hasLower ? 'text-emerald-500' : 'text-slate-300'}`} />
-                  <span className={`text-[13px] font-medium transition-colors ${hasLower ? 'text-slate-900' : 'text-slate-500'}`}>One lowercase letter (a-z)</span>
+                  <span className={`text-[13px] font-medium transition-colors ${hasLower ? 'text-slate-900' : 'text-slate-500'}`}>{t('profile.changePassword.ruleLower')}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className={`w-4 h-4 transition-colors ${hasNumber ? 'text-emerald-500' : 'text-slate-300'}`} />
-                  <span className={`text-[13px] font-medium transition-colors ${hasNumber ? 'text-slate-900' : 'text-slate-500'}`}>One number (0-9)</span>
+                  <span className={`text-[13px] font-medium transition-colors ${hasNumber ? 'text-slate-900' : 'text-slate-500'}`}>{t('profile.changePassword.ruleNumber')}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className={`w-4 h-4 transition-colors ${hasSpecial ? 'text-emerald-500' : 'text-slate-300'}`} />
-                  <span className={`text-[13px] font-medium transition-colors ${hasSpecial ? 'text-slate-900' : 'text-slate-500'}`}>One special character (!@#$%^&*)</span>
+                  <span className={`text-[13px] font-medium transition-colors ${hasSpecial ? 'text-slate-900' : 'text-slate-500'}`}>{t('profile.changePassword.ruleSpecial')}</span>
                 </div>
               </div>
             </div>
@@ -200,7 +200,7 @@ export default function ChangePasswordCard({ setActiveTab }) {
           {/* Confirm Password */}
           <div>
             <label className="block text-[13px] font-bold text-slate-900 mb-2">
-              Confirm New Password <span className="text-red-500">*</span>
+              {t('profile.changePassword.confirmPassword')} <span className="text-red-500">*</span>
             </label>
             <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
@@ -211,7 +211,7 @@ export default function ChangePasswordCard({ setActiveTab }) {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 className={`w-full pl-12 pr-12 py-3 bg-white border rounded-xl focus:outline-none transition-all text-[14px] text-slate-900 placeholder:text-slate-400 ${confirmBorderColor}`}
-                placeholder="Confirm your new password"
+                placeholder={t('profile.changePassword.confirmPasswordPlaceholder')}
               />
               <button
                 type="button"
@@ -227,7 +227,7 @@ export default function ChangePasswordCard({ setActiveTab }) {
             </div>
             {showMatchStatus && (
               <p className={`mt-2 text-[12px] font-bold ${passwordsMatch ? 'text-emerald-500' : 'text-red-500'}`}>
-                {passwordsMatch ? "Passwords match" : "Passwords don't match"}
+                {passwordsMatch ? t('profile.changePassword.passwordsMatch') : t('profile.changePassword.passwordsDoNotMatch')}
               </p>
             )}
           </div>
@@ -239,20 +239,20 @@ export default function ChangePasswordCard({ setActiveTab }) {
               onClick={() => setActiveTab('personalInfo')}
               className="w-full sm:w-auto px-6 py-2.5 rounded-lg border border-slate-200 text-slate-700 font-bold text-[14px] hover:bg-slate-50 hover:border-slate-300 hover:shadow-sm transition-all"
             >
-              Cancel
+              {t('profile.changePassword.cancelBtn')}
             </button>
             <button
               type="button"
               disabled={!passwordsMatch || !currentPassword || !isPasswordValid}
               onClick={() => {
-                alert('Password updated successfully!');
+                alert(t('profile.changePassword.updatedAlert'));
                 setCurrentPassword('');
                 setNewPassword('');
                 setConfirmPassword('');
               }}
               className="w-full sm:w-auto px-6 py-2.5 rounded-lg bg-[#4f3bf3] text-white font-bold text-[14px] hover:bg-indigo-700 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-indigo-500/30 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none transition-all duration-300"
             >
-              Update Password
+              {t('profile.changePassword.updateBtn')}
             </button>
           </div>
 
@@ -265,7 +265,7 @@ export default function ChangePasswordCard({ setActiveTab }) {
       <div className="bg-[#f8f6ff] rounded-2xl p-4 md:p-5 border border-indigo-50 flex items-start sm:items-center gap-3 shadow-sm">
         <Info className="w-5 h-5 text-[#603af0] shrink-0 mt-0.5 sm:mt-0" />
         <p className="text-[13px] md:text-[14px] text-slate-700">
-          <span className="font-bold text-slate-900">Tip:</span> Avoid using easily guessable information like your name, birthdate, or common words.
+          <span className="font-bold text-slate-900">{t('profile.changePassword.tipLabel')}</span> {t('profile.changePassword.tipText')}
         </p>
       </div>
     </div>

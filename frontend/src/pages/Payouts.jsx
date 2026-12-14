@@ -5,6 +5,7 @@ import { ChevronRight, Plus, PlusCircle, FileText, Clock, Wallet, History, Credi
 import { toast } from 'react-toastify';
 import { exportToExcel } from '../utils/excelExport';
 import { fetchEarnings } from '../redux/slices/earningsSlice';
+import { t, useTranslation } from '../hooks/useTranslation';
 
 import PayoutStats from '../components/payouts/PayoutStats';
 import PayoutFilters from '../components/payouts/PayoutFilters';
@@ -24,11 +25,11 @@ const INITIAL_PAYOUTS = [
     processedDate: "18 Aug 2026",
     rawAmount: 2500,
     amount: "2,500.00",
-    method: "Bank Transfer",
+    method: t('payouts.methods.bankTransfer'),
     methodType: "bank",
-    methodDetail: "•••• 1234",
+    methodDetail: t('payouts.methods.defaultBankDetail'),
     status: "paid",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 2,
@@ -37,24 +38,24 @@ const INITIAL_PAYOUTS = [
     processedDate: "30 Jul 2026",
     rawAmount: 3000,
     amount: "3,000.00",
-    method: "UPI",
+    method: t('payouts.methods.upi'),
     methodType: "upi",
-    methodDetail: "subham@upi",
+    methodDetail: t('payouts.methods.defaultUpiDetail'),
     status: "paid",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 3,
     transactionId: "TRX202607100002",
     requestDate: "10 Jul 2026",
-    processedDate: "-",
+    processedDate: t('common.notAvailable'),
     rawAmount: 1500,
     amount: "1,500.00",
-    method: "Bank Transfer",
+    method: t('payouts.methods.bankTransfer'),
     methodType: "bank",
-    methodDetail: "•••• 1234",
+    methodDetail: t('payouts.methods.defaultBankDetail'),
     status: "pending",
-    remarks: "Under process"
+    remarks: t('payouts.remarksDefault')
   },
   {
     id: 4,
@@ -63,11 +64,11 @@ const INITIAL_PAYOUTS = [
     processedDate: "27 Jun 2026",
     rawAmount: 2000,
     amount: "2,000.00",
-    method: "UPI",
+    method: t('payouts.methods.upi'),
     methodType: "upi",
-    methodDetail: "subham@upi",
+    methodDetail: t('payouts.methods.defaultUpiDetail'),
     status: "paid",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 5,
@@ -76,24 +77,24 @@ const INITIAL_PAYOUTS = [
     processedDate: "20 May 2026",
     rawAmount: 1200,
     amount: "1,200.00",
-    method: "PayPal",
+    method: t('payouts.methods.paypal'),
     methodType: "paypal",
-    methodDetail: "subham@gmail",
+    methodDetail: t('payouts.methods.defaultPaypalShortDetail'),
     status: "paid",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 6,
     transactionId: "TRX202604300003",
     requestDate: "30 Apr 2026",
-    processedDate: "-",
+    processedDate: t('common.notAvailable'),
     rawAmount: 2650,
     amount: "2,650.00",
-    method: "Bank Transfer",
+    method: t('payouts.methods.bankTransfer'),
     methodType: "bank",
-    methodDetail: "•••• 1234",
+    methodDetail: t('payouts.methods.defaultBankDetail'),
     status: "rejected",
-    remarks: "KYC not verified"
+    remarks: t('payouts.mockRemarks.kycNotVerified')
   },
   {
     id: 7,
@@ -102,11 +103,11 @@ const INITIAL_PAYOUTS = [
     processedDate: "17 Mar 2026",
     rawAmount: 1800,
     amount: "1,800.00",
-    method: "UPI",
+    method: t('payouts.methods.upi'),
     methodType: "upi",
-    methodDetail: "subham@upi",
+    methodDetail: t('payouts.methods.defaultUpiDetail'),
     status: "paid",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 8,
@@ -115,11 +116,11 @@ const INITIAL_PAYOUTS = [
     processedDate: "02 Mar 2026",
     rawAmount: 2200,
     amount: "2,200.00",
-    method: "Bank Transfer",
+    method: t('payouts.methods.bankTransfer'),
     methodType: "bank",
-    methodDetail: "•••• 1234",
+    methodDetail: t('payouts.methods.defaultBankDetail'),
     status: "paid",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 9,
@@ -128,11 +129,11 @@ const INITIAL_PAYOUTS = [
     processedDate: "17 Jan 2026",
     rawAmount: 1500,
     amount: "1,500.00",
-    method: "PayPal",
+    method: t('payouts.methods.paypal'),
     methodType: "paypal",
-    methodDetail: "subham@gmail",
+    methodDetail: t('payouts.methods.defaultPaypalShortDetail'),
     status: "paid",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 10,
@@ -141,11 +142,11 @@ const INITIAL_PAYOUTS = [
     processedDate: "02 Jan 2026",
     rawAmount: 2000,
     amount: "2,000.00",
-    method: "UPI",
+    method: t('payouts.methods.upi'),
     methodType: "upi",
-    methodDetail: "subham@upi",
+    methodDetail: t('payouts.methods.defaultUpiDetail'),
     status: "paid",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   // Page 2 sample data
   {
@@ -155,11 +156,11 @@ const INITIAL_PAYOUTS = [
     processedDate: "22 Nov 2025",
     rawAmount: 1750,
     amount: "1,750.00",
-    method: "Bank Transfer",
+    method: t('payouts.methods.bankTransfer'),
     methodType: "bank",
-    methodDetail: "•••• 1234",
+    methodDetail: t('payouts.methods.defaultBankDetail'),
     status: "paid",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 12,
@@ -168,11 +169,11 @@ const INITIAL_PAYOUTS = [
     processedDate: "16 Oct 2025",
     rawAmount: 3200,
     amount: "3,200.00",
-    method: "UPI",
+    method: t('payouts.methods.upi'),
     methodType: "upi",
-    methodDetail: "subham@upi",
+    methodDetail: t('payouts.methods.defaultUpiDetail'),
     status: "paid",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 13,
@@ -181,11 +182,11 @@ const INITIAL_PAYOUTS = [
     processedDate: "20 Sep 2025",
     rawAmount: 1100,
     amount: "1,100.00",
-    method: "PayPal",
+    method: t('payouts.methods.paypal'),
     methodType: "paypal",
-    methodDetail: "subham@gmail",
+    methodDetail: t('payouts.methods.defaultPaypalShortDetail'),
     status: "paid",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 14,
@@ -194,11 +195,11 @@ const INITIAL_PAYOUTS = [
     processedDate: "27 Aug 2025",
     rawAmount: 2800,
     amount: "2,800.00",
-    method: "Bank Transfer",
+    method: t('payouts.methods.bankTransfer'),
     methodType: "bank",
-    methodDetail: "•••• 1234",
+    methodDetail: t('payouts.methods.defaultBankDetail'),
     status: "paid",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 15,
@@ -207,11 +208,11 @@ const INITIAL_PAYOUTS = [
     processedDate: "21 Jul 2025",
     rawAmount: 1950,
     amount: "1,950.00",
-    method: "UPI",
+    method: t('payouts.methods.upi'),
     methodType: "upi",
-    methodDetail: "subham@upi",
+    methodDetail: t('payouts.methods.defaultUpiDetail'),
     status: "paid",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 16,
@@ -220,11 +221,11 @@ const INITIAL_PAYOUTS = [
     processedDate: "02 Jul 2025",
     rawAmount: 2400,
     amount: "2,400.00",
-    method: "Bank Transfer",
+    method: t('payouts.methods.bankTransfer'),
     methodType: "bank",
-    methodDetail: "•••• 1234",
+    methodDetail: t('payouts.methods.defaultBankDetail'),
     status: "paid",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 17,
@@ -233,11 +234,11 @@ const INITIAL_PAYOUTS = [
     processedDate: "24 May 2025",
     rawAmount: 1600,
     amount: "1,600.00",
-    method: "UPI",
+    method: t('payouts.methods.upi'),
     methodType: "upi",
-    methodDetail: "subham@upi",
+    methodDetail: t('payouts.methods.defaultUpiDetail'),
     status: "paid",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 18,
@@ -246,11 +247,11 @@ const INITIAL_PAYOUTS = [
     processedDate: "17 Apr 2025",
     rawAmount: 2100,
     amount: "2,100.00",
-    method: "Bank Transfer",
+    method: t('payouts.methods.bankTransfer'),
     methodType: "bank",
-    methodDetail: "•••• 1234",
+    methodDetail: t('payouts.methods.defaultBankDetail'),
     status: "paid",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 19,
@@ -259,11 +260,11 @@ const INITIAL_PAYOUTS = [
     processedDate: "12 Mar 2025",
     rawAmount: 1400,
     amount: "1,400.00",
-    method: "PayPal",
+    method: t('payouts.methods.paypal'),
     methodType: "paypal",
-    methodDetail: "subham@gmail",
+    methodDetail: t('payouts.methods.defaultPaypalShortDetail'),
     status: "paid",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 20,
@@ -272,11 +273,11 @@ const INITIAL_PAYOUTS = [
     processedDate: "20 Feb 2025",
     rawAmount: 2300,
     amount: "2,300.00",
-    method: "UPI",
+    method: t('payouts.methods.upi'),
     methodType: "upi",
-    methodDetail: "subham@upi",
+    methodDetail: t('payouts.methods.defaultUpiDetail'),
     status: "paid",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   // Page 3 sample data
   {
@@ -286,11 +287,11 @@ const INITIAL_PAYOUTS = [
     processedDate: "27 Jan 2025",
     rawAmount: 1900,
     amount: "1,900.00",
-    method: "Bank Transfer",
+    method: t('payouts.methods.bankTransfer'),
     methodType: "bank",
-    methodDetail: "•••• 1234",
+    methodDetail: t('payouts.methods.defaultBankDetail'),
     status: "paid",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 22,
@@ -299,11 +300,11 @@ const INITIAL_PAYOUTS = [
     processedDate: "17 Dec 2024",
     rawAmount: 2500,
     amount: "2,500.00",
-    method: "UPI",
+    method: t('payouts.methods.upi'),
     methodType: "upi",
-    methodDetail: "subham@upi",
+    methodDetail: t('payouts.methods.defaultUpiDetail'),
     status: "paid",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 23,
@@ -312,11 +313,11 @@ const INITIAL_PAYOUTS = [
     processedDate: "30 Nov 2024",
     rawAmount: 1350,
     amount: "1,350.00",
-    method: "PayPal",
+    method: t('payouts.methods.paypal'),
     methodType: "paypal",
-    methodDetail: "subham@gmail",
+    methodDetail: t('payouts.methods.defaultPaypalShortDetail'),
     status: "paid",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 24,
@@ -325,11 +326,11 @@ const INITIAL_PAYOUTS = [
     processedDate: "21 Oct 2024",
     rawAmount: 2700,
     amount: "2,700.00",
-    method: "Bank Transfer",
+    method: t('payouts.methods.bankTransfer'),
     methodType: "bank",
-    methodDetail: "•••• 1234",
+    methodDetail: t('payouts.methods.defaultBankDetail'),
     status: "paid",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 25,
@@ -338,11 +339,11 @@ const INITIAL_PAYOUTS = [
     processedDate: "07 Sep 2024",
     rawAmount: 1800,
     amount: "1,800.00",
-    method: "UPI",
+    method: t('payouts.methods.upi'),
     methodType: "upi",
-    methodDetail: "subham@upi",
+    methodDetail: t('payouts.methods.defaultUpiDetail'),
     status: "paid",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 26,
@@ -351,11 +352,11 @@ const INITIAL_PAYOUTS = [
     processedDate: "14 Aug 2024",
     rawAmount: 2200,
     amount: "2,200.00",
-    method: "Bank Transfer",
+    method: t('payouts.methods.bankTransfer'),
     methodType: "bank",
-    methodDetail: "•••• 1234",
+    methodDetail: t('payouts.methods.defaultBankDetail'),
     status: "paid",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 27,
@@ -364,11 +365,11 @@ const INITIAL_PAYOUTS = [
     processedDate: "24 Jul 2024",
     rawAmount: 1650,
     amount: "1,650.00",
-    method: "PayPal",
+    method: t('payouts.methods.paypal'),
     methodType: "paypal",
-    methodDetail: "subham@gmail",
+    methodDetail: t('payouts.methods.defaultPaypalShortDetail'),
     status: "paid",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 28,
@@ -377,11 +378,11 @@ const INITIAL_PAYOUTS = [
     processedDate: "20 Jun 2024",
     rawAmount: 2000,
     amount: "2,000.00",
-    method: "UPI",
+    method: t('payouts.methods.upi'),
     methodType: "upi",
-    methodDetail: "subham@upi",
+    methodDetail: t('payouts.methods.defaultUpiDetail'),
     status: "paid",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   }
 ];
 
@@ -391,27 +392,27 @@ const INITIAL_REQUESTS = [
     id: 1,
     transactionId: "TRX202607100002",
     requestDate: "10 Jul 2026",
-    processedDate: "-",
+    processedDate: t('common.notAvailable'),
     rawAmount: 1500,
     amount: "1,500.00",
-    method: "Bank Transfer",
+    method: t('payouts.methods.bankTransfer'),
     methodType: "bank",
-    methodDetail: "•••• 1234",
+    methodDetail: t('payouts.methods.defaultBankDetail'),
     status: "pending",
-    remarks: "Under verification with bank"
+    remarks: t('payouts.mockRemarks.underVerificationBank')
   },
   {
     id: 2,
     transactionId: "TRX202607050001",
     requestDate: "05 Jul 2026",
-    processedDate: "-",
+    processedDate: t('common.notAvailable'),
     rawAmount: 3150,
     amount: "3,150.00",
-    method: "UPI",
+    method: t('payouts.methods.upi'),
     methodType: "upi",
-    methodDetail: "subham@upi",
+    methodDetail: t('payouts.methods.defaultUpiDetail'),
     status: "pending",
-    remarks: "Processing payout batch"
+    remarks: t('payouts.mockRemarks.processingBatch')
   },
   {
     id: 3,
@@ -420,11 +421,11 @@ const INITIAL_REQUESTS = [
     processedDate: "27 Jun 2026",
     rawAmount: 2000,
     amount: "2,000.00",
-    method: "UPI",
+    method: t('payouts.methods.upi'),
     methodType: "upi",
-    methodDetail: "subham@upi",
+    methodDetail: t('payouts.methods.defaultUpiDetail'),
     status: "approved",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 4,
@@ -433,11 +434,11 @@ const INITIAL_REQUESTS = [
     processedDate: "20 May 2026",
     rawAmount: 1200,
     amount: "1,200.00",
-    method: "PayPal",
+    method: t('payouts.methods.paypal'),
     methodType: "paypal",
-    methodDetail: "subham@gmail",
+    methodDetail: t('payouts.methods.defaultPaypalShortDetail'),
     status: "approved",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 5,
@@ -446,11 +447,11 @@ const INITIAL_REQUESTS = [
     processedDate: "02 May 2026",
     rawAmount: 2650,
     amount: "2,650.00",
-    method: "Bank Transfer",
+    method: t('payouts.methods.bankTransfer'),
     methodType: "bank",
-    methodDetail: "•••• 1234",
+    methodDetail: t('payouts.methods.defaultBankDetail'),
     status: "rejected",
-    remarks: "Bank account name mismatch"
+    remarks: t('payouts.mockRemarks.nameMismatch')
   },
   {
     id: 6,
@@ -459,11 +460,11 @@ const INITIAL_REQUESTS = [
     processedDate: "17 Apr 2026",
     rawAmount: 1800,
     amount: "1,800.00",
-    method: "UPI",
+    method: t('payouts.methods.upi'),
     methodType: "upi",
-    methodDetail: "subham@upi",
+    methodDetail: t('payouts.methods.defaultUpiDetail'),
     status: "approved",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 7,
@@ -472,11 +473,11 @@ const INITIAL_REQUESTS = [
     processedDate: "22 Mar 2026",
     rawAmount: 2500,
     amount: "2,500.00",
-    method: "Bank Transfer",
+    method: t('payouts.methods.bankTransfer'),
     methodType: "bank",
-    methodDetail: "•••• 1234",
+    methodDetail: t('payouts.methods.defaultBankDetail'),
     status: "approved",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 8,
@@ -485,11 +486,11 @@ const INITIAL_REQUESTS = [
     processedDate: "07 Mar 2026",
     rawAmount: 1400,
     amount: "1,400.00",
-    method: "UPI",
+    method: t('payouts.methods.upi'),
     methodType: "upi",
-    methodDetail: "subham@upi",
+    methodDetail: t('payouts.methods.defaultUpiDetail'),
     status: "approved",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 9,
@@ -498,11 +499,11 @@ const INITIAL_REQUESTS = [
     processedDate: "20 Feb 2026",
     rawAmount: 2200,
     amount: "2,200.00",
-    method: "Bank Transfer",
+    method: t('payouts.methods.bankTransfer'),
     methodType: "bank",
-    methodDetail: "•••• 1234",
+    methodDetail: t('payouts.methods.defaultBankDetail'),
     status: "approved",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 10,
@@ -511,11 +512,11 @@ const INITIAL_REQUESTS = [
     processedDate: "03 Feb 2026",
     rawAmount: 1900,
     amount: "1,900.00",
-    method: "UPI",
+    method: t('payouts.methods.upi'),
     methodType: "upi",
-    methodDetail: "subham@upi",
+    methodDetail: t('payouts.methods.defaultUpiDetail'),
     status: "approved",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 11,
@@ -524,11 +525,11 @@ const INITIAL_REQUESTS = [
     processedDate: "17 Jan 2026",
     rawAmount: 1750,
     amount: "1,750.00",
-    method: "Bank Transfer",
+    method: t('payouts.methods.bankTransfer'),
     methodType: "bank",
-    methodDetail: "•••• 1234",
+    methodDetail: t('payouts.methods.defaultBankDetail'),
     status: "approved",
-    remarks: "Transferred successfully"
+    remarks: t('payouts.mockRemarks.transferredSuccess')
   },
   {
     id: 12,
@@ -537,15 +538,16 @@ const INITIAL_REQUESTS = [
     processedDate: "30 Dec 2025",
     rawAmount: 1600,
     amount: "1,600.00",
-    method: "UPI",
+    method: t('payouts.methods.upi'),
     methodType: "upi",
-    methodDetail: "subham@upi",
+    methodDetail: t('payouts.methods.defaultUpiDetail'),
     status: "rejected",
-    remarks: "Invalid VPA address"
+    remarks: t('payouts.mockRemarks.invalidVpa')
   }
 ];
 
 export default function Payouts() {
+  const { t } = useTranslation();
   const dispatch = useDispatch();
   const { data: earningsData } = useSelector((state) => state.earnings || {});
 
@@ -649,18 +651,18 @@ export default function Payouts() {
       }));
 
       const columns = [
-        { header: '#', key: 'index', width: 6 },
-        { header: 'Transaction ID', key: 'transactionId', width: 22 },
-        { header: 'Request Date', key: 'requestDate', width: 16 },
-        { header: 'Processed Date', key: 'processedDate', width: 16 },
-        { header: 'Amount', key: 'amount', width: 15 },
-        { header: 'Payout Method', key: 'method', width: 18 },
-        { header: 'Status', key: 'status', width: 14 },
-        { header: 'Remarks', key: 'remarks', width: 26 },
+        { header: t('payouts.export.colIndex'), key: 'index', width: 6 },
+        { header: t('payouts.export.colTransactionId'), key: 'transactionId', width: 22 },
+        { header: t('payouts.export.colRequestDate'), key: 'requestDate', width: 16 },
+        { header: t('payouts.export.colProcessedDate'), key: 'processedDate', width: 16 },
+        { header: t('payouts.export.colAmount'), key: 'amount', width: 15 },
+        { header: t('payouts.export.colMethod'), key: 'method', width: 18 },
+        { header: t('payouts.export.colStatus'), key: 'status', width: 14 },
+        { header: t('payouts.export.colRemarks'), key: 'remarks', width: 26 },
       ];
 
-      const fileName = activeTab === 'requests' ? 'Eduvora_Payout_Requests' : 'Eduvora_Payouts_Statement';
-      const sheetName = activeTab === 'requests' ? 'Payout Requests' : 'Payouts';
+      const fileName = activeTab === 'requests' ? t('payouts.export.fileRequests') : t('payouts.export.fileHistory');
+      const sheetName = activeTab === 'requests' ? t('payouts.export.sheetRequests') : t('payouts.export.sheetHistory');
 
       await exportToExcel({
         data: exportData,
@@ -668,10 +670,10 @@ export default function Payouts() {
         columns,
         sheetName
       });
-      toast.success('Report exported successfully!');
+      toast.success(t('payouts.export.successToast'));
     } catch (err) {
       console.error(err);
-      toast.error('Failed to export statement');
+      toast.error(t('payouts.export.errorToast'));
     }
   };
 
@@ -701,20 +703,20 @@ export default function Payouts() {
       id: payoutsList.length + 1,
       transactionId: newTxId,
       requestDate: formattedDate,
-      processedDate: "-",
+      processedDate: t('common.notAvailable'),
       rawAmount: amount,
       amount: Number(amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-      method: method === 'upi' ? 'UPI' : method === 'paypal' ? 'PayPal' : 'Bank Transfer',
+      method: method === 'upi' ? t('payouts.methods.upi') : method === 'paypal' ? t('payouts.methods.paypal') : t('payouts.methods.bankTransfer'),
       methodType: method,
-      methodDetail: method === 'upi' ? 'subham@upi' : method === 'paypal' ? 'subham@gmail.com' : '•••• 1234',
+      methodDetail: method === 'upi' ? t('payouts.methods.defaultUpiDetail') : method === 'paypal' ? t('payouts.methods.defaultPaypalDetail') : t('payouts.methods.defaultBankDetail'),
       status: "pending",
-      remarks: remarks || "Under process"
+      remarks: remarks || t('payouts.remarksDefault')
     };
 
     setPayoutsList([newRecord, ...payoutsList]);
     setRequestsList([newRecord, ...requestsList]);
     setAvailableBalance((prev) => Math.max(0, prev - amount));
-    toast.success(`Payout request of ₹${Number(amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })} submitted successfully!`);
+    toast.success(t('payouts.requestSubmittedToast', { amount: Number(amount).toLocaleString('en-IN', { minimumFractionDigits: 2 }) }));
   };
 
   return (
@@ -723,15 +725,15 @@ export default function Payouts() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-[24px] lg:text-[28px] font-bold text-slate-900 mb-1">
-            {activeTab === 'requests' ? 'Payout Requests' : 'Payouts'}
+            {activeTab === 'requests' ? t('payouts.requestsTitle') : t('payouts.title')}
           </h1>
           <div className="flex items-center text-[13px] font-medium text-slate-500 gap-1.5">
             <Link to="/dashboard" className="hover:text-indigo-600 transition-colors">
-              Home
+              {t('payouts.breadcrumbHome')}
             </Link>
             <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
             <span className="text-slate-900 font-medium">
-              {activeTab === 'requests' ? 'Payout Requests' : 'Payouts'}
+              {activeTab === 'requests' ? t('payouts.requestsTitle') : t('payouts.title')}
             </span>
           </div>
         </div>
@@ -743,7 +745,7 @@ export default function Payouts() {
             className="flex items-center gap-2 px-5 py-2.5 bg-[#4f3bf3] hover:bg-indigo-700 active:scale-95 text-white rounded-xl text-[13.5px] font-bold shadow-md shadow-indigo-600/20 hover:shadow-lg transition-all"
           >
             <PlusCircle className="w-4 h-4" />
-            <span>Request Payout</span>
+            <span>{t('payouts.requestPayoutBtn')}</span>
           </button>
         </div>
       </div>
@@ -775,7 +777,7 @@ export default function Payouts() {
             }`}
         >
           <FileText className="w-4 h-4 shrink-0" />
-          <span>Payout History</span>
+          <span>{t('payouts.tabs.history')}</span>
         </button>
 
         <button
@@ -786,7 +788,7 @@ export default function Payouts() {
             }`}
         >
           <FileText className="w-4 h-4 shrink-0" />
-          <span>Payout Requests</span>
+          <span>{t('payouts.tabs.requests')}</span>
         </button>
 
         {/* Visible only on mobile/tablet (< lg) where sidebar is not side-by-side */}
@@ -798,7 +800,7 @@ export default function Payouts() {
             }`}
         >
           <Wallet className="w-4 h-4 shrink-0" />
-          <span>Payout Methods</span>
+          <span>{t('payouts.tabs.methods')}</span>
         </button>
       </div>
 

@@ -10,31 +10,31 @@ export default function CourseDetailsTable({ t, searchQuery, statusFilter = '' }
   const courses = [
     {
       id: 1,
-      title: "Digital Marketing Mastery",
+      title: t('myCourses.mockCourses.c1Title'),
       level: "beginner",
-      modules: "12 Modules",
-      duration: "8h 45m",
-      purchasedOn: "18 May 2025",
+      modules: t('myCourses.mockCourses.c1Modules'),
+      duration: t('myCourses.mockCourses.c1Duration'),
+      purchasedOn: t('myCourses.mockCourses.c1Date'),
       status: "inProgress",
       iconTheme: "bg-indigo-600 text-white"
     },
     {
       id: 2,
-      title: "Social Media Marketing Secrets",
+      title: t('myCourses.mockCourses.c2Title'),
       level: "intermediate",
-      modules: "10 Modules",
-      duration: "6h 20m",
-      purchasedOn: "10 May 2025",
+      modules: t('myCourses.mockCourses.c2Modules'),
+      duration: t('myCourses.mockCourses.c2Duration'),
+      purchasedOn: t('myCourses.mockCourses.c2Date'),
       status: "completed",
       iconTheme: "bg-emerald-500 text-white"
     },
     {
       id: 3,
-      title: "Affiliate Marketing Pro",
+      title: t('myCourses.mockCourses.c3Title'),
       level: "advanced",
-      modules: "15 Modules",
-      duration: "9h 25m",
-      purchasedOn: "05 May 2025",
+      modules: t('myCourses.mockCourses.c3Modules'),
+      duration: t('myCourses.mockCourses.c3Duration'),
+      purchasedOn: t('myCourses.mockCourses.c3Date'),
       status: "notStarted",
       iconTheme: "bg-slate-800 text-white"
     }
@@ -130,7 +130,7 @@ export default function CourseDetailsTable({ t, searchQuery, statusFilter = '' }
             {filteredCourses.length === 0 && (
               <tr>
                 <td colSpan="7" className="px-6 py-12 text-center text-indigo-400 font-bold">
-                  No courses found matching "{searchQuery}"
+                  {t('myCourses.noCoursesMatch', { query: searchQuery })}
                 </td>
               </tr>
             )}
@@ -186,7 +186,7 @@ export default function CourseDetailsTable({ t, searchQuery, statusFilter = '' }
         ))}
         {filteredCourses.length === 0 && (
           <div className="py-8 text-center text-indigo-400 font-bold">
-            No courses found matching "{searchQuery}"
+            {t('myCourses.noCoursesMatch', { query: searchQuery })}
           </div>
         )}
       </div>
@@ -199,7 +199,7 @@ export default function CourseDetailsTable({ t, searchQuery, statusFilter = '' }
                 .replace('{{start}}', startIndex + 1)
                 .replace('{{end}}', endIndex)
                 .replace('{{total}}', totalEntries)
-            : 'No entries to show'}
+            : t('common.noEntries')}
         </div>
 
         {totalEntries > 0 && (
@@ -233,9 +233,9 @@ export default function CourseDetailsTable({ t, searchQuery, statusFilter = '' }
                 onChange={(e) => { setRowsPerPage(Number(e.target.value)); setPage(1); }}
                 className="border border-slate-200 rounded-lg text-[13px] font-bold text-slate-700 py-1.5 pl-3 pr-8 focus:outline-none focus:border-[#4f3bf3] bg-white cursor-pointer"
               >
-                <option value={10}>10</option>
-                <option value={20}>20</option>
-                <option value={30}>30</option>
+                <option value={10}>{t('common.pagination.option10')}</option>
+                <option value={20}>{t('common.pagination.option20')}</option>
+                <option value={30}>{t('common.pagination.option30')}</option>
               </select>
             </div>
           </div>

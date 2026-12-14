@@ -57,18 +57,18 @@ export default function WalletTransactions({ t, loading, transactions }) {
 
   const handleExport = () => {
     const columns = [
-      { header: 'Transaction ID', key: 'TransactionId', width: 15 },
-      { header: 'Date', key: 'Date', width: 25, format: (item) => new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(item.Date)) },
-      { header: 'Type', key: 'Type', width: 20 },
-      { header: 'Description', key: 'Description', width: 40 },
-      { header: 'Amount', key: 'Amount', width: 15, format: (item) => `Rs. ${item.Amount}` },
-      { header: 'Status', key: 'Status', width: 15 }
+      { header: t('earnings.wallet.transactions.exportColumns.transactionId'), key: 'TransactionId', width: 15 },
+      { header: t('earnings.wallet.transactions.exportColumns.date'), key: 'Date', width: 25, format: (item) => new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(item.Date)) },
+      { header: t('earnings.wallet.transactions.exportColumns.type'), key: 'Type', width: 20 },
+      { header: t('earnings.wallet.transactions.exportColumns.description'), key: 'Description', width: 40 },
+      { header: t('earnings.wallet.transactions.exportColumns.amount'), key: 'Amount', width: 15, format: (item) => `Rs. ${item.Amount}` },
+      { header: t('earnings.wallet.transactions.exportColumns.status'), key: 'Status', width: 15 }
     ];
 
     exportToExcel({
       data: filteredTransactions,
       columns: columns,
-      fileName: 'Wallet_Transactions'
+      fileName: t('earnings.wallet.transactions.exportFile')
     });
   };
 
@@ -88,7 +88,7 @@ export default function WalletTransactions({ t, loading, transactions }) {
           <div className="w-6 h-6 rounded-full bg-emerald-100/50 flex items-center justify-center">
             <ArrowDownToLine className="w-3.5 h-3.5 text-emerald-600" />
           </div>
-          Received
+          {t('earnings.wallet.transactions.received')}
         </div>
       );
     } else if (lowerType.includes('withdraw') || lowerType.includes('debit') || lowerType.includes('payout')) {
@@ -97,7 +97,7 @@ export default function WalletTransactions({ t, loading, transactions }) {
           <div className="w-6 h-6 rounded-full bg-red-100/50 flex items-center justify-center">
             <ArrowUpFromLine className="w-3.5 h-3.5 text-red-500" />
           </div>
-          Withdrawal
+          {t('earnings.wallet.transactions.withdrawal')}
         </div>
       );
     } else {
@@ -106,7 +106,7 @@ export default function WalletTransactions({ t, loading, transactions }) {
           <div className="w-6 h-6 rounded-full bg-slate-100/50 flex items-center justify-center">
             <Clock className="w-3.5 h-3.5 text-slate-500" />
           </div>
-          {type || 'Pending'}
+          {type || t('earnings.wallet.transactions.pending')}
         </div>
       );
     }
@@ -180,8 +180,8 @@ export default function WalletTransactions({ t, loading, transactions }) {
               <CustomSelect
                 options={[
                   { label: t('earnings.history.filters.allTypes'), value: '' },
-                  { label: 'Received', value: 'Received' },
-                  { label: 'Withdrawal', value: 'Withdrawal' },
+                  { label: t('earnings.wallet.transactions.received'), value: 'Received' },
+                  { label: t('earnings.wallet.transactions.withdrawal'), value: 'Withdrawal' },
                 ]}
                 value={typeFilter}
                 onChange={(val) => { setTypeFilter(val); setPage(1); }}
@@ -334,7 +334,11 @@ export default function WalletTransactions({ t, loading, transactions }) {
       {!loading && filteredTransactions.length > 0 && (
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 lg:p-6 border-t border-slate-100 relative z-10 bg-slate-50/50 mt-auto">
           <p className="text-[13px] font-medium text-slate-500">
-            Showing {(page - 1) * itemsPerPage + 1} to {Math.min(page * itemsPerPage, filteredTransactions.length)} of {filteredTransactions.length} entries
+            {t('earnings.wallet.transactions.showing', {
+              start: (page - 1) * itemsPerPage + 1,
+              end: Math.min(page * itemsPerPage, filteredTransactions.length),
+              total: filteredTransactions.length
+            })}
           </p>
           <div className="flex items-center gap-1.5">
             <button

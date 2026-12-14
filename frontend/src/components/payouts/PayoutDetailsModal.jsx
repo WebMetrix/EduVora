@@ -2,9 +2,11 @@ import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X, FileText, Download, Check, Clock, XCircle, Landmark, CheckSquare, Sparkles } from 'lucide-react';
 import { toast } from 'react-toastify';
+import { useTranslation } from '../../hooks/useTranslation';
 import { BankTransferIcon, UpiIcon, PaypalIcon } from './PayoutIcons';
 
 export default function PayoutDetailsModal({ isOpen, onClose, payout }) {
+  const { t } = useTranslation();
   // Prevent scroll when modal is open and handle layout shift
   useEffect(() => {
     if (isOpen) {
@@ -30,30 +32,30 @@ export default function PayoutDetailsModal({ isOpen, onClose, payout }) {
   // Request ID matching reference mockup PR prefix
   const requestId = payout.transactionId?.startsWith('TRX')
     ? 'PR' + payout.transactionId.slice(3)
-    : (payout.transactionId || 'PR202608150001');
+    : (payout.transactionId || t('payouts.detailsModal.defaultRequestId'));
 
   // Transaction reference matching TXN prefix
   const transactionRef = payout.transactionId?.startsWith('TRX')
     ? 'TXN' + payout.transactionId.slice(3)
-    : (payout.transactionId ? 'TXN' + payout.transactionId : 'TXN20260818001234');
+    : (payout.transactionId ? 'TXN' + payout.transactionId : t('payouts.detailsModal.defaultTxnRef'));
 
   // Account display
   const accountDisplay = payout.methodDetail || (
     payout.methodType === 'upi'
-      ? 'subham@upi'
+      ? t('payouts.methods.defaultUpiDetail')
       : payout.methodType === 'paypal'
-        ? 'subham@gmail.com'
-        : '**** 1234'
+        ? t('payouts.methods.defaultPaypalDetail')
+        : t('payouts.methods.defaultBankMasked')
   );
 
   // Admin remarks mapping
-  const adminRemarks = payout.remarks && payout.remarks !== '-'
+  const adminRemarks = payout.remarks && payout.remarks !== t('common.notAvailable')
     ? payout.remarks
     : isRejected
-      ? 'Bank account name mismatch'
+      ? t('payouts.detailsModal.adminRemarkRejected')
       : isPending
-        ? 'Under review'
-        : 'Transferred sucessfully';
+        ? t('payouts.detailsModal.adminRemarkPending')
+        : t('payouts.detailsModal.adminRemarkSuccess');
 
   const renderMethodIcon = (type) => {
     switch (type?.toLowerCase()) {
@@ -70,33 +72,33 @@ export default function PayoutDetailsModal({ isOpen, onClose, payout }) {
   // Download Receipt Generator
   const handleDownloadReceipt = () => {
     const receiptContent = `=========================================
-          EDUVORA PAYOUT RECEIPT          
+          ${t('payouts.detailsModal.receipt.headerTitle')}          
 =========================================
-Request ID:           ${requestId}
-Transaction Reference:${transactionRef}
-Date of Request:      ${payout.requestDate || '15 Aug 2026'}
-Processed Date:       ${payout.processedDate && payout.processedDate !== '-' ? payout.processedDate : '18 Aug 2026'}
-Status:               ${(payout.status || 'Paid').toUpperCase()}
+${t('payouts.detailsModal.receipt.requestIdLabel')}           ${requestId}
+${t('payouts.detailsModal.receipt.txnRefLabel')}${transactionRef}
+${t('payouts.detailsModal.receipt.reqDateLabel')}      ${payout.requestDate || t('payouts.detailsModal.defaultReqDate')}
+${t('payouts.detailsModal.receipt.procDateLabel')}       ${payout.processedDate && payout.processedDate !== t('common.notAvailable') ? payout.processedDate : t('payouts.detailsModal.defaultProcDate')}
+${t('payouts.detailsModal.receipt.statusLabel')}               ${(payout.status || t('payouts.detailsModal.defaultStatus')).toUpperCase()}
 
 -----------------------------------------
-PAYMENT DETAILS
+${t('payouts.detailsModal.receipt.paymentDetailsTitle')}
 -----------------------------------------
-Payout Method:        ${payout.method || 'Bank Transfer'}
-Account Number:       ${accountDisplay}
-Account Holder:       Subham Chakraborty
-${payout.methodType === 'bank' ? 'IFSC Code:            SBIN0001234\n' : ''}Requested Amount:     ₹ ${payout.amount}
-Processing Fee:       ₹ 0.00
-Total Amount:         ₹ ${payout.amount}
+${t('payouts.detailsModal.receipt.methodLabel')}        ${payout.method || t('payouts.methods.bankTransfer')}
+${t('payouts.detailsModal.receipt.accNumLabel')}       ${accountDisplay}
+${t('payouts.detailsModal.receipt.accHolderLabel')}       ${t('payouts.methods.defaultAccountHolder')}
+${payout.methodType === 'bank' ? `${t('payouts.detailsModal.receipt.ifscLabel')}            ${t('payouts.methods.defaultBankIfsc')}\n` : ''}${t('payouts.detailsModal.receipt.reqAmountLabel')}     ₹ ${payout.amount}
+${t('payouts.detailsModal.receipt.feeLabel')}       ${t('payouts.detailsModal.zeroFee')}
+${t('payouts.detailsModal.receipt.totalAmountLabel')}         ₹ ${payout.amount}
 
 -----------------------------------------
-REMARKS
+${t('payouts.detailsModal.receipt.remarksTitle')}
 -----------------------------------------
-User Remarks:         ${payout.userRemarks || '-'}
-Admin Remarks:        ${adminRemarks}
+${t('payouts.detailsModal.receipt.userRemarksLabel')}         ${payout.userRemarks || t('common.notAvailable')}
+${t('payouts.detailsModal.receipt.adminRemarksLabel')}        ${adminRemarks}
 
 =========================================
-Thank you for partnering with EduVora!
-For any queries, please contact support.
+${t('payouts.detailsModal.receipt.footerThanks')}
+${t('payouts.detailsModal.receipt.footerSupport')}
 =========================================`;
 
     const blob = new Blob([receiptContent], { type: 'text/plain;charset=utf-8' });
@@ -109,66 +111,66 @@ For any queries, please contact support.
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
 
-    toast.success(`Receipt for ${requestId} downloaded!`);
+    toast.success(t('payouts.detailsModal.receiptDownloadedToast', { requestId }));
   };
 
   // Timeline Step Status Configuration
   const timelineSteps = [
     {
       id: 1,
-      title: 'Request Submitted',
-      time: `${payout.requestDate || '15 Aug 2026'}, 10:24 AM`,
-      desc: 'Your payout request has been submitted successfully.',
+      title: t('payouts.detailsModal.timeline.step1Title'),
+      time: t('payouts.detailsModal.timeline.step1Time', { date: payout.requestDate || t('payouts.detailsModal.defaultReqDate') }),
+      desc: t('payouts.detailsModal.timeline.step1Desc'),
       isDone: true,
       isCurrent: false,
       isFailed: false
     },
     {
       id: 2,
-      title: 'Under Review',
-      time: isPending ? 'In Progress' : '16 Aug 2026, 11:15 AM',
+      title: t('payouts.detailsModal.timeline.step2Title'),
+      time: isPending ? t('payouts.detailsModal.timeline.step2InProgress') : t('payouts.detailsModal.timeline.step2Time'),
       desc: isPending
-        ? 'Your request is currently being verified by our finance team.'
-        : 'Your request is being reviewed by our team.',
+        ? t('payouts.detailsModal.timeline.step2DescPending')
+        : t('payouts.detailsModal.timeline.step2DescDone'),
       isDone: isPaid || isRejected,
       isCurrent: isPending,
       isFailed: false
     },
     {
       id: 3,
-      title: isRejected ? 'Rejected' : 'Approved',
-      time: isRejected ? '16 Aug 2026, 02:10 PM' : isPaid ? '17 Aug 2026, 04:30 PM' : 'Pending',
+      title: isRejected ? t('payouts.detailsModal.timeline.step3Rejected') : t('payouts.detailsModal.timeline.step3Approved'),
+      time: isRejected ? t('payouts.detailsModal.timeline.step3RejectedTime') : isPaid ? t('payouts.detailsModal.timeline.step3PaidTime') : t('payouts.detailsModal.timeline.step3PendingTime'),
       desc: isRejected
-        ? 'Your request was rejected. Reason: ' + adminRemarks
+        ? t('payouts.detailsModal.timeline.step3DescRejected', { reason: adminRemarks })
         : isPaid
-          ? 'Your request has been approved.'
-          : 'Awaiting approval from admin.',
+          ? t('payouts.detailsModal.timeline.step3DescPaid')
+          : t('payouts.detailsModal.timeline.step3DescPending'),
       isDone: isPaid || isRejected,
       isCurrent: false,
       isFailed: isRejected
     },
     {
       id: 4,
-      title: 'Payment Processed',
-      time: isPaid ? '18 Aug 2026, 10:20 AM' : '-',
+      title: t('payouts.detailsModal.timeline.step4Title'),
+      time: isPaid ? t('payouts.detailsModal.timeline.step4TimePaid') : t('common.notAvailable'),
       desc: isPaid
-        ? 'Payment has been transferred to your bank account.'
+        ? t('payouts.detailsModal.timeline.step4DescPaid')
         : isRejected
-          ? 'Payment cancelled due to rejection.'
-          : 'Payment will be initiated upon approval.',
+          ? t('payouts.detailsModal.timeline.step4DescRejected')
+          : t('payouts.detailsModal.timeline.step4DescPending'),
       isDone: isPaid,
       isCurrent: false,
       isFailed: false
     },
     {
       id: 5,
-      title: 'Paid',
-      time: isPaid ? `${payout.processedDate && payout.processedDate !== '-' ? payout.processedDate : '18 Aug 2026'}, 10:25 AM` : '-',
+      title: t('payouts.detailsModal.timeline.step5Title'),
+      time: isPaid ? t('payouts.detailsModal.timeline.step5TimePaid', { date: payout.processedDate && payout.processedDate !== t('common.notAvailable') ? payout.processedDate : t('payouts.detailsModal.defaultProcDate') }) : t('common.notAvailable'),
       desc: isPaid
-        ? 'Payment completed successfully.'
+        ? t('payouts.detailsModal.timeline.step5DescPaid')
         : isRejected
-          ? 'Payout closed.'
-          : 'Funds will reflect in your account within 2-5 days.',
+          ? t('payouts.detailsModal.timeline.step5DescRejected')
+          : t('payouts.detailsModal.timeline.step5DescPending'),
       isDone: isPaid,
       isCurrent: false,
       isFailed: false
@@ -189,16 +191,16 @@ For any queries, please contact support.
         <div className="flex items-start justify-between px-5 md:px-7 pt-3.5 pb-2 md:pt-4 md:pb-2.5 border-b border-slate-100 shrink-0">
           <div>
             <h2 className="text-[19px] md:text-[21px] font-black text-[#1a1446] tracking-tight leading-tight">
-              Payout Request Details
+              {t('payouts.detailsModal.title')}
             </h2>
             <p className="text-[12px] md:text-[12.5px] text-slate-500 font-medium mt-0.5">
-              View the complete details of your payout request including status, payment information and processing history.
+              {t('payouts.detailsModal.subtitle')}
             </p>
           </div>
           <button
             onClick={onClose}
             className="p-1.5 -mr-1.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer -mt-0.5"
-            aria-label="Close"
+            aria-label={t('payouts.detailsModal.closeAria')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -218,7 +220,7 @@ For any queries, please contact support.
 
               <div className="min-w-0 flex-1">
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                  Request ID
+                  {t('payouts.detailsModal.requestId')}
                 </span>
 
                 <div className="flex items-center gap-2 mt-0.5 flex-wrap">
@@ -230,25 +232,25 @@ For any queries, please contact support.
                   {isPaid && (
                     <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200/70 inline-flex items-center gap-1 shadow-2xs">
                       <Check className="w-3 h-3 stroke-[3]" />
-                      <span className="capitalize">{payout.status || 'Paid'}</span>
+                      <span className="capitalize">{payout.status || t('payouts.detailsModal.paidStatus')}</span>
                     </span>
                   )}
                   {isPending && (
                     <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-50 text-amber-600 border border-amber-200/70 inline-flex items-center gap-1 shadow-2xs">
                       <Clock className="w-3 h-3 stroke-[2.5]" />
-                      Pending
+                      {t('payouts.detailsModal.pendingStatus')}
                     </span>
                   )}
                   {isRejected && (
                     <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-rose-50 text-rose-600 border border-rose-200/70 inline-flex items-center gap-1 shadow-2xs">
                       <X className="w-3 h-3 stroke-[2.5]" />
-                      Rejected
+                      {t('payouts.detailsModal.rejectedStatus')}
                     </span>
                   )}
                 </div>
 
                 <p className="text-[11px] sm:text-[11.5px] text-slate-400 font-medium mt-0.5">
-                  Requested on {payout.requestDate || '15 Aug 2026'}, 10:24 AM
+                  {t('payouts.detailsModal.requestedOnTime', { date: payout.requestDate || t('payouts.detailsModal.defaultReqDate') })}
                 </p>
               </div>
             </div>
@@ -261,7 +263,7 @@ For any queries, please contact support.
 
               <div>
                 <span className="text-[12px] font-bold text-slate-600 block">
-                  Payout Amount
+                  {t('payouts.detailsModal.payoutAmount')}
                 </span>
                 <span className="text-[22px] sm:text-[24px] font-black text-[#1a1446] tracking-tight block">
                   ₹ {payout.amount}
@@ -281,44 +283,44 @@ For any queries, please contact support.
               <div className="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
                 <div className="flex items-center gap-2 text-[#1a1446] font-extrabold text-[13px] mb-3">
                   <FileText className="w-4 h-4 text-[#4f3bf3]" />
-                  <span>Payout Information</span>
+                  <span>{t('payouts.detailsModal.payoutInfoTitle')}</span>
                 </div>
 
                 <div className="space-y-2.5 text-[12px]">
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">Payout Method</span>
-                    <span className="font-bold text-slate-800">{payout.method || 'Bank Transfer'}</span>
+                    <span className="text-slate-500 font-medium">{t('payouts.detailsModal.payoutMethod')}</span>
+                    <span className="font-bold text-slate-800">{payout.method || t('payouts.methods.bankTransfer')}</span>
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">Account Number</span>
+                    <span className="text-slate-500 font-medium">{t('payouts.detailsModal.accountNumber')}</span>
                     <span className="font-bold text-slate-800 font-mono text-[11.5px]">{accountDisplay}</span>
                   </div>
 
                   {payout.methodType === 'bank' && (
                     <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">IFSC Code</span>
-                      <span className="font-bold text-slate-800 font-mono text-[11.5px]">SBIN0001234</span>
+                      <span className="text-slate-500 font-medium">{t('payouts.detailsModal.ifscCode')}</span>
+                      <span className="font-bold text-slate-800 font-mono text-[11.5px]">{t('payouts.methods.defaultBankIfsc')}</span>
                     </div>
                   )}
 
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">Account Holder Name</span>
-                    <span className="font-bold text-slate-800">Subham Chakraborty</span>
+                    <span className="text-slate-500 font-medium">{t('payouts.detailsModal.accountHolderName')}</span>
+                    <span className="font-bold text-slate-800">{t('payouts.methods.defaultAccountHolder')}</span>
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">Requested Amount</span>
+                    <span className="text-slate-500 font-medium">{t('payouts.detailsModal.requestedAmount')}</span>
                     <span className="font-bold text-slate-800">₹ {payout.amount}</span>
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">Processing Fee</span>
-                    <span className="font-bold text-slate-800">₹ 0.00</span>
+                    <span className="text-slate-500 font-medium">{t('payouts.detailsModal.processingFee')}</span>
+                    <span className="font-bold text-slate-800">{t('payouts.detailsModal.zeroFee')}</span>
                   </div>
 
                   <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                    <span className="text-slate-700 font-bold">Total Amount</span>
+                    <span className="text-slate-700 font-bold">{t('payouts.detailsModal.totalAmount')}</span>
                     <span className="font-black text-slate-900 text-[13.5px]">₹ {payout.amount}</span>
                   </div>
                 </div>
@@ -328,22 +330,22 @@ For any queries, please contact support.
               <div className="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
                 <div className="flex items-center gap-2 text-[#1a1446] font-extrabold text-[13px] mb-3">
                   <FileText className="w-4 h-4 text-[#4f3bf3]" />
-                  <span>Remarks</span>
+                  <span>{t('payouts.detailsModal.remarksTitle')}</span>
                 </div>
 
                 <div className="space-y-2.5 text-[12px]">
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">User Remarks</span>
-                    <span className="font-medium text-slate-700">{payout.userRemarks || '-'}</span>
+                    <span className="text-slate-500 font-medium">{t('payouts.detailsModal.userRemarks')}</span>
+                    <span className="font-medium text-slate-700">{payout.userRemarks || t('common.notAvailable')}</span>
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">Admin Remarks</span>
+                    <span className="text-slate-500 font-medium">{t('payouts.detailsModal.adminRemarks')}</span>
                     <span className="font-semibold text-slate-800">{adminRemarks}</span>
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">Transaction Reference</span>
+                    <span className="text-slate-500 font-medium">{t('payouts.detailsModal.transactionReference')}</span>
                     <span className="font-bold text-slate-800 font-mono text-[11.5px]">{transactionRef}</span>
                   </div>
                 </div>
@@ -357,7 +359,7 @@ For any queries, please contact support.
                 {/* Header */}
                 <div className="flex items-center gap-2 text-[#1a1446] font-extrabold text-[13px] mb-4">
                   <FileText className="w-4 h-4 text-[#4f3bf3]" />
-                  <span>Status Timeline</span>
+                  <span>{t('payouts.detailsModal.statusTimeline')}</span>
                 </div>
 
                 {/* Vertical Stepper Timeline with connecting lines */}
@@ -414,7 +416,7 @@ For any queries, please contact support.
                   className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-indigo-200/80 bg-white hover:bg-indigo-50/60 text-[#4f3bf3] font-bold text-[12px] transition-all shadow-2xs active:scale-95 cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  <span>Download Receipt</span>
+                  <span>{t('payouts.detailsModal.downloadReceipt')}</span>
                 </button>
               </div>
 
@@ -431,7 +433,7 @@ For any queries, please contact support.
             onClick={onClose}
             className="px-6 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-[12.5px] transition-all cursor-pointer active:scale-95"
           >
-            Close
+            {t('payouts.detailsModal.closeBtn')}
           </button>
         </div>
 

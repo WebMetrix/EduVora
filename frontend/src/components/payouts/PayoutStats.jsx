@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Wallet, CircleDollarSign, Clock, CreditCard, Info, FileText, CheckCircle2, XCircle } from 'lucide-react';
+import { useTranslation } from '../../hooks/useTranslation';
 
 export default function PayoutStats({ stats, type = 'history', requestStats }) {
+  const { t } = useTranslation();
   const [activeTooltip, setActiveTooltip] = useState(null);
 
   // Default stats for Payout History view
@@ -25,78 +27,78 @@ export default function PayoutStats({ stats, type = 'history', requestStats }) {
   const historyCards = [
     {
       id: 'earnings',
-      title: 'Total Earnings',
+      title: t('payouts.stats.history.earningsTitle'),
       value: `₹ ${Number(defaultHistoryStats.totalEarnings).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-      subtitle: 'All-time commission earned',
+      subtitle: t('payouts.stats.history.earningsSubtitle'),
       icon: <Wallet className="w-6 h-6 sm:w-7 sm:h-7 text-[#4f3bf3]" />,
       bg: 'bg-indigo-50 border border-indigo-100',
-      tooltip: 'Total cumulative commission and affiliate earnings earned to date.'
+      tooltip: t('payouts.stats.history.earningsTooltip')
     },
     {
       id: 'paidOut',
-      title: 'Total Paid Out',
+      title: t('payouts.stats.history.paidOutTitle'),
       value: `₹ ${Number(defaultHistoryStats.totalPaidOut).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-      subtitle: 'Successfully transferred',
+      subtitle: t('payouts.stats.history.paidOutSubtitle'),
       icon: <CircleDollarSign className="w-6 h-6 sm:w-7 sm:h-7 text-emerald-600" />,
       bg: 'bg-emerald-50 border border-emerald-100',
-      tooltip: 'Total amount successfully credited to your bank or payout accounts.'
+      tooltip: t('payouts.stats.history.paidOutTooltip')
     },
     {
       id: 'pending',
-      title: 'Pending Payouts',
+      title: t('payouts.stats.history.pendingTitle'),
       value: `₹ ${Number(defaultHistoryStats.pendingPayouts).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-      subtitle: 'Under verification / processing',
+      subtitle: t('payouts.stats.history.pendingSubtitle'),
       icon: <Clock className="w-6 h-6 sm:w-7 sm:h-7 text-amber-500" />,
       bg: 'bg-amber-50 border border-amber-100',
-      tooltip: 'Payout requests currently under verification or bank processing.'
+      tooltip: t('payouts.stats.history.pendingTooltip')
     },
     {
       id: 'available',
-      title: 'Available Balance',
+      title: t('payouts.stats.history.availableTitle'),
       value: `₹ ${Number(defaultHistoryStats.availableBalance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-      subtitle: 'Eligible for instant withdrawal',
+      subtitle: t('payouts.stats.history.availableSubtitle'),
       icon: <CreditCard className="w-6 h-6 sm:w-7 sm:h-7 text-sky-600" />,
       bg: 'bg-sky-50 border border-sky-100',
-      tooltip: 'Current eligible balance ready to be withdrawn anytime (min ₹500.00).'
+      tooltip: t('payouts.stats.history.availableTooltip')
     }
   ];
 
   const requestCards = [
     {
       id: 'totalRequests',
-      title: 'Total Requests',
+      title: t('payouts.stats.requests.totalTitle'),
       value: String(defaultRequestStats.totalRequests),
-      subtitle: 'Submitted payout requests',
+      subtitle: t('payouts.stats.requests.totalSubtitle'),
       icon: <FileText className="w-6 h-6 sm:w-7 sm:h-7 text-[#4f3bf3]" />,
       bg: 'bg-indigo-50 border border-indigo-100',
-      tooltip: 'Total withdrawal requests submitted across all payout methods.'
+      tooltip: t('payouts.stats.requests.totalTooltip')
     },
     {
       id: 'approvedRequests',
-      title: 'Approved',
+      title: t('payouts.stats.requests.approvedTitle'),
       value: String(defaultRequestStats.approved),
-      subtitle: 'Successfully approved & paid',
+      subtitle: t('payouts.stats.requests.approvedSubtitle'),
       icon: <CheckCircle2 className="w-6 h-6 sm:w-7 sm:h-7 text-emerald-600" />,
       bg: 'bg-emerald-50 border border-emerald-100',
-      tooltip: 'Requests successfully approved, processed, and disbursed to your account.'
+      tooltip: t('payouts.stats.requests.approvedTooltip')
     },
     {
       id: 'pendingRequests',
-      title: 'Pending',
+      title: t('payouts.stats.requests.pendingTitle'),
       value: String(defaultRequestStats.pending),
-      subtitle: 'Under verification / review',
+      subtitle: t('payouts.stats.requests.pendingSubtitle'),
       icon: <Clock className="w-6 h-6 sm:w-7 sm:h-7 text-amber-500" />,
       bg: 'bg-amber-50 border border-amber-100',
-      tooltip: 'Requests currently pending bank clearance or compliance verification.'
+      tooltip: t('payouts.stats.requests.pendingTooltip')
     },
     {
       id: 'rejectedRequests',
-      title: 'Rejected',
+      title: t('payouts.stats.requests.rejectedTitle'),
       value: String(defaultRequestStats.rejected),
-      subtitle: 'Declined with remarks',
+      subtitle: t('payouts.stats.requests.rejectedSubtitle'),
       icon: <XCircle className="w-6 h-6 sm:w-7 sm:h-7 text-rose-500" />,
       bg: 'bg-rose-50 border border-rose-100',
-      tooltip: 'Requests declined due to KYC issues, incorrect details, or bank returns.'
+      tooltip: t('payouts.stats.requests.rejectedTooltip')
     }
   ];
 
@@ -157,7 +159,7 @@ export default function PayoutStats({ stats, type = 'history', requestStats }) {
                       ? 'bg-indigo-600 text-white shadow-sm'
                       : 'text-slate-300 hover:text-indigo-600 hover:bg-indigo-50/80'
                   }`}
-                  aria-label={`About ${card.title}`}
+                  aria-label={t('payouts.stats.aboutTooltip', { title: card.title })}
                   title={card.tooltip}
                 >
                   <Info className="w-3.5 h-3.5" />

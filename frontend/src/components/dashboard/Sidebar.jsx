@@ -105,7 +105,7 @@ export default function Sidebar({ isOpen, setIsOpen, isSuperAdmin }) {
         <div className="h-14 flex items-center justify-between px-6 border-b border-slate-100 shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 shrink-0">
-              <img src={logoImg} alt="Eduvora Logo" className="w-full h-full object-contain" />
+              <img src={logoImg} alt={t('common.logoAlt')} className="w-full h-full object-contain" />
             </div>
             <div>
               <h2 className="text-slate-900 text-[17px] font-bold tracking-tight leading-tight">{t('login.logoTitle')}</h2>
@@ -126,8 +126,8 @@ export default function Sidebar({ isOpen, setIsOpen, isSuperAdmin }) {
 
           {/* Mobile Tabs */}
           <div className="lg:hidden flex p-1 mb-4 bg-slate-100/80 backdrop-blur-sm rounded-xl">
-            <button onClick={() => setMobileTab('pages')} className={`flex-1 py-1.5 text-[13px] font-semibold rounded-lg transition-all ${mobileTab === 'pages' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>Pages</button>
-            <button onClick={() => setMobileTab('user')} className={`flex-1 py-1.5 text-[13px] font-semibold rounded-lg transition-all ${mobileTab === 'user' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>User</button>
+            <button onClick={() => setMobileTab('pages')} className={`flex-1 py-1.5 text-[13px] font-semibold rounded-lg transition-all ${mobileTab === 'pages' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>{t('dashboard.nav.mobilePagesTab')}</button>
+            <button onClick={() => setMobileTab('user')} className={`flex-1 py-1.5 text-[13px] font-semibold rounded-lg transition-all ${mobileTab === 'user' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}>{t('dashboard.nav.mobileUserTab')}</button>
           </div>
 
           <nav className="space-y-2">
@@ -313,7 +313,7 @@ export default function Sidebar({ isOpen, setIsOpen, isSuperAdmin }) {
                 <div className="mb-3 group-hover:scale-110 transition-transform duration-300 origin-left">
                   <img src={nextPackageInfo.icon} alt={nextPackageInfo.name} className="w-10 h-10 object-contain drop-shadow-md" />
                 </div>
-                <h4 className="text-slate-900 text-[14px] font-bold mb-0.5">Go {nextPackageInfo.name}</h4>
+                <h4 className="text-slate-900 text-[14px] font-bold mb-0.5">{t('dashboard.upgrade.goTier', { tier: nextPackageInfo.name })}</h4>
                 <p className="text-slate-500 text-[11px] leading-relaxed mb-3">{t('dashboard.upgrade.desc')}</p>
 
                 <button className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-[12px] font-bold rounded-xl shadow-sm hover:shadow-md transition-all duration-300 hover:scale-[1.02] active:scale-95">

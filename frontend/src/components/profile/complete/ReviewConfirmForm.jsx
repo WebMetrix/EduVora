@@ -73,34 +73,34 @@ export default function ReviewConfirmForm({ t, onEditStep, onSubmit, formData })
   };
   
   const personalData = [
-    { label: t('completeProfile.fullName'), value: formData.fullName || '-' },
-    { label: t('completeProfile.username'), value: formData.username || '-' },
-    { label: t('completeProfile.dob'), value: formData.dateOfBirth || '-' },
-    { label: t('completeProfile.gender'), value: formData.gender || '-' },
-    { label: t('completeProfile.nationality'), value: formData.nationality || '-' },
+    { label: t('completeProfile.fullName'), value: formData.fullName || t('common.notAvailable') },
+    { label: t('completeProfile.username'), value: formData.username || t('common.notAvailable') },
+    { label: t('completeProfile.dob'), value: formData.dateOfBirth || t('common.notAvailable') },
+    { label: t('completeProfile.gender'), value: formData.gender || t('common.notAvailable') },
+    { label: t('completeProfile.nationality'), value: formData.nationality || t('common.notAvailable') },
   ];
 
   const contactData = [
-    { label: t('completeProfile.emailAddress'), value: formData.emailAddress || '-' },
-    { label: t('completeProfile.mobileNumber'), value: formData.mobileNumber ? `${t('completeProfile.countryCode')} ${formData.mobileNumber}` : '-' },
-    { label: t('completeProfile.whatsappNumber'), value: formData.whatsAppNumber ? `${t('completeProfile.countryCode')} ${formData.whatsAppNumber}` : '-' },
+    { label: t('completeProfile.emailAddress'), value: formData.emailAddress || t('common.notAvailable') },
+    { label: t('completeProfile.mobileNumber'), value: formData.mobileNumber ? `${t('completeProfile.countryCode')} ${formData.mobileNumber}` : t('common.notAvailable') },
+    { label: t('completeProfile.whatsappNumber'), value: formData.whatsAppNumber ? `${t('completeProfile.countryCode')} ${formData.whatsAppNumber}` : t('common.notAvailable') },
   ];
 
   const addressData = [
-    { label: t('completeProfile.addressLine1'), value: formData.addressLine1 || '-' },
-    { label: t('completeProfile.addressLine2'), value: formData.addressLine2 || '-' },
-    { label: t('completeProfile.country'), value: formData.country || '-' },
-    { label: t('completeProfile.state'), value: formData.stateName || formData.state || '-' },
-    { label: t('completeProfile.city'), value: formData.cityName || formData.city || '-' },
-    { label: t('completeProfile.pincode'), value: formData.pincode || '-' },
+    { label: t('completeProfile.addressLine1'), value: formData.addressLine1 || t('common.notAvailable') },
+    { label: t('completeProfile.addressLine2'), value: formData.addressLine2 || t('common.notAvailable') },
+    { label: t('completeProfile.country'), value: formData.country || t('common.notAvailable') },
+    { label: t('completeProfile.state'), value: formData.stateName || formData.state || t('common.notAvailable') },
+    { label: t('completeProfile.city'), value: formData.cityName || formData.city || t('common.notAvailable') },
+    { label: t('completeProfile.pincode'), value: formData.pincode || t('common.notAvailable') },
   ];
 
   const bankData = [
-    { label: t('completeProfile.accountHolderName'), value: formData.accountHolderName || '-' },
-    { label: t('completeProfile.bankName'), value: formData.bankName || '-' },
-    { label: t('completeProfile.accountNumber'), value: formData.accountNumber || '-' },
-    { label: t('completeProfile.ifscCode'), value: formData.ifscCode || '-' },
-    { label: t('completeProfile.accountType'), value: formData.accountTypeName || formData.accountType || '-' },
+    { label: t('completeProfile.accountHolderName'), value: formData.accountHolderName || t('common.notAvailable') },
+    { label: t('completeProfile.bankName'), value: formData.bankName || t('common.notAvailable') },
+    { label: t('completeProfile.accountNumber'), value: formData.accountNumber || t('common.notAvailable') },
+    { label: t('completeProfile.ifscCode'), value: formData.ifscCode || t('common.notAvailable') },
+    { label: t('completeProfile.accountType'), value: formData.accountTypeName || formData.accountType || t('common.notAvailable') },
   ];
 
   return (

@@ -4,16 +4,22 @@ import {
   X, Play, Pause, SkipBack, SkipForward, 
   CheckCircle2, ChevronDown, AlertCircle, Headphones, Music
 } from 'lucide-react';
+import { t as translate, useTranslation } from '../../hooks/useTranslation';
 
 export default function ListenToAudioModal({ 
   isOpen, 
   onClose, 
-  chapterNumber = "N/A",
-  chapterTitle = "N/A",
-  chapterDesc = "N/A",
+  chapterNumber,
+  chapterTitle,
+  chapterDesc,
   audioUrlPath = null,
   audioDurationSeconds = 0
 }) {
+  const { t } = useTranslation();
+  const displayNum = chapterNumber || t('common.naLabel');
+  const displayTitle = chapterTitle || t('common.naLabel');
+  const displayDesc = chapterDesc || t('common.naLabel');
+  const speeds = t('myCourses.audioModal.speeds');
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [playbackSpeed, setPlaybackSpeed] = useState('1.0x');
@@ -74,8 +80,6 @@ export default function ListenToAudioModal({
 
   if (!isOpen) return null;
 
-  const speeds = ['0.75x', '1.0x', '1.25x', '1.5x', '2.0x'];
-
   const skipSeconds = (secs) => {
     if (totalSeconds <= 0) return;
     const percentChange = (secs / totalSeconds) * 100;
@@ -100,12 +104,12 @@ export default function ListenToAudioModal({
         {/* Header with Title & Close Button */}
         <div className="flex items-center justify-between px-5 md:px-7 py-3 border-b border-slate-100">
           <h3 className="text-[16px] md:text-[20px] font-black text-slate-900 tracking-tight">
-            Listen to Audio
+            {t('myCourses.audioModal.title')}
           </h3>
           <button
             onClick={onClose}
             className="p-1.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-            aria-label="Close audio player"
+            aria-label={t('myCourses.audioModal.closeAria')}
           >
             <X className="w-5 h-5" />
           </button>
@@ -122,12 +126,12 @@ export default function ListenToAudioModal({
                 <>
                   <img
                     src={audioUrlPath}
-                    alt="Chapter Artwork"
+                    alt={t('myCourses.audioModal.artworkAlt')}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                   {/* Number badge on artwork */}
                   <div className="absolute top-2 left-2 text-white font-black text-[22px] sm:text-[28px] leading-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]">
-                    {chapterNumber || "N/A"}
+                    {displayNum}
                   </div>
                   <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent pointer-events-none" />
                 </>
@@ -135,10 +139,10 @@ export default function ListenToAudioModal({
                 <div className="flex flex-col items-center justify-center gap-1.5 text-slate-400">
                   <Headphones className="w-8 h-8 sm:w-10 sm:h-10 text-indigo-400" />
                   <span className="text-[10px] sm:text-[11px] font-bold text-slate-300">
-                    Ch {chapterNumber || "N/A"}
+                    {t('myCourses.audioModal.chShort', { num: displayNum })}
                   </span>
                   <span className="text-[8px] font-semibold text-slate-500 uppercase tracking-wider">
-                    Artwork: N/A
+                    {t('myCourses.audioModal.artworkNa')}
                   </span>
                 </div>
               )}
@@ -147,13 +151,13 @@ export default function ListenToAudioModal({
             {/* Track Details */}
             <div className="flex flex-col text-left flex-1 min-w-0 pt-0.5">
               <span className="text-[11px] sm:text-[13px] font-bold text-indigo-600 mb-0.5 sm:mb-1">
-                Chapter {chapterNumber || "N/A"}
+                {t('myCourses.audioModal.chapterLabel', { num: displayNum })}
               </span>
               <h4 className="text-[16px] sm:text-[20px] font-extrabold text-slate-900 leading-snug mb-1 sm:mb-2">
-                {chapterTitle || "N/A"}
+                {displayTitle}
               </h4>
               <p className="text-[11px] sm:text-[13px] text-slate-500 font-medium leading-relaxed">
-                {chapterDesc || "N/A"}
+                {displayDesc}
               </p>
             </div>
           </div>
@@ -162,7 +166,7 @@ export default function ListenToAudioModal({
           {!hasAudio && (
             <div className="p-3 bg-amber-50 border border-amber-200/80 rounded-xl flex items-center gap-2.5 text-amber-800 text-[12px] font-medium">
               <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-              <span>Audio track file is currently N/A for this chapter in the database.</span>
+              <span>{t('myCourses.audioModal.unavailableNotice')}</span>
             </div>
           )}
 
@@ -185,7 +189,7 @@ export default function ListenToAudioModal({
                 />
               </div>
               <span className="text-[11px] sm:text-[12px] font-bold text-slate-600 min-w-[34px] sm:min-w-[38px]">
-                {totalSeconds > 0 ? formatTime(totalSeconds) : 'N/A'}
+                {totalSeconds > 0 ? formatTime(totalSeconds) : t('common.naLabel')}
               </span>
             </div>
           </div>
@@ -197,8 +201,8 @@ export default function ListenToAudioModal({
               onClick={() => skipSeconds(-10)}
               disabled={!hasAudio}
               className="w-9 h-9 sm:w-10 sm:h-10 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-700 hover:text-indigo-600 transition-all active:scale-95 shrink-0 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              title="Rewind 10 seconds"
-              aria-label="Rewind 10 seconds"
+              title={t('myCourses.audioModal.rewind10')}
+              aria-label={t('myCourses.audioModal.rewind10')}
             >
               <svg className="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M4.5 10A8 8 0 1 1 4.5 14" />
@@ -212,8 +216,8 @@ export default function ListenToAudioModal({
               onClick={() => skipSeconds(-30)}
               disabled={!hasAudio}
               className="w-9 h-9 sm:w-10 sm:h-10 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-700 hover:text-indigo-600 transition-all active:scale-95 shrink-0 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              title="Previous chapter"
-              aria-label="Previous chapter"
+              title={t('myCourses.audioModal.prevChapter')}
+              aria-label={t('myCourses.audioModal.prevChapter')}
             >
               <SkipBack className="w-4 h-4 sm:w-5 sm:h-5 fill-current" />
             </button>
@@ -225,7 +229,7 @@ export default function ListenToAudioModal({
               }}
               disabled={!hasAudio}
               className="w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-[#4f3bf3] hover:bg-[#4330ea] text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 transition-transform active:scale-95 shrink-0 hover:scale-105 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              aria-label={isPlaying ? "Pause audio" : "Play audio"}
+              aria-label={isPlaying ? t('myCourses.audioModal.pauseAria') : t('myCourses.audioModal.playAria')}
             >
               {isPlaying ? (
                 <Pause className="w-5 h-5 sm:w-6 sm:h-6 fill-current" />
@@ -239,8 +243,8 @@ export default function ListenToAudioModal({
               onClick={() => skipSeconds(30)}
               disabled={!hasAudio}
               className="w-9 h-9 sm:w-10 sm:h-10 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-700 hover:text-indigo-600 transition-all active:scale-95 shrink-0 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              title="Next chapter"
-              aria-label="Next chapter"
+              title={t('myCourses.audioModal.nextChapter')}
+              aria-label={t('myCourses.audioModal.nextChapter')}
             >
               <SkipForward className="w-4 h-4 sm:w-5 sm:h-5 fill-current" />
             </button>
@@ -250,8 +254,8 @@ export default function ListenToAudioModal({
               onClick={() => skipSeconds(10)}
               disabled={!hasAudio}
               className="w-9 h-9 sm:w-10 sm:h-10 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-700 hover:text-indigo-600 transition-all active:scale-95 shrink-0 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-              title="Forward 10 seconds"
-              aria-label="Forward 10 seconds"
+              title={t('myCourses.audioModal.forward10')}
+              aria-label={t('myCourses.audioModal.forward10')}
             >
               <svg className="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M19.5 10A8 8 0 1 0 19.5 14" />

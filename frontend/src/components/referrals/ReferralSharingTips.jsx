@@ -9,7 +9,7 @@ export default function ReferralSharingTips({ t, profile }) {
   const referralCode = profile?.ReferralCode || '';
   const baseUrl = import.meta.env.VITE_REFERRAL_URL;
   const url = referralCode ? `${baseUrl}?ref=${referralCode}` : baseUrl;
-  const text = "Join EduVora using my referral!";
+  const text = t('myReferrals.shareDefaultText');
 
   const handleShare = async (platform) => {
     switch (platform) {
@@ -32,13 +32,13 @@ export default function ReferralSharingTips({ t, profile }) {
       case 'instagram':
         if (isMobile && navigator.share) {
           try {
-            await navigator.share({ title: "EduVora", text, url });
+            await navigator.share({ title: t('common.brandNameAlt'), text, url });
           } catch (err) {
             if (err.name !== 'AbortError') console.error('Share failed', err);
           }
         } else {
           navigator.clipboard.writeText(url);
-          toast.info("Link copied! Paste it in your Instagram messages.");
+          toast.info(t('toast.referral.instagramShareCopied'));
           window.open('https://www.instagram.com/direct/inbox/', '_blank');
         }
         break;

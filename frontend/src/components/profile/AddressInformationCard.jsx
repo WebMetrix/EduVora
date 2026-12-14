@@ -46,7 +46,7 @@ export default function AddressInformationCard({ t, profileData }) {
                         <label className="text-[11px] font-bold uppercase tracking-wider">{t('completeProfile.addressLine1')}</label>
                     </div>
                     <div className="pl-6 text-[14px] text-slate-900 font-bold">
-                        {profileData?.AddressLine1 || '-'}
+                        {profileData?.AddressLine1 || t('common.notAvailable')}
                     </div>
                 </div>
 
@@ -57,7 +57,7 @@ export default function AddressInformationCard({ t, profileData }) {
                         <label className="text-[11px] font-bold uppercase tracking-wider">{t('completeProfile.addressLine2')}</label>
                     </div>
                     <div className="pl-6 text-[14px] text-slate-900 font-bold">
-                        {profileData?.AddressLine2 || '-'}
+                        {profileData?.AddressLine2 || t('common.notAvailable')}
                     </div>
                 </div>
 
@@ -79,7 +79,7 @@ export default function AddressInformationCard({ t, profileData }) {
                         <label className="text-[11px] font-bold uppercase tracking-wider">{t('completeProfile.state')}</label>
                     </div>
                     <div className="pl-6 text-[14px] text-slate-900 font-bold">
-                        {profileData?.StateName || profileData?.State || '-'}
+                        {profileData?.StateName || profileData?.State || t('common.notAvailable')}
                     </div>
                 </div>
 
@@ -90,7 +90,7 @@ export default function AddressInformationCard({ t, profileData }) {
                         <label className="text-[11px] font-bold uppercase tracking-wider">{t('completeProfile.city')}</label>
                     </div>
                     <div className="pl-6 text-[14px] text-slate-900 font-bold">
-                        {profileData?.CityName || profileData?.City || '-'}
+                        {profileData?.CityName || profileData?.City || t('common.notAvailable')}
                     </div>
                 </div>
 
@@ -101,7 +101,7 @@ export default function AddressInformationCard({ t, profileData }) {
                         <label className="text-[11px] font-bold uppercase tracking-wider">{t('completeProfile.pincode')}</label>
                     </div>
                     <div className="pl-6 text-[14px] text-slate-900 font-bold">
-                        {profileData?.Pincode || '-'}
+                        {profileData?.Pincode || t('common.notAvailable')}
                     </div>
                 </div>
             </div>

@@ -74,9 +74,9 @@ export default function StatsGrid() {
         {/* Dropdown styling */}
         <CustomSelect
           options={[
-            { label: t('dashboard.stats.thisMonth') || 'This Month', value: 'monthly' },
-            { label: 'This Quarter', value: 'quarterly' },
-            { label: 'This Year', value: 'yearly' },
+            { label: t('dashboard.stats.thisMonth'), value: 'monthly' },
+            { label: t('dashboard.stats.thisQuarter'), value: 'quarterly' },
+            { label: t('dashboard.stats.thisYear'), value: 'yearly' },
           ]}
           value={period}
           onChange={(val) => setPeriod(val)}

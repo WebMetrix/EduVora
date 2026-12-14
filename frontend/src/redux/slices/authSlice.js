@@ -146,8 +146,8 @@ const authSlice = createSlice({
                 if (!persistLoginSession(action.payload)) {
                     state.user = null;
                     state.isAuthenticated = false;
-                    state.error = 'Unauthorized access: missing authentication token';
-                    toast.error('Unauthorized access');
+                    state.error = t('toast.auth.unauthorizedMissingToken');
+                    toast.error(t('toast.auth.unauthorized'));
                     return;
                 }
 
@@ -195,8 +195,8 @@ const authSlice = createSlice({
                 if (!persistLoginSession(action.payload)) {
                     state.user = null;
                     state.isAuthenticated = false;
-                    state.error = 'Unauthorized access: missing authentication token';
-                    toast.error('Unauthorized access');
+                    state.error = t('toast.auth.unauthorizedMissingToken');
+                    toast.error(t('toast.auth.unauthorized'));
                     return;
                 }
 

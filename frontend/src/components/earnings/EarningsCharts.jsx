@@ -197,7 +197,7 @@ export default function EarningsCharts({ t, loading, chartData, levelStats }) {
                 <div key={idx} className="flex items-center justify-between w-full">
                   <div className="flex items-center gap-2">
                     <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-                    <span className="text-[12px] font-bold text-slate-700">{t(`earnings.charts.${tKey}`, item.name)}</span>
+                    <span className="text-[12px] font-bold text-slate-700">{t(`earnings.charts.${tKey}`)}</span>
                   </div>
                   <div className="flex flex-col items-end">
                     <span className="text-[12px] font-medium text-slate-500">₹ {item.value.toLocaleString('en-IN', { minimumFractionDigits: 2 })} ({totalPie ? Math.round(item.value / totalPie * 100) : 0}%)</span>

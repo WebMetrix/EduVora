@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight, ArrowDownLeft, Clock, XCircle, ArrowUpRight } from 'lucide-react';
+import { useTranslation } from '../../hooks/useTranslation';
 import { BankTransferIcon, UpiIcon, PaypalIcon } from './PayoutIcons';
 
 export default function PayoutHistoryTable({
@@ -11,6 +12,7 @@ export default function PayoutHistoryTable({
   setPageSize,
   onViewDetails
 }) {
+  const { t } = useTranslation();
   const totalPages = Math.ceil(totalCount / pageSize) || 1;
   const startIdx = totalCount > 0 ? (currentPage - 1) * pageSize + 1 : 0;
   const endIdx = Math.min(currentPage * pageSize, totalCount);
@@ -52,21 +54,21 @@ export default function PayoutHistoryTable({
         <table className="w-full text-left border-collapse">
           <thead className="bg-slate-50/90 backdrop-blur-md shadow-2xs">
             <tr className="border-b border-indigo-100/40">
-              <th className="py-3.5 px-3 text-[11.5px] font-extrabold text-slate-500 uppercase tracking-wider text-center whitespace-nowrap">#</th>
-              <th className="py-3.5 px-3.5 text-[11.5px] font-extrabold text-slate-500 uppercase tracking-wider whitespace-nowrap">Transaction ID</th>
-              <th className="py-3.5 px-3 text-[11.5px] font-extrabold text-slate-500 uppercase tracking-wider whitespace-nowrap">Request Date</th>
-              <th className="py-3.5 px-3 text-[11.5px] font-extrabold text-slate-500 uppercase tracking-wider whitespace-nowrap">Processed Date</th>
-              <th className="py-3.5 px-3 text-[11.5px] font-extrabold text-slate-500 uppercase tracking-wider whitespace-nowrap">Amount (₹)</th>
-              <th className="py-3.5 px-3.5 text-[11.5px] font-extrabold text-slate-500 uppercase tracking-wider whitespace-nowrap">Payout Method</th>
-              <th className="py-3.5 px-3 text-[11.5px] font-extrabold text-slate-500 uppercase tracking-wider whitespace-nowrap text-center">Status</th>
-              <th className="py-3.5 px-3 text-[11.5px] font-extrabold text-slate-500 uppercase tracking-wider whitespace-nowrap text-center">Actions</th>
+              <th className="py-3.5 px-3 text-[11.5px] font-extrabold text-slate-500 uppercase tracking-wider text-center whitespace-nowrap">{t('payouts.table.hash')}</th>
+              <th className="py-3.5 px-3.5 text-[11.5px] font-extrabold text-slate-500 uppercase tracking-wider whitespace-nowrap">{t('payouts.table.transactionId')}</th>
+              <th className="py-3.5 px-3 text-[11.5px] font-extrabold text-slate-500 uppercase tracking-wider whitespace-nowrap">{t('payouts.table.requestDate')}</th>
+              <th className="py-3.5 px-3 text-[11.5px] font-extrabold text-slate-500 uppercase tracking-wider whitespace-nowrap">{t('payouts.table.processedDate')}</th>
+              <th className="py-3.5 px-3 text-[11.5px] font-extrabold text-slate-500 uppercase tracking-wider whitespace-nowrap">{t('payouts.table.amount')}</th>
+              <th className="py-3.5 px-3.5 text-[11.5px] font-extrabold text-slate-500 uppercase tracking-wider whitespace-nowrap">{t('payouts.table.payoutMethod')}</th>
+              <th className="py-3.5 px-3 text-[11.5px] font-extrabold text-slate-500 uppercase tracking-wider whitespace-nowrap text-center">{t('payouts.table.status')}</th>
+              <th className="py-3.5 px-3 text-[11.5px] font-extrabold text-slate-500 uppercase tracking-wider whitespace-nowrap text-center">{t('payouts.table.actions')}</th>
             </tr>
           </thead>
           <tbody>
             {payouts.length === 0 ? (
               <tr>
                 <td colSpan="8" className="px-6 py-10 text-center text-indigo-400 font-bold text-[13px]">
-                  No payouts found matching your criteria.
+                  {t('payouts.table.noPayoutsFiltered')}
                 </td>
               </tr>
             ) : (
@@ -130,7 +132,7 @@ export default function PayoutHistoryTable({
                         }}
                         className="inline-flex items-center justify-center py-1.5 px-3 rounded-xl text-[11.5px] font-bold text-[#4f3bf3] bg-indigo-50/80 border border-indigo-200/80 hover:bg-[#4f3bf3] hover:text-white transition-all text-center whitespace-nowrap active:scale-95 shadow-2xs cursor-pointer"
                       >
-                        View Details
+                        {t('payouts.table.viewDetails')}
                       </button>
                     </td>
                   </tr>
@@ -145,7 +147,7 @@ export default function PayoutHistoryTable({
       <div className="block lg:hidden w-full p-4 space-y-3.5 relative z-10">
         {payouts.length === 0 ? (
           <div className="py-10 text-center text-indigo-400 font-bold text-[13px]">
-            No payouts found
+            {t('payouts.table.noPayouts')}
           </div>
         ) : (
           payouts.map((row, idx) => {
@@ -183,15 +185,15 @@ export default function PayoutHistoryTable({
                 {/* Details Grid */}
                 <div className="grid grid-cols-3 gap-2 p-2.5 bg-slate-50/70 rounded-xl border border-slate-100 text-[11px]">
                   <div>
-                    <span className="text-slate-400 font-semibold block text-[10px] uppercase">Amount</span>
+                    <span className="text-slate-400 font-semibold block text-[10px] uppercase">{t('payouts.table.mobileAmount')}</span>
                     <span className="text-[13px] font-black text-slate-900">₹ {row.amount}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 font-semibold block text-[10px] uppercase">Requested</span>
+                    <span className="text-slate-400 font-semibold block text-[10px] uppercase">{t('payouts.table.mobileRequested')}</span>
                     <span className="text-slate-700 font-bold">{row.requestDate}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 font-semibold block text-[10px] uppercase">Processed</span>
+                    <span className="text-slate-400 font-semibold block text-[10px] uppercase">{t('payouts.table.mobileProcessed')}</span>
                     <span className="text-slate-700 font-bold">{row.processedDate}</span>
                   </div>
                 </div>
@@ -206,7 +208,7 @@ export default function PayoutHistoryTable({
                     }}
                     className="flex items-center gap-1 text-[11.5px] font-bold text-[#4f3bf3] hover:text-indigo-800"
                   >
-                    <span>View Details</span>
+                    <span>{t('payouts.table.viewDetails')}</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -220,8 +222,8 @@ export default function PayoutHistoryTable({
       <div className="relative z-10 p-3.5 sm:p-4 lg:p-5 border-t border-indigo-100/40 flex flex-col sm:flex-row items-center justify-between gap-3 bg-white/60 backdrop-blur-md">
         <div className="text-[12.5px] font-semibold text-slate-500 w-full text-center sm:text-left">
           {totalCount > 0
-            ? `Showing ${startIdx} to ${endIdx} of ${totalCount} payouts`
-            : 'No entries to show'}
+            ? t('payouts.table.showing', { start: startIdx, end: endIdx, total: totalCount })
+            : t('payouts.table.noEntries')}
         </div>
 
         {totalCount > 0 && (
@@ -269,7 +271,7 @@ export default function PayoutHistoryTable({
             {setPageSize && (
               <div className="flex items-center gap-2 shrink-0">
                 <span className="text-[12px] font-semibold text-slate-500 hidden sm:inline-block whitespace-nowrap">
-                  Rows per page
+                  {t('payouts.table.rowsPerPage')}
                 </span>
                 <select
                   value={pageSize}
@@ -279,9 +281,9 @@ export default function PayoutHistoryTable({
                   }}
                   className="border border-slate-200 rounded-lg text-[12.5px] font-bold text-slate-700 py-1 pl-2.5 pr-7 focus:outline-none focus:border-[#4f3bf3] bg-white cursor-pointer"
                 >
-                  <option value={10}>10</option>
-                  <option value={20}>20</option>
-                  <option value={30}>30</option>
+                  <option value={10}>{t('common.pagination.option10')}</option>
+                  <option value={20}>{t('common.pagination.option20')}</option>
+                  <option value={30}>{t('common.pagination.option30')}</option>
                 </select>
               </div>
             )}

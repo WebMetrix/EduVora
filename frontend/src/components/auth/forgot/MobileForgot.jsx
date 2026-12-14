@@ -136,7 +136,7 @@ export default function MobileForgot() {
         <div className="flex flex-col items-center flex-1 mt-2">
           {/* Logo Container */}
           <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-2 overflow-hidden shadow-[0_4px_30px_rgba(0,0,0,0.1)]">
-            <img src={logoImg} alt="Eduvora Logo" className="w-full h-full object-contain" />
+            <img src={logoImg} alt={t('common.logoAlt')} className="w-full h-full object-contain" />
           </div>
           <h2 className="text-[24px] font-bold text-slate-900 leading-tight tracking-tight">{t('login.logoTitle')}</h2>
           <p className="text-slate-500 text-[10px] font-semibold tracking-[0.2em] uppercase mt-0.5">{t('login.logoSubtitle')}</p>
@@ -214,7 +214,7 @@ export default function MobileForgot() {
 
       {/* Background Pattern */}
       <div className="absolute bottom-0 left-0 right-0 pointer-events-none overflow-hidden z-0 flex items-end justify-center">
-        <img src={authMobileBg} alt="Background Pattern" className="w-full h-auto object-cover object-bottom opacity-80" />
+        <img src={authMobileBg} alt={t('common.bgPatternAlt')} className="w-full h-auto object-cover object-bottom opacity-80" />
       </div>
     </div>
   );

@@ -3,8 +3,10 @@ import { createPortal } from 'react-dom';
 import { X, Calendar, ArrowRight, Info, Users, Coins, Crown, Check, Trophy, Sparkles, CheckCircle2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getRankTheme, formatRankDate, formatCurrency } from '../../utils/rankHelper';
+import { useTranslation } from '../../hooks/useTranslation';
 
 export default function RankDetailsModal({ isOpen, onClose, rankSummary, ranksCatalog = [] }) {
+  const { t } = useTranslation();
   const [showCriteriaHelp, setShowCriteriaHelp] = useState(false);
   const helpRef = useRef(null);
 
@@ -44,13 +46,13 @@ export default function RankDetailsModal({ isOpen, onClose, rankSummary, ranksCa
 
   if (!isOpen) return null;
 
-  const currentRankName = rankSummary?.currentRankName || 'Bronze';
+  const currentRankName = rankSummary?.currentRankName || t('ranks.tiers.bronze');
   const getFallbackNextRank = (curr) => {
     const c = (curr || '').toLowerCase();
-    if (c === 'bronze') return 'Silver';
-    if (c === 'silver') return 'Gold';
-    if (c === 'gold') return 'Diamond';
-    return 'Diamond';
+    if (c === 'bronze') return t('ranks.tiers.silver');
+    if (c === 'silver') return t('ranks.tiers.gold');
+    if (c === 'gold') return t('ranks.tiers.diamond');
+    return t('ranks.tiers.diamond');
   };
   const nextRankName = (rankSummary?.nextRankName && rankSummary?.currentRankId !== rankSummary?.nextRankId)
     ? rankSummary.nextRankName 
@@ -61,7 +63,7 @@ export default function RankDetailsModal({ isOpen, onClose, rankSummary, ranksCa
   const achievedDateStr = formatRankDate(rankSummary?.achievedDate);
   const benefits = rankSummary?.currentRankBenefits?.length > 0 
     ? rankSummary.currentRankBenefits 
-    : ['Standard affiliate commissions', 'Access to member dashboard', 'Email support', 'Recognition badge'];
+    : t('ranks.rankDetailsModal.defaultBenefits');
 
   const overallProgress = rankSummary?.overallProgressPercentage ?? 0;
 
@@ -94,9 +96,9 @@ export default function RankDetailsModal({ isOpen, onClose, rankSummary, ranksCa
         {/* Header */}
         <div className="flex items-start justify-between px-4 md:px-5 py-2.5 md:py-3 border-b border-slate-100 shrink-0 bg-white">
           <div className="flex flex-col gap-0.5">
-            <h2 className="text-[20px] md:text-[22px] font-extrabold text-[#1a1446]">Rank Details</h2>
+            <h2 className="text-[20px] md:text-[22px] font-extrabold text-[#1a1446]">{t('ranks.rankDetailsModal.title')}</h2>
             <p className="text-[12px] md:text-[13px] font-medium text-slate-500">
-              Detailed information about your current rank and progress.
+              {t('ranks.rankDetailsModal.subtitle')}
             </p>
           </div>
           <button
@@ -125,22 +127,22 @@ export default function RankDetailsModal({ isOpen, onClose, rankSummary, ranksCa
                   </div>
                 </div>
 
-                <span className="text-[10px] md:text-[11px] font-bold tracking-widest text-[#1a1446]/60 uppercase mb-0.5">Current Rank</span>
-                <h3 className="text-[22px] md:text-[26px] font-extrabold text-[#1a1446] mb-4">{currentRankName} Rank</h3>
+                <span className="text-[10px] md:text-[11px] font-bold tracking-widest text-[#1a1446]/60 uppercase mb-0.5">{t('ranks.currentRankLabel')}</span>
+                <h3 className="text-[22px] md:text-[26px] font-extrabold text-[#1a1446] mb-4">{t('ranks.rankSuffix', { rank: currentRankName })}</h3>
               </div>
 
               {/* Achieved Date */}
               <div className="w-full bg-slate-900/5 border border-slate-900/10 rounded-xl p-3 flex items-center gap-3 mb-5">
                 <Calendar className="w-4 h-4 text-slate-700 shrink-0" />
                 <div className="flex flex-col gap-0.5">
-                  <span className="text-[11px] font-medium text-slate-600">Achieved On</span>
+                  <span className="text-[11px] font-medium text-slate-600">{t('ranks.achievedOnTitle')}</span>
                   <span className="text-[12px] md:text-[13px] font-bold text-slate-900">{achievedDateStr}</span>
                 </div>
               </div>
 
               {/* Dynamic Benefits List */}
               <div className="w-full flex flex-col gap-2.5">
-                <h4 className="text-[13px] md:text-[14px] font-extrabold text-[#1a1446] mb-1">Rank Benefits</h4>
+                <h4 className="text-[13px] md:text-[14px] font-extrabold text-[#1a1446] mb-1">{t('ranks.rankDetailsModal.rankBenefits')}</h4>
                 {benefits.map((b, idx) => (
                   <div key={idx} className="flex items-start gap-2">
                     <div className="w-4 h-4 rounded-full bg-slate-700 text-white flex items-center justify-center shrink-0 mt-0.5">
@@ -157,7 +159,7 @@ export default function RankDetailsModal({ isOpen, onClose, rankSummary, ranksCa
           {/* Right Column (Qualification Details) */}
           <div className="flex-1 flex flex-col gap-4 md:gap-5 md:overflow-y-auto custom-scrollbar md:pr-2">
 
-            <h3 className="text-[18px] md:text-[20px] font-extrabold text-[#1a1446]">Rank Qualification Details</h3>
+            <h3 className="text-[18px] md:text-[20px] font-extrabold text-[#1a1446]">{t('ranks.rankDetailsModal.qualificationDetails')}</h3>
 
             {/* Next Rank Progress Section */}
             <div className="bg-white border border-slate-200 rounded-[16px] md:rounded-[20px] p-3 md:p-4 flex flex-col gap-3 md:gap-4 mt-2 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
@@ -169,7 +171,7 @@ export default function RankDetailsModal({ isOpen, onClose, rankSummary, ranksCa
                     <Trophy className="w-6 h-6 md:w-8 md:h-8" stroke={currentTheme.color} />
                   </div>
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-[12px] md:text-[13px] font-semibold text-slate-500">Current Rank</span>
+                    <span className="text-[12px] md:text-[13px] font-semibold text-slate-500">{t('ranks.currentRankLabel')}</span>
                     <span className="text-[18px] md:text-[22px] font-black text-[#1a1446] leading-none">{currentRankName}</span>
                   </div>
                 </div>
@@ -182,7 +184,7 @@ export default function RankDetailsModal({ isOpen, onClose, rankSummary, ranksCa
                     <Crown className="w-6 h-6 md:w-8 md:h-8" stroke={nextTheme.color} />
                   </div>
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-[12px] md:text-[13px] font-semibold text-slate-500">Next Rank</span>
+                    <span className="text-[12px] md:text-[13px] font-semibold text-slate-500">{t('ranks.nextRankLabel')}</span>
                     <span className="text-[18px] md:text-[22px] font-black text-[#1a1446] leading-none">{nextRankName}</span>
                   </div>
                 </div>
@@ -199,9 +201,9 @@ export default function RankDetailsModal({ isOpen, onClose, rankSummary, ranksCa
                 <div className="flex-1 flex flex-col gap-2">
                   <span className="text-[13px] md:text-[15px] font-bold text-[#4f3ff0]">
                     {isMaxRank ? (
-                      `You've attained the peak rank of ${currentRankName}!`
+                      t('ranks.rankDetailsModal.peakAttained', { rank: currentRankName })
                     ) : (
-                      <>You're {overallProgress}% towards <span className="font-black text-[#1a1446]">{nextRankName} Rank!</span></>
+                      <>{t('ranks.rankDetailsModal.progressTowardsPre', { pct: overallProgress })}<span className="font-black text-[#1a1446]">{t('ranks.rankDetailsModal.progressTowardsRank', { rank: nextRankName })}</span></>
                     )}
                   </span>
 
@@ -217,11 +219,11 @@ export default function RankDetailsModal({ isOpen, onClose, rankSummary, ranksCa
 
             {/* Criteria Header */}
             <div className="relative flex items-center gap-1.5 mt-1" ref={helpRef}>
-              <h4 className="text-[15px] font-extrabold text-[#1a1446]">Qualification Criteria for {nextRankName}</h4>
+              <h4 className="text-[15px] font-extrabold text-[#1a1446]">{t('ranks.rankDetailsModal.qualificationCriteriaFor', { rank: nextRankName })}</h4>
               <button
                 type="button"
                 onClick={() => setShowCriteriaHelp((prev) => !prev)}
-                aria-label="View criteria guide"
+                aria-label={t('ranks.rankDetailsModal.criteriaGuideAria')}
                 className={`w-6 h-6 rounded-full flex items-center justify-center transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-indigo-300 cursor-pointer ${
                   showCriteriaHelp
                     ? 'bg-indigo-600 text-white shadow-sm ring-2 ring-indigo-200'
@@ -244,7 +246,7 @@ export default function RankDetailsModal({ isOpen, onClose, rankSummary, ranksCa
                     <div className="flex items-center justify-between pb-1 border-b border-slate-800">
                       <div className="flex items-center gap-1.5 text-[12px] font-bold text-white">
                         <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                        <span>Advancement Rules</span>
+                        <span>{t('ranks.rankDetailsModal.advancementRules')}</span>
                       </div>
                       <button
                         type="button"
@@ -253,13 +255,13 @@ export default function RankDetailsModal({ isOpen, onClose, rankSummary, ranksCa
                           setShowCriteriaHelp(false);
                         }}
                         className="p-0.5 rounded text-slate-400 hover:text-white"
-                        aria-label="Close"
+                        aria-label={t('ranks.rankDetailsModal.closeAria')}
                       >
                         <X className="w-3 h-3" />
                       </button>
                     </div>
                     <p className="text-[11px] text-slate-300 leading-relaxed font-normal pt-0.5">
-                      All criteria milestones must be maintained concurrently. Once targets are completed, your {nextRankName} rank and privileges upgrade automatically.
+                      {t('ranks.rankDetailsModal.advancementRulesDesc', { rank: nextRankName })}
                     </p>
                   </motion.div>
                 )}
@@ -275,11 +277,11 @@ export default function RankDetailsModal({ isOpen, onClose, rankSummary, ranksCa
                 </div>
                 <div className="flex-1 flex flex-col gap-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[14px] font-extrabold text-[#1a1446]">Direct Members</span>
+                    <span className="text-[14px] font-extrabold text-[#1a1446]">{t('ranks.rankDetailsModal.directMembers')}</span>
                     <span className="text-[13px] font-extrabold text-[#1a1446]">{currentMembers} / {requiredMembers}</span>
                   </div>
                   <div className="flex items-center justify-between gap-4">
-                    <span className="text-[12px] font-medium text-slate-500">Total Level 1 members</span>
+                    <span className="text-[12px] font-medium text-slate-500">{t('ranks.rankDetailsModal.totalLevel1Members')}</span>
                     <div className="w-[80px] sm:w-[100px] h-2 bg-slate-100 rounded-full overflow-hidden">
                       <div className="h-full bg-indigo-600 rounded-full transition-all duration-700" style={{ width: `${Math.min(100, memberPct)}%` }} />
                     </div>
@@ -287,7 +289,7 @@ export default function RankDetailsModal({ isOpen, onClose, rankSummary, ranksCa
                 </div>
                 <div className="sm:w-[120px] sm:border-l border-slate-100 sm:pl-4 pt-3 sm:pt-0 border-t sm:border-t-0 flex flex-col justify-center">
                   <span className="text-[12px] md:text-[13px] font-medium text-slate-500 leading-tight">
-                    <span className="font-extrabold text-slate-700">{membersNeeded > 0 ? `${membersNeeded} more` : 'Completed'}</span><br />required
+                    <span className="font-extrabold text-slate-700">{membersNeeded > 0 ? t('ranks.moreNeeded', { val: membersNeeded }) : t('ranks.completedBadge')}</span><br />{t('ranks.requiredLabel')}
                   </span>
                 </div>
               </div>
@@ -299,11 +301,11 @@ export default function RankDetailsModal({ isOpen, onClose, rankSummary, ranksCa
                 </div>
                 <div className="flex-1 flex flex-col gap-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[14px] font-extrabold text-[#1a1446]">Eligible Business Volume</span>
+                    <span className="text-[14px] font-extrabold text-[#1a1446]">{t('ranks.rankDetailsModal.eligibleBusinessVolume')}</span>
                     <span className="text-[13px] font-extrabold text-[#1a1446]">{formatCurrency(currentBusiness)} / {formatCurrency(requiredBusiness)}</span>
                   </div>
                   <div className="flex items-center justify-between gap-4">
-                    <span className="text-[12px] font-medium text-slate-500">Total turnover volume</span>
+                    <span className="text-[12px] font-medium text-slate-500">{t('ranks.rankDetailsModal.totalTurnoverVolume')}</span>
                     <div className="w-[80px] sm:w-[100px] h-2 bg-slate-100 rounded-full overflow-hidden">
                       <div className="h-full bg-emerald-500 rounded-full transition-all duration-700" style={{ width: `${Math.min(100, businessPct)}%` }} />
                     </div>
@@ -311,7 +313,7 @@ export default function RankDetailsModal({ isOpen, onClose, rankSummary, ranksCa
                 </div>
                 <div className="sm:w-[120px] sm:border-l border-slate-100 sm:pl-4 pt-3 sm:pt-0 border-t sm:border-t-0 flex flex-col justify-center">
                   <span className="text-[12px] md:text-[13px] font-medium text-slate-500 leading-tight">
-                    <span className="font-extrabold text-slate-700">{businessNeeded > 0 ? `${formatCurrency(businessNeeded)} more` : 'Completed'}</span><br />required
+                    <span className="font-extrabold text-slate-700">{businessNeeded > 0 ? t('ranks.moreNeeded', { val: formatCurrency(businessNeeded) }) : t('ranks.completedBadge')}</span><br />{t('ranks.requiredLabel')}
                   </span>
                 </div>
               </div>
@@ -323,11 +325,11 @@ export default function RankDetailsModal({ isOpen, onClose, rankSummary, ranksCa
                 </div>
                 <div className="flex-1 flex flex-col gap-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[14px] font-extrabold text-[#1a1446]">Qualified Members</span>
+                    <span className="text-[14px] font-extrabold text-[#1a1446]">{t('ranks.rankDetailsModal.qualifiedMembers')}</span>
                     <span className="text-[13px] font-extrabold text-[#1a1446]">{currentQualified} / {requiredQualified}</span>
                   </div>
                   <div className="flex items-center justify-between gap-4">
-                    <span className="text-[12px] font-medium text-slate-500">Active package downlines</span>
+                    <span className="text-[12px] font-medium text-slate-500">{t('ranks.rankDetailsModal.activePackageDownlines')}</span>
                     <div className="w-[80px] sm:w-[100px] h-2 bg-slate-100 rounded-full overflow-hidden">
                       <div className="h-full bg-orange-500 rounded-full transition-all duration-700" style={{ width: `${Math.min(100, qualifiedPct)}%` }} />
                     </div>
@@ -335,7 +337,7 @@ export default function RankDetailsModal({ isOpen, onClose, rankSummary, ranksCa
                 </div>
                 <div className="sm:w-[120px] sm:border-l border-slate-100 sm:pl-4 pt-3 sm:pt-0 border-t sm:border-t-0 flex flex-col justify-center">
                   <span className="text-[12px] md:text-[13px] font-medium text-slate-500 leading-tight">
-                    <span className="font-extrabold text-slate-700">{qualifiedNeeded > 0 ? `${qualifiedNeeded} more` : 'Completed'}</span><br />required
+                    <span className="font-extrabold text-slate-700">{qualifiedNeeded > 0 ? t('ranks.moreNeeded', { val: qualifiedNeeded }) : t('ranks.completedBadge')}</span><br />{t('ranks.requiredLabel')}
                   </span>
                 </div>
               </div>
@@ -347,9 +349,9 @@ export default function RankDetailsModal({ isOpen, onClose, rankSummary, ranksCa
                 <Crown className="w-5 h-5" />
               </div>
               <div className="flex flex-col gap-1">
-                <h4 className="text-[14px] font-extrabold text-[#1a1446]">Next Rank: {nextRankName}</h4>
+                <h4 className="text-[14px] font-extrabold text-[#1a1446]">{t('ranks.rankDetailsModal.nextRankPrefix', { rank: nextRankName })}</h4>
                 <p className="text-[13px] font-medium text-slate-600 leading-relaxed">
-                  Reach all qualification criteria to achieve {nextRankName} Rank and unlock higher commissions and exclusive tier rewards.
+                  {t('ranks.rankDetailsModal.nextRankDesc', { rank: nextRankName })}
                 </p>
               </div>
             </div>

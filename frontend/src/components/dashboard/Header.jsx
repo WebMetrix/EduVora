@@ -134,7 +134,7 @@ export default function Header({ toggleSidebar, isSuperAdmin }) {
 
         {/* Mobile Logo & Name */}
         <div className="flex lg:hidden items-center gap-2 ml-1">
-          <img src={logoImg} alt="Eduvora Logo" className="w-8 h-8 object-contain shrink-0" />
+          <img src={logoImg} alt={t('common.logoAlt')} className="w-8 h-8 object-contain shrink-0" />
           <div className="flex flex-col pt-1">
             <span className="text-[15px] font-extrabold text-indigo-900 leading-none tracking-tight">{t('login.logoTitle')}</span>
             <span className="text-[8px] font-bold text-slate-500 tracking-wider">
@@ -164,7 +164,7 @@ export default function Header({ toggleSidebar, isSuperAdmin }) {
             <div className="relative shrink-0 flex">
               {isSuperAdmin ? (
                 <div className="w-8 h-8 lg:w-9 lg:h-9 rounded-full bg-[#f3edff] flex items-center justify-center text-[#4f3bf3] font-bold text-[13px] shadow-sm">
-                  SA
+                  {t('dashboard.superadmin.initials')}
                 </div>
               ) : (
                 <div className="w-8 h-8 lg:w-9 lg:h-9 rounded-full bg-slate-100 overflow-hidden shrink-0 border border-slate-200">

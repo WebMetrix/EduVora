@@ -61,7 +61,7 @@ export default function PersonalInfoForm({ t, onNext, formData, updateFormData }
               <label className="text-[11px] font-bold uppercase tracking-wider">{t('completeProfile.username')}</label>
             </div>
             <div className="pl-6 pr-2">
-              <span className="text-[#1a1446] font-bold text-[14px] block truncate">{formData.username || '-'}</span>
+              <span className="text-[#1a1446] font-bold text-[14px] block truncate">{formData.username || t('common.notAvailable')}</span>
             </div>
           </div>
         </div>

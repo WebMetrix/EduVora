@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../https/axios';
+import { t } from '../../hooks/useTranslation';
 
 export const fetchReferralsList = createAsyncThunk(
     'referrals/fetchReferralsList',
@@ -13,7 +14,7 @@ export const fetchReferralsList = createAsyncThunk(
             const response = await api.get(`/referral/list?${params.toString()}`);
             return response.data;
         } catch (error) {
-            return rejectWithValue(error.response?.data?.message || 'referrals.errors.fetchFailed');
+            return rejectWithValue(error.response?.data?.message || t('referrals.errors.fetchFailed'));
         }
     }
 );

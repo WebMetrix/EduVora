@@ -281,11 +281,11 @@ export default function RegisterForm() {
                 disabled={loading}
                 className="px-4 py-3 md:py-2.5 text-sm font-bold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50"
               >
-                Verify
+                {t('register.verifyBtn')}
               </button>
             ) : (
               <div className="px-4 py-3 md:py-2.5 flex items-center gap-1.5 text-sm font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 rounded-lg">
-                <Check className="w-4 h-4" /> Verified
+                <Check className="w-4 h-4" /> {t('register.verifiedBadge')}
               </div>
             )}
           </div>
@@ -299,7 +299,7 @@ export default function RegisterForm() {
                 disabled={timeLeft > 0 || loading}
                 className="font-semibold text-indigo-600 hover:text-indigo-800 transition-colors disabled:text-slate-400 disabled:cursor-not-allowed"
               >
-                Resend OTP
+                {t('register.resendOtp')}
               </button>
             </div>
           )}

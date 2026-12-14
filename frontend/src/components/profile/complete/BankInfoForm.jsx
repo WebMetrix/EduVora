@@ -183,8 +183,8 @@ export default function BankInfoForm({ t, onBack, onNext, formData, updateFormDa
                 {t('completeProfile.confirmAccountNumber')} <span className="text-red-500">*</span>
               </label>
             </div>
-            {isMatch && <span className="text-[11px] font-bold text-emerald-500 bg-emerald-50 px-2 py-0.5 rounded-md">Matched</span>}
-            {isMismatch && <span className="text-[11px] font-bold text-rose-500 bg-rose-50 px-2 py-0.5 rounded-md">Mismatch</span>}
+            {isMatch && <span className="text-[11px] font-bold text-emerald-500 bg-emerald-50 px-2 py-0.5 rounded-md">{t('completeProfile.matched')}</span>}
+            {isMismatch && <span className="text-[11px] font-bold text-rose-500 bg-rose-50 px-2 py-0.5 rounded-md">{t('completeProfile.mismatch')}</span>}
           </div>
           <input
             type="text"

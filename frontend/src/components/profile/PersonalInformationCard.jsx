@@ -103,7 +103,7 @@ export default function PersonalInformationCard({ t, profileData, onPictureUpdat
                     </div>
 
                     <h3 className="text-[16px] font-extrabold text-slate-900 flex items-center gap-1.5 leading-tight">
-                        {profileData?.FullName || '-'} {profileData?.RoleID === 2 && <CheckCircle className="w-4 h-4 text-indigo-600" />}
+                        {profileData?.FullName || t('common.notAvailable')} {profileData?.RoleID === 2 && <CheckCircle className="w-4 h-4 text-indigo-600" />}
                     </h3>
 
                     <div className="flex items-center gap-1.5 mt-1.5 text-amber-500 font-bold text-[12.5px]">
@@ -113,7 +113,7 @@ export default function PersonalInformationCard({ t, profileData, onPictureUpdat
                     <div className="mt-4 flex flex-col items-center">
                         <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">{t('profile.personal.memberSince')}</p>
                         <p className="text-[12px] font-semibold text-slate-700 mt-0.5">
-                            {profileData?.CreatedDate ? new Date(profileData.CreatedDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'}
+                            {profileData?.CreatedDate ? new Date(profileData.CreatedDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : t('common.notAvailable')}
                         </p>
                     </div>
                 </div> */}
@@ -132,7 +132,7 @@ export default function PersonalInformationCard({ t, profileData, onPictureUpdat
                                 <img
                                     key={imageHash}
                                     src={getImageUrl(profileData.ProfilePicturePath)}
-                                    alt="Profile"
+                                    alt={t('common.profileAlt')}
                                     // w-full h-full forces it to fit the 100px div, object-cover prevents stretching
                                     className="w-full h-full object-cover"
                                     onError={(e) => {
@@ -182,7 +182,7 @@ export default function PersonalInformationCard({ t, profileData, onPictureUpdat
                     </div>
 
                     <h3 className="text-[16px] font-extrabold text-slate-900 flex items-center gap-1.5 leading-tight">
-                        {profileData?.FullName || '-'} {profileData?.RoleID === 2 && <CheckCircle className="w-4 h-4 text-indigo-600" />}
+                        {profileData?.FullName || t('common.notAvailable')} {profileData?.RoleID === 2 && <CheckCircle className="w-4 h-4 text-indigo-600" />}
                     </h3>
 
                     {profileData?.CurrentRankName && (
@@ -194,7 +194,7 @@ export default function PersonalInformationCard({ t, profileData, onPictureUpdat
                     <div className="mt-4 flex flex-col items-center">
                         <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">{t('profile.personal.memberSince')}</p>
                         <p className="text-[12px] font-semibold text-slate-700 mt-0.5">
-                            {profileData?.CreatedDate ? new Date(profileData.CreatedDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'}
+                            {profileData?.CreatedDate ? new Date(profileData.CreatedDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : t('common.notAvailable')}
                         </p>
                     </div>
                 </div>
@@ -207,7 +207,7 @@ export default function PersonalInformationCard({ t, profileData, onPictureUpdat
                             <label className="text-[11px] font-bold uppercase tracking-wider">{t('completeProfile.fullName')}</label>
                         </div>
                         <div className="pl-6 text-[14px] text-slate-900 font-bold">
-                            {profileData?.FullName || '-'}
+                            {profileData?.FullName || t('common.notAvailable')}
                         </div>
                     </div>
 
@@ -217,7 +217,7 @@ export default function PersonalInformationCard({ t, profileData, onPictureUpdat
                             <label className="text-[11px] font-bold uppercase tracking-wider">{t('completeProfile.username')}</label>
                         </div>
                         <div className="pl-6 text-[14px] text-slate-900 font-bold">
-                            {profileData?.Username || '-'}
+                            {profileData?.Username || t('common.notAvailable')}
                         </div>
                     </div>
 
@@ -230,7 +230,7 @@ export default function PersonalInformationCard({ t, profileData, onPictureUpdat
                             {profileData?.DateOfBirth ? (() => {
                                 const d = new Date(profileData.DateOfBirth);
                                 return `${d.getDate().toString().padStart(2, '0')}-${(d.getMonth() + 1).toString().padStart(2, '0')}-${d.getFullYear()}`;
-                            })() : '-'}
+                            })() : t('common.notAvailable')}
                         </div>
                     </div>
 
@@ -240,7 +240,7 @@ export default function PersonalInformationCard({ t, profileData, onPictureUpdat
                             <label className="text-[11px] font-bold uppercase tracking-wider">{t('completeProfile.gender')}</label>
                         </div>
                         <div className="pl-6 text-[14px] text-slate-900 font-bold">
-                            {profileData?.Gender || '-'}
+                            {profileData?.Gender || t('common.notAvailable')}
                         </div>
                     </div>
 
@@ -261,7 +261,7 @@ export default function PersonalInformationCard({ t, profileData, onPictureUpdat
                             <label className="text-[11px] font-bold uppercase tracking-wider">{t('profile.personal.dateOfJoining')}</label>
                         </div>
                         <div className="pl-6 text-[14px] text-slate-900 font-bold">
-                            {profileData?.CreatedDate ? new Date(profileData.CreatedDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'}
+                            {profileData?.CreatedDate ? new Date(profileData.CreatedDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : t('common.notAvailable')}
                         </div>
                     </div> */}
                 </div>

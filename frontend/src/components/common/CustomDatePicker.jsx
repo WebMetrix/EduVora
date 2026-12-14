@@ -1,8 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useTranslation } from '../../hooks/useTranslation';
 
 const CustomDatePicker = ({ placeholder, value, onChange }) => {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState(value || null);
   
@@ -72,8 +74,8 @@ const CustomDatePicker = ({ placeholder, value, onChange }) => {
     }
   };
 
-  const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  const fullMonthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const monthNames = t('common.datePicker.monthsShort');
+  const fullMonthNames = t('common.datePicker.monthsFull');
   
   const handleSelectDate = (fullDate, isCurrentMonth) => {
     if (!isCurrentMonth) return;
@@ -101,7 +103,7 @@ const CustomDatePicker = ({ placeholder, value, onChange }) => {
     setIsOpen(!isOpen);
   };
 
-  const daysOfWeek = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+  const daysOfWeek = t('common.datePicker.daysShort');
   const calendarDays = getDaysInMonth(currentMonth);
 
   const CalendarUI = () => (
@@ -220,7 +222,7 @@ const CustomDatePicker = ({ placeholder, value, onChange }) => {
         <div 
           onClick={handleCalendarIconClick} 
           className="p-1 -mr-1 rounded-lg hover:bg-indigo-50 transition-colors"
-          title="Select Today"
+          title={t('common.datePicker.selectToday')}
         >
           <Calendar className={`w-5 h-5 transition-colors ${isOpen ? 'text-[#4f3bf3]' : 'text-slate-400'}`} />
         </div>

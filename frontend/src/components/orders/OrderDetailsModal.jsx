@@ -36,8 +36,8 @@ export default function OrderDetailsModal({ order, onClose }) {
   const packageUI = getPackageUI(order.packageId || order.PackageId, t);
   const orderNumber = order.orderNumber || order.OrderNumber || order.id;
   const packageName = order.packageName || order.PackageName || order.name;
-  const paymentMethod = order.paymentMethod || order.PaymentMethod || 'Net Banking';
-  const transactionId = order.transactionId || order.TransactionId || '-';
+  const paymentMethod = order.paymentMethod || order.PaymentMethod || t('orders.defaultPaymentMethod');
+  const transactionId = order.transactionId || order.TransactionId || t('common.notAvailable');
   const totalAmount = order.totalAmount ?? order.TotalAmount ?? order.amount ?? 0;
   const gstAmount = order.gstAmount ?? order.GSTAmount ?? 0;
   const subTotal = order.subTotal ?? order.SubTotal ?? (totalAmount - gstAmount);

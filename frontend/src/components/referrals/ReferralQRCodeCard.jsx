@@ -51,7 +51,7 @@ export default function ReferralQRCodeCard({ t, profile }) {
         <!DOCTYPE html>
         <html>
           <head>
-            <title>Eduvora Referral QR</title>
+            <title>${t('myReferrals.qrPrint.pageTitle')}</title>
             <meta charset="utf-8">
             <style>
               @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -209,12 +209,12 @@ export default function ReferralQRCodeCard({ t, profile }) {
               
               <div class="header">
                 <div class="logo">
-                  <img src="${logoImg}" alt="Eduvora Logo" class="logo-img" />
-                  <div class="logo-text">EDUVORA</div>
-                  <div style="font-size:10px; color:#64748b; font-weight:600; letter-spacing:1px; margin-top:4px;">EDTECH PLATFORM</div>
+                  <img src="${logoImg}" alt="${t('common.logoAlt')}" class="logo-img" />
+                  <div class="logo-text">${t('myReferrals.qrPrint.brandName')}</div>
+                  <div style="font-size:10px; color:#64748b; font-weight:600; letter-spacing:1px; margin-top:4px;">${t('myReferrals.qrPrint.platformTagline')}</div>
                 </div>
-                <h1 class="title">Join <span>Eduvora</span> Today!</h1>
-                <p class="subtitle">Scan this QR code to register with my referral!</p>
+                <h1 class="title">${t('myReferrals.qrPrint.heroTitlePre')}<span>${t('myReferrals.qrPrint.heroTitleBrand')}</span>${t('myReferrals.qrPrint.heroTitlePost')}</h1>
+                <p class="subtitle">${t('myReferrals.qrPrint.subtitle')}</p>
               </div>
 
               <div class="qr-wrapper">
@@ -228,7 +228,7 @@ export default function ReferralQRCodeCard({ t, profile }) {
                   </div>
                   <div class="ref-code">${referralCode}</div>
                 </div>
-                <div class="ref-label">Referral Code</div>
+                <div class="ref-label">${t('myReferrals.qrPrint.referralCodeLabel')}</div>
               </div>
 
               <div class="info-grid">
@@ -236,40 +236,40 @@ export default function ReferralQRCodeCard({ t, profile }) {
                   <div class="info-icon icon-1">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="19" y1="8" x2="19" y2="14"></line><line x1="22" y1="11" x2="16" y2="11"></line></svg>
                   </div>
-                  <h4 class="info-title title-1">Invite Friends</h4>
-                  <p class="info-desc">Share your referral link or QR code</p>
+                  <h4 class="info-title title-1">${t('myReferrals.qrPrint.step1Title')}</h4>
+                  <p class="info-desc">${t('myReferrals.qrPrint.step1Desc')}</p>
                 </div>
                 <div class="info-card">
                   <div class="info-icon icon-2">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="14" rx="2"></rect><path d="M12 5a3 3 0 1 0-3 3"></path><path d="M15 8h-6"></path><path d="M12 8v14"></path></svg>
                   </div>
-                  <h4 class="info-title title-2">They Register</h4>
-                  <p class="info-desc">Your friends sign up using your referral</p>
+                  <h4 class="info-title title-2">${t('myReferrals.qrPrint.step2Title')}</h4>
+                  <p class="info-desc">${t('myReferrals.qrPrint.step2Desc')}</p>
                 </div>
                 <div class="info-card">
                   <div class="info-icon icon-3">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline><polyline points="16 7 22 7 22 13"></polyline></svg>
                   </div>
-                  <h4 class="info-title title-3">You Earn Rewards</h4>
-                  <p class="info-desc">Earn points and unlock exciting benefits</p>
+                  <h4 class="info-title title-3">${t('myReferrals.qrPrint.step3Title')}</h4>
+                  <p class="info-desc">${t('myReferrals.qrPrint.step3Desc')}</p>
                 </div>
                 <div class="info-card">
                   <div class="info-icon icon-4">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path><path d="M4 22h16"></path><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path></svg>
                   </div>
-                  <h4 class="info-title title-4">Unlock More</h4>
-                  <p class="info-desc">Climb ranks and enjoy premium perks</p>
+                  <h4 class="info-title title-4">${t('myReferrals.qrPrint.step4Title')}</h4>
+                  <p class="info-desc">${t('myReferrals.qrPrint.step4Desc')}</p>
                 </div>
               </div>
 
               <div class="bg-wave"></div>
               
               <div class="footer">
-                <h3 class="footer-slogan">Learn • Connect • Grow</h3>
-                <h3 class="footer-slogan" style="font-size: 16px; margin-bottom: 10px;">with Eduvora</h3>
+                <h3 class="footer-slogan">${t('myReferrals.qrPrint.footerSlogan1')}</h3>
+                <h3 class="footer-slogan" style="font-size: 16px; margin-bottom: 10px;">${t('myReferrals.qrPrint.footerSlogan2')}</h3>
                 <div class="footer-url">
                   <svg style="vertical-align: text-bottom; margin-right: 5px;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-                  www.eduvora.com
+                  ${t('myReferrals.qrPrint.footerUrl')}
                 </div>
               </div>
             </div>
@@ -292,15 +292,15 @@ export default function ReferralQRCodeCard({ t, profile }) {
         
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           await navigator.share({
-            title: 'Eduvora Referral',
-            text: 'Scan this QR code to join Eduvora!',
+            title: t('myReferrals.shareTitle'),
+            text: t('myReferrals.shareQRText'),
             files: [file],
           });
         } else {
           // Fallback to sharing the link if file sharing isn't supported
           await navigator.share({
-            title: 'Eduvora Referral',
-            text: 'Join Eduvora with my referral link!',
+            title: t('myReferrals.shareTitle'),
+            text: t('myReferrals.shareLinkText'),
             url: link,
           });
         }
@@ -331,7 +331,7 @@ export default function ReferralQRCodeCard({ t, profile }) {
       <div className="flex justify-center mb-4 mt-auto">
         <div className="p-2 lg:p-3 border border-slate-100 rounded-xl shadow-sm bg-white inline-block hover:shadow-md transition-shadow">
           {qrDataUrl ? (
-            <img src={qrDataUrl} alt="Referral QR Code" className="w-[100px] h-[100px] object-contain" />
+            <img src={qrDataUrl} alt={t('myReferrals.qrAlt')} className="w-[100px] h-[100px] object-contain" />
           ) : (
             <div className="w-[100px] h-[100px] bg-slate-100 animate-pulse rounded-lg" />
           )}

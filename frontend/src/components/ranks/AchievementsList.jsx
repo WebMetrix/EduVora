@@ -2,17 +2,19 @@ import React, { useState, useRef } from 'react';
 import { Award, ChevronRight, ChevronLeft, CheckCircle2, Clock, Lock } from 'lucide-react';
 import { getAchievementIcon, formatRankDate } from '../../utils/rankHelper';
 import AchievementDetailsModal from './AchievementDetailsModal';
+import { useTranslation } from '../../hooks/useTranslation';
 
 export default function AchievementsList({ achievements = [], counts = {}, loading = false, onOpenModal }) {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState('All');
   const [selectedAchievement, setSelectedAchievement] = useState(null);
   const scrollRef = useRef(null);
 
   const tabs = [
-    { id: 'All', label: `All (${counts?.all ?? achievements.length})` },
-    { id: 'Earned', label: `Earned (${counts?.earned ?? achievements.filter(a => a.status === 'Earned').length})` },
-    { id: 'In Progress', label: `In Progress (${counts?.inProgress ?? achievements.filter(a => a.status === 'In Progress').length})` },
-    { id: 'Locked', label: `Locked (${counts?.locked ?? achievements.filter(a => a.status === 'Locked').length})` }
+    { id: 'All', label: t('ranks.achievements.tabs.all', { count: counts?.all ?? achievements.length }) },
+    { id: 'Earned', label: t('ranks.achievements.tabs.earned', { count: counts?.earned ?? achievements.filter(a => a.status === 'Earned').length }) },
+    { id: 'In Progress', label: t('ranks.achievements.tabs.inProgress', { count: counts?.inProgress ?? achievements.filter(a => a.status === 'In Progress').length }) },
+    { id: 'Locked', label: t('ranks.achievements.tabs.locked', { count: counts?.locked ?? achievements.filter(a => a.status === 'Locked').length }) }
   ];
 
   const filteredAchievements = achievements.filter(item => {
@@ -43,10 +45,10 @@ export default function AchievementsList({ achievements = [], counts = {}, loadi
           <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-4">
             <div className="flex items-center gap-2">
               <Award className="w-6 h-6 text-[#1a1446]" />
-              <h2 className="text-[20px] font-extrabold text-[#1a1446]">Achievements</h2>
+              <h2 className="text-[20px] font-extrabold text-[#1a1446]">{t('ranks.achievements.title')}</h2>
             </div>
             <p className="text-[14px] text-slate-500 font-medium md:border-l md:border-slate-200 md:pl-4">
-              Complete milestones and unlock achievements on your journey.
+              {t('ranks.achievements.subtitle')}
             </p>
           </div>
           
@@ -54,7 +56,7 @@ export default function AchievementsList({ achievements = [], counts = {}, loadi
             onClick={onOpenModal}
             className="text-[13px] font-bold text-indigo-600 hover:text-indigo-800 flex items-center w-fit cursor-pointer"
           >
-            View All Achievements <ChevronRight className="w-4 h-4 ml-0.5" />
+            {t('ranks.achievements.viewAllBtn')} <ChevronRight className="w-4 h-4 ml-0.5" />
           </button>
         </div>
 
@@ -82,14 +84,14 @@ export default function AchievementsList({ achievements = [], counts = {}, loadi
           <div className="hidden md:flex items-center gap-2 shrink-0">
             <button 
               onClick={() => scroll('left')}
-              aria-label="Scroll left"
+              aria-label={t('ranks.achievements.scrollLeftAria')}
               className="w-9 h-9 rounded-full border border-slate-200 flex items-center justify-center text-slate-400 hover:bg-slate-50 hover:text-slate-600 transition-colors cursor-pointer"
             >
               <ChevronLeft className="w-5 h-5" />
             </button>
             <button 
               onClick={() => scroll('right')}
-              aria-label="Scroll right"
+              aria-label={t('ranks.achievements.scrollRightAria')}
               className="w-9 h-9 rounded-full border border-slate-200 flex items-center justify-center text-slate-600 bg-white hover:bg-slate-50 transition-colors shadow-sm cursor-pointer"
             >
               <ChevronRight className="w-5 h-5" />
@@ -101,7 +103,7 @@ export default function AchievementsList({ achievements = [], counts = {}, loadi
         <div ref={scrollRef} className="flex overflow-x-auto gap-4 custom-scrollbar pb-4 -mx-2 px-2">
           {filteredAchievements.length === 0 ? (
             <div className="w-full py-12 text-center text-slate-400 font-bold text-[14px]">
-              No achievements found in this tab
+              {t('ranks.achievements.emptyTab')}
             </div>
           ) : (
             filteredAchievements.map((item) => {
@@ -137,7 +139,7 @@ export default function AchievementsList({ achievements = [], counts = {}, loadi
                       <>
                         <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-600">
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span className="text-[11px] font-bold uppercase tracking-wider">Earned</span>
+                          <span className="text-[11px] font-bold uppercase tracking-wider">{t('ranks.earnedBadge')}</span>
                         </div>
                         <div className="flex items-center gap-1.5 text-slate-400">
                           <span className="text-[12px] font-medium">{earnedDateStr}</span>
@@ -149,7 +151,7 @@ export default function AchievementsList({ achievements = [], counts = {}, loadi
                       <div className="w-full flex items-center justify-between gap-4">
                         <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-600 shrink-0">
                           <Clock className="w-3.5 h-3.5" />
-                          <span className="text-[11px] font-bold uppercase tracking-wider">In Progress</span>
+                          <span className="text-[11px] font-bold uppercase tracking-wider">{t('ranks.inProgressBadge')}</span>
                         </div>
                         <div className="flex flex-col items-end gap-1 flex-1">
                           <span className="text-[12px] font-bold text-[#1a1446]">{currentProg} / {targetVal}</span>
@@ -163,7 +165,7 @@ export default function AchievementsList({ achievements = [], counts = {}, loadi
                     {item.status === 'Locked' && (
                       <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 text-slate-500">
                         <Lock className="w-3.5 h-3.5" />
-                        <span className="text-[11px] font-bold uppercase tracking-wider">Locked</span>
+                        <span className="text-[11px] font-bold uppercase tracking-wider">{t('ranks.lockedBadge')}</span>
                       </div>
                     )}
                   </div>

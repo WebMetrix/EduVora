@@ -52,21 +52,21 @@ export default function CommissionHistoryTable({ t, loading, commissions }) {
 
   const handleExport = () => {
     const columns = [
-      { header: 'Ledger ID', key: 'LedgerId', width: 15 },
-      { header: 'Date', key: 'Date', width: 25, format: (item) => new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(item.Date)) },
-      { header: 'From User ID', key: 'FromUserId', width: 20 },
-      { header: 'From User Name', key: 'FromUserName', width: 25 },
-      { header: 'Level', key: 'Level', width: 15 },
-      { header: 'Type', key: 'Type', width: 25 },
-      { header: 'Description', key: 'Description', width: 40 },
-      { header: 'Amount', key: 'Amount', width: 15, format: (item) => `Rs. ${item.Amount}` },
-      { header: 'Status', key: 'Status', width: 15 }
+      { header: t('earnings.history.table.exportColumns.ledgerId'), key: 'LedgerId', width: 15 },
+      { header: t('earnings.history.table.exportColumns.date'), key: 'Date', width: 25, format: (item) => new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(item.Date)) },
+      { header: t('earnings.history.table.exportColumns.fromUserId'), key: 'FromUserId', width: 20 },
+      { header: t('earnings.history.table.exportColumns.fromUserName'), key: 'FromUserName', width: 25 },
+      { header: t('earnings.history.table.exportColumns.level'), key: 'Level', width: 15 },
+      { header: t('earnings.history.table.exportColumns.type'), key: 'Type', width: 25 },
+      { header: t('earnings.history.table.exportColumns.description'), key: 'Description', width: 40 },
+      { header: t('earnings.history.table.exportColumns.amount'), key: 'Amount', width: 15, format: (item) => `Rs. ${item.Amount}` },
+      { header: t('earnings.history.table.exportColumns.status'), key: 'Status', width: 15 }
     ];
 
     exportToExcel({
       data: filteredCommissions,
       columns: columns,
-      fileName: 'Commission_History'
+      fileName: t('earnings.history.table.exportFile')
     });
   };
 
@@ -142,8 +142,8 @@ export default function CommissionHistoryTable({ t, loading, commissions }) {
                 <CustomSelect
                   options={[
                     { label: t('earnings.history.filters.allLevels'), value: '' },
-                    { label: 'Level 1', value: 'Level 1' },
-                    { label: 'Level 2', value: 'Level 2' },
+                    { label: t('earnings.history.filters.level1'), value: 'Level 1' },
+                    { label: t('earnings.history.filters.level2'), value: 'Level 2' },
                   ]}
                   value={levelFilter}
                   onChange={(val) => { setLevelFilter(val); setPage(1); }}
@@ -159,8 +159,8 @@ export default function CommissionHistoryTable({ t, loading, commissions }) {
                 <CustomSelect
                   options={[
                     { label: t('earnings.history.filters.allTypes'), value: '' },
-                    { label: 'Package Purchase', value: 'Package Purchase' },
-                    { label: 'Package Upgrade', value: 'Package Upgrade' },
+                    { label: t('earnings.history.filters.packagePurchase'), value: 'Package Purchase' },
+                    { label: t('earnings.history.filters.packageUpgrade'), value: 'Package Upgrade' },
                   ]}
                   value={typeFilter}
                   onChange={(val) => { setTypeFilter(val); setPage(1); }}
@@ -225,7 +225,7 @@ export default function CommissionHistoryTable({ t, loading, commissions }) {
                         <img src={row.FromUserProfilePic} alt={row.FromUserName} className="w-8 h-8 rounded-full object-cover shrink-0 transition-transform duration-300 group-hover:scale-110" />
                       ) : (
                         <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${getAvatarColor(row.FromUserName)} transition-transform duration-300 group-hover:scale-110`}>
-                          <span className="text-[12px] font-bold">{(row.FromUserName || 'U').charAt(0)}</span>
+                          <span className="text-[12px] font-bold">{(row.FromUserName || t('earnings.history.table.defaultInitial')).charAt(0)}</span>
                         </div>
                       )}
                       <div className="flex flex-col">
@@ -236,7 +236,7 @@ export default function CommissionHistoryTable({ t, loading, commissions }) {
                   </td>
                   <td className="px-3 2xl:px-4 py-4 whitespace-nowrap">
                     <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-extrabold border ${getLevelStyle(row.Level)}`}>
-                      {String(row.Level).toLowerCase().startsWith('level') ? row.Level : `Level ${row.Level}`}
+                      {String(row.Level).toLowerCase().startsWith('level') ? row.Level : t('earnings.history.table.levelPrefix', { level: row.Level })}
                     </span>
                   </td>
                   <td className="px-3 2xl:px-4 py-4 whitespace-nowrap text-[13px] font-bold text-slate-700">
@@ -281,7 +281,7 @@ export default function CommissionHistoryTable({ t, loading, commissions }) {
                     <img src={row.FromUserProfilePic} alt={row.FromUserName} className="w-10 h-10 rounded-full object-cover shrink-0" />
                   ) : (
                     <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${getAvatarColor(row.FromUserName)}`}>
-                      <span className="text-[14px] font-bold">{(row.FromUserName || 'U').charAt(0)}</span>
+                      <span className="text-[14px] font-bold">{(row.FromUserName || t('earnings.history.table.defaultInitial')).charAt(0)}</span>
                     </div>
                   )}
                   <div className="flex flex-col">

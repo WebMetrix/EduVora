@@ -306,9 +306,9 @@ export default function OrdersDataTable({
                 onChange={(e) => onRowsPerPageChange(Number(e.target.value))}
                 className="border border-slate-200 rounded-lg text-[13px] font-bold text-slate-700 py-1.5 pl-3 pr-8 focus:outline-none focus:border-[#4f3bf3] bg-white cursor-pointer"
               >
-                <option value={10}>10</option>
-                <option value={20}>20</option>
-                <option value={30}>30</option>
+                <option value={10}>{t('common.pagination.option10')}</option>
+                <option value={20}>{t('common.pagination.option20')}</option>
+                <option value={30}>{t('common.pagination.option30')}</option>
               </select>
             </div>
           </div>

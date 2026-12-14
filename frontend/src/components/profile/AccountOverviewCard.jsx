@@ -3,12 +3,12 @@ import { User as UserIcon } from 'lucide-react';
 export default function AccountOverviewCard({ t, profileData }) {
     // Add logic to format numbers safely
     const formatCurrency = (value) => {
-        if (value === null || value === undefined || isNaN(Number(value))) return '₹ 0.00';
+        if (value === null || value === undefined || isNaN(Number(value))) return t('common.currencyZero');
         return `₹ ${Number(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     };
 
-    const userId = profileData?.UserID || '-';
-    const sponsor = profileData?.SponsorName || profileData?.SponsorID || '-';
+    const userId = profileData?.UserID || t('common.notAvailable');
+    const sponsor = profileData?.SponsorName || profileData?.SponsorID || t('common.notAvailable');
     const rankName = profileData?.CurrentRankName;
     const totalReferrals = profileData?.TotalReferrals ?? 0;
     const totalEarnings = profileData?.TotalEarnings ?? 0;

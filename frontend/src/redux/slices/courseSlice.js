@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../https/axios';
+import { t } from '../../hooks/useTranslation';
 
 // Fetch Full Overview for Courses Page (Action 1)
 export const fetchUserCourses = createAsyncThunk(
@@ -10,7 +11,7 @@ export const fetchUserCourses = createAsyncThunk(
             const response = await api.get('/courses', { params });
             return response.data;
         } catch (error) {
-            return rejectWithValue(error.response?.data?.message || 'Failed to fetch courses overview');
+            return rejectWithValue(error.response?.data?.message || t('myCourses.errors.fetchFailed'));
         }
     }
 );
@@ -24,7 +25,7 @@ export const fetchEBookReaderDetails = createAsyncThunk(
             const response = await api.get(`/courses/reader/${ebookId}`, { params });
             return response.data;
         } catch (error) {
-            return rejectWithValue(error.response?.data?.message || 'Failed to fetch eBook reader details');
+            return rejectWithValue(error.response?.data?.message || t('myCourses.errors.readerFailed'));
         }
     }
 );
@@ -44,7 +45,7 @@ export const saveUserCourseProgress = createAsyncThunk(
             });
             return response.data;
         } catch (error) {
-            return rejectWithValue(error.response?.data?.message || 'Failed to save progress');
+            return rejectWithValue(error.response?.data?.message || t('myCourses.errors.saveProgressFailed'));
         }
     }
 );
@@ -61,7 +62,7 @@ export const fetchChapterAudio = createAsyncThunk(
             const response = await api.get('/courses/audio', { params });
             return response.data;
         } catch (error) {
-            return rejectWithValue(error.response?.data?.message || 'Failed to fetch audio track');
+            return rejectWithValue(error.response?.data?.message || t('myCourses.errors.audioFailed'));
         }
     }
 );

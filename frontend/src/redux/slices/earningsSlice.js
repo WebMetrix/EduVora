@@ -1,6 +1,7 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../https/axios';
 import { toast } from 'react-toastify';
+import { t } from '../../hooks/useTranslation';
 
 export const fetchEarnings = createAsyncThunk(
     'earnings/fetchEarnings',
@@ -9,7 +10,7 @@ export const fetchEarnings = createAsyncThunk(
             const response = await api.get('/earnings');
             return response.data;
         } catch (error) {
-            const message = error.response?.data?.message || 'Failed to fetch earnings';
+            const message = error.response?.data?.message || t('earnings.errors.fetchFailed');
             toast.error(message);
             return rejectWithValue(message);
         }
@@ -23,7 +24,7 @@ export const withdrawFunds = createAsyncThunk(
             const response = await api.post('/earnings/withdraw', { amount });
             return response.data;
         } catch (error) {
-            const message = error.response?.data?.message || 'Failed to process withdrawal';
+            const message = error.response?.data?.message || t('earnings.errors.withdrawFailed');
             toast.error(message);
             return rejectWithValue(message);
         }

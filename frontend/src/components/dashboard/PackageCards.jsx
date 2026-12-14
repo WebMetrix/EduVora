@@ -122,8 +122,8 @@ export default function PackageCards() {
     packages = [4, 3, 2, 1].map(id => ({
       ...getPackageStyles(id, ''),
       id: `loading-${id}`,
-      name: 'Loading...',
-      price: '₹...',
+      name: t('dashboard.packages.loadingName'),
+      price: t('dashboard.packages.loadingPrice'),
       isDynamic: false,
       Description: null,
       DescriptionDialog: null
@@ -190,7 +190,7 @@ export default function PackageCards() {
                         <CheckCircle2 className="w-3.5 h-3.5 text-[#4f3bf3] shrink-0 mt-0.5" />
                       )}
                       <span className={`text-[10px] lg:text-[11px] font-semibold leading-tight ${loading ? 'text-transparent bg-slate-200 rounded' : 'text-[#1a1446]/80'}`}>
-                        {loading ? (idx % 2 === 0 ? 'Placeholder for a standard line' : 'Placeholder for a slightly longer wrapping line') : feature}
+                        {loading ? (idx % 2 === 0 ? t('dashboard.packages.skeletonLineShort') : t('dashboard.packages.skeletonLineLong')) : feature}
                       </span>
                     </div>
                   ))

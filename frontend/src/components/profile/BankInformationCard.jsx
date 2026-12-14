@@ -41,7 +41,7 @@ export default function BankInformationCard({ t, profileData }) {
                         <label className="text-[11px] font-bold uppercase tracking-wider">{t('completeProfile.ifscCode')}</label>
                     </div>
                     <div className="pl-6 text-[14px] text-slate-900 font-bold">
-                        {profileData?.IFSCCode || '-'}
+                        {profileData?.IFSCCode || t('common.notAvailable')}
                     </div>
                 </div>
 
@@ -52,7 +52,7 @@ export default function BankInformationCard({ t, profileData }) {
                         <label className="text-[11px] font-bold uppercase tracking-wider">{t('completeProfile.accountHolderName')}</label>
                     </div>
                     <div className="pl-6 text-[14px] text-slate-900 font-bold">
-                        {profileData?.AccountHolderName || '-'}
+                        {profileData?.AccountHolderName || t('common.notAvailable')}
                     </div>
                 </div>
 
@@ -63,7 +63,7 @@ export default function BankInformationCard({ t, profileData }) {
                         <label className="text-[11px] font-bold uppercase tracking-wider">{t('completeProfile.bankName')}</label>
                     </div>
                     <div className="pl-6 text-[14px] text-slate-900 font-bold">
-                        {profileData?.BankName || '-'}
+                        {profileData?.BankName || t('common.notAvailable')}
                     </div>
                 </div>
 
@@ -74,7 +74,7 @@ export default function BankInformationCard({ t, profileData }) {
                         <label className="text-[11px] font-bold uppercase tracking-wider">{t('completeProfile.accountNumber')}</label>
                     </div>
                     <div className="pl-6 text-[14px] text-slate-900 font-bold">
-                        {profileData?.AccountNumber || '-'}
+                        {profileData?.AccountNumber || t('common.notAvailable')}
                     </div>
                 </div>
 
@@ -85,7 +85,7 @@ export default function BankInformationCard({ t, profileData }) {
                         <label className="text-[11px] font-bold uppercase tracking-wider">{t('completeProfile.confirmAccountNumber')}</label>
                     </div>
                     <div className="pl-6 text-[14px] text-slate-900 font-bold">
-                        {profileData?.AccountNumber || '-'}
+                        {profileData?.AccountNumber || t('common.notAvailable')}
                     </div>
                 </div>
 
@@ -96,7 +96,7 @@ export default function BankInformationCard({ t, profileData }) {
                         <label className="text-[11px] font-bold uppercase tracking-wider">{t('completeProfile.accountType')}</label>
                     </div>
                     <div className="pl-6 text-[14px] text-slate-900 font-bold">
-                        {profileData?.AccountTypeName || profileData?.AccountType || '-'}
+                        {profileData?.AccountTypeName || profileData?.AccountType || t('common.notAvailable')}
                     </div>
                 </div>
 
@@ -104,10 +104,10 @@ export default function BankInformationCard({ t, profileData }) {
                 <div className="group flex flex-col gap-1.5 p-3.5 rounded-xl bg-slate-50/80 border border-slate-100 hover:bg-indigo-50/60 hover:border-indigo-200 transition-all duration-300 shadow-sm md:col-span-2">
                     <div className="flex items-center gap-2 text-slate-500 group-hover:text-indigo-500 transition-colors">
                         <FileText className="w-4 h-4" />
-                        <label className="text-[11px] font-bold uppercase tracking-wider">Additional Notes</label>
+                        <label className="text-[11px] font-bold uppercase tracking-wider">{t('profile.bank.additionalNotes')}</label>
                     </div>
                     <div className="pl-6 text-[14px] text-slate-900 font-bold whitespace-pre-wrap max-h-25 overflow-y-auto custom-scrollbar">
-                        {profileData?.AdditionalBankNotes ? profileData.AdditionalBankNotes : <span className="text-slate-400 font-medium italic text-[13px]">No additional notes provided</span>}
+                        {profileData?.AdditionalBankNotes ? profileData.AdditionalBankNotes : <span className="text-slate-400 font-medium italic text-[13px]">{t('profile.bank.noAdditionalNotes')}</span>}
                     </div>
                 </div>
             </div>

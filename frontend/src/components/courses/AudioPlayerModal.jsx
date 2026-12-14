@@ -1,8 +1,10 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Play, Pause, RotateCcw, RotateCw, Volume2, VolumeX, Headphones, CheckCircle2 } from 'lucide-react';
+import { useTranslation } from '../../hooks/useTranslation';
 
 export default function AudioPlayerModal({ isOpen, onClose, item, packageData }) {
+  const { t } = useTranslation();
   const [isPlaying, setIsPlaying] = useState(true);
   const [progress, setProgress] = useState(25);
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
@@ -65,7 +67,7 @@ export default function AudioPlayerModal({ isOpen, onClose, item, packageData })
         <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center gap-2 text-indigo-600 font-bold text-[12px] uppercase tracking-wider">
             <Headphones className="w-4 h-4" />
-            <span>Audio Masterclass</span>
+            <span>{t('myCourses.audioPlayer.title')}</span>
           </div>
           <button
             onClick={onClose}
@@ -88,7 +90,7 @@ export default function AudioPlayerModal({ isOpen, onClose, item, packageData })
           </div>
 
           <span className="text-[12px] font-bold text-indigo-600 uppercase tracking-wider mb-0.5">
-            {item.number} • {item.duration || '18m audio'}
+            {item.number} • {item.duration || t('myCourses.audioPlayer.defaultDuration')}
           </span>
           <h3 className="text-[18px] font-extrabold text-slate-900 leading-snug mb-1">
             {item.title}
@@ -142,7 +144,7 @@ export default function AudioPlayerModal({ isOpen, onClose, item, packageData })
               <button
                 onClick={() => setProgress((p) => Math.max(0, p - 5))}
                 className="p-2 text-slate-500 hover:text-slate-800 transition-colors"
-                title="Rewind 15 seconds"
+                title={t('myCourses.audioPlayer.rewind15')}
               >
                 <RotateCcw className="w-5 h-5" />
               </button>
@@ -157,7 +159,7 @@ export default function AudioPlayerModal({ isOpen, onClose, item, packageData })
               <button
                 onClick={() => setProgress((p) => Math.min(100, p + 5))}
                 className="p-2 text-slate-500 hover:text-slate-800 transition-colors"
-                title="Forward 15 seconds"
+                title={t('myCourses.audioPlayer.forward15')}
               >
                 <RotateCw className="w-5 h-5" />
               </button>
@@ -176,13 +178,13 @@ export default function AudioPlayerModal({ isOpen, onClose, item, packageData })
         <div className="px-5 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-[12px] text-slate-500">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            <span>Background playback active</span>
+            <span>{t('myCourses.audioPlayer.backgroundActive')}</span>
           </div>
           <button
             onClick={onClose}
             className="font-bold text-indigo-600 hover:underline"
           >
-            Done
+            {t('myCourses.audioPlayer.done')}
           </button>
         </div>
       </div>

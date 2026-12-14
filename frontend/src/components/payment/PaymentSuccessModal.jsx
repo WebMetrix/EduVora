@@ -62,7 +62,7 @@ export default function PaymentSuccessModal({ paymentData, onClose, onDashboard,
           <h2 className="text-[22px] md:text-[24px] font-extrabold text-slate-900 mb-1.5">{t('payment.success.title')}</h2>
           
           <p className="text-slate-600 text-[12px] md:text-[13px] font-bold text-center mb-4 w-full max-w-[400px]">
-            {t('payment.success.message').replace('{{amount}}', paymentData.amount || '₹5,898')}
+            {t('payment.success.message').replace('{{amount}}', paymentData.amount || t('payment.defaultAmount'))}
           </p>
 
           {/* Order ID */}
