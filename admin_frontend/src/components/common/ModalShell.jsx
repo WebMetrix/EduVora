@@ -44,6 +44,8 @@ export default function ModalShell({
   const sizeClass =
     size === 'wide'
       ? 'h-[90vh] md:h-[620px] lg:h-[670px] md:max-h-[92vh] md:max-w-5xl'
+      : size === 'large'
+      ? 'h-[90vh] md:h-auto md:max-h-[90vh] md:max-w-4xl'
       : size === 'compact'
       ? 'max-h-[88vh] md:h-auto md:max-w-md'
       : size === 'standard'

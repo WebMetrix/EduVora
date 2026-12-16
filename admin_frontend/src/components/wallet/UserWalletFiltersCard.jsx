@@ -1,0 +1,107 @@
+import React from 'react';
+import { Search } from 'lucide-react';
+import CustomSelect from '../common/CustomSelect';
+import DateRangePicker from '../common/DateRangePicker';
+
+const WALLET_STATUS_OPTIONS = [
+  { label: 'All Status', value: 'all' },
+  { label: 'Active', value: 'Active' },
+  { label: 'Restricted', value: 'Restricted' },
+  { label: 'Inactive', value: 'Inactive' },
+];
+
+export default function UserWalletFiltersCard({
+  filters,
+  packageOptions = [],
+  onChange,
+  onApply,
+  onClear,
+}) {
+  return (
+    <form
+      onSubmit={onApply}
+      className="relative z-20 rounded-2xl sm:rounded-3xl bg-linear-to-br from-white/90 to-indigo-50/40 backdrop-blur-xl border border-indigo-100/60 p-3.5 sm:p-4 lg:p-5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.10)] hover:border-indigo-300 transition-all duration-300"
+    >
+      <div className="flex flex-col lg:flex-row lg:flex-wrap xl:flex-nowrap items-stretch lg:items-end gap-2.5 sm:gap-3">
+        {/* Search */}
+        <div className="w-full lg:flex-1 lg:min-w-[190px]">
+          <label className="block text-[11px] font-bold text-slate-700 mb-1">
+            Search
+          </label>
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={filters.search}
+              onChange={(e) => onChange('search', e.target.value)}
+              placeholder="Search by name, email, member ID or mobile number"
+              className="w-full h-10 bg-white/85 hover:bg-white focus:bg-white border border-slate-200/90 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 rounded-xl pl-9 pr-3 text-[12px] font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none transition-all duration-200 shadow-2xs"
+            />
+          </div>
+        </div>
+
+        {/* Wallet Status & Package */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex items-end gap-2.5 sm:gap-3 shrink-0">
+          <div className="w-full lg:w-[132px]">
+            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+              Wallet Status
+            </label>
+            <CustomSelect
+              options={WALLET_STATUS_OPTIONS}
+              value={filters.status || 'all'}
+              onChange={(val) => onChange('status', val)}
+              buttonClassName="w-full h-10 flex items-center justify-between gap-2 px-3 bg-white/85 hover:bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl shadow-2xs transition-all"
+              textClassName="text-[12px] font-bold text-slate-800"
+              iconClassName="w-3.5 h-3.5 text-slate-400"
+            />
+          </div>
+
+          <div className="w-full lg:w-[132px]">
+            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+              Package
+            </label>
+            <CustomSelect
+              options={packageOptions}
+              value={filters.packageName || 'all'}
+              onChange={(val) => onChange('packageName', val)}
+              buttonClassName="w-full h-10 flex items-center justify-between gap-2 px-3 bg-white/85 hover:bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl shadow-2xs transition-all"
+              textClassName="text-[12px] font-bold text-slate-800"
+              iconClassName="w-3.5 h-3.5 text-slate-400"
+            />
+          </div>
+        </div>
+
+        {/* Joined Date */}
+        <div className="w-full lg:w-[186px] shrink-0">
+          <label className="block text-[11px] font-bold text-slate-700 mb-1">
+            Joined Date
+          </label>
+          <DateRangePicker
+            variant="modal"
+            value={filters.dateRange}
+            onChange={(val) => onChange('dateRange', val)}
+            placeholder="From date → To date"
+            className="w-full [&>div]:h-10"
+          />
+        </div>
+
+        {/* Action Buttons */}
+        <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2 shrink-0 w-full lg:w-auto lg:ml-auto xl:ml-0 pt-0.5 lg:pt-0">
+          <button
+            type="submit"
+            className="h-10 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-[12px] shadow-sm shadow-indigo-600/20 transition-all inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
+          >
+            Apply Filters
+          </button>
+          <button
+            type="button"
+            onClick={onClear}
+            className="h-10 px-3.5 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 active:scale-95 text-slate-600 hover:text-indigo-600 font-bold text-[12px] shadow-2xs transition-all inline-flex items-center justify-center whitespace-nowrap cursor-pointer"
+          >
+            Clear Filters
+          </button>
+        </div>
+      </div>
+    </form>
+  );
+}

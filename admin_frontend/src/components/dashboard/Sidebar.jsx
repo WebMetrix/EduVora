@@ -96,7 +96,14 @@ const navItems = [
     label: 'Wallet Management',
     icon: Wallet,
     hasSub: true,
-    subItems: ['User Wallets', 'Manual Adjustments', 'Withdrawal Limits']
+    subItems: [
+      { id: 'wallet-overview', label: 'Wallet Overview', path: '/wallet/overview' },
+      { id: 'user-wallet-management', label: 'User Wallet Management', path: '/wallet/users' },
+      { id: 'wallet-transactions', label: 'Wallet Transactions', path: '/wallet/transactions' },
+      { id: 'wallet-adjustments', label: 'Wallet Adjustments', path: '/wallet/adjustments' },
+      { id: 'wallet-reconciliation', label: 'Wallet Reconciliation', path: '/wallet/reconciliation' },
+      { id: 'wallet-audit-history', label: 'Wallet Audit History', path: '/wallet/history' },
+    ]
   },
   {
     id: 'ranks',
@@ -208,6 +215,22 @@ export default function Sidebar({ isOpen, setIsOpen }) {
         setActiveSubItem('commission-history');
       } else {
         setActiveSubItem('commission-overview');
+      }
+    } else if (location.pathname.startsWith('/wallet')) {
+      setActiveItem('wallet');
+      setOpenAccordions((prev) => ({ ...prev, wallet: true }));
+      if (location.pathname.includes('/users')) {
+        setActiveSubItem('user-wallet-management');
+      } else if (location.pathname.includes('/transactions')) {
+        setActiveSubItem('wallet-transactions');
+      } else if (location.pathname.includes('/adjustments')) {
+        setActiveSubItem('wallet-adjustments');
+      } else if (location.pathname.includes('/reconciliation')) {
+        setActiveSubItem('wallet-reconciliation');
+      } else if (location.pathname.includes('/history')) {
+        setActiveSubItem('wallet-audit-history');
+      } else {
+        setActiveSubItem('wallet-overview');
       }
     } else if (location.pathname.startsWith('/packages')) {
       setActiveItem('package');

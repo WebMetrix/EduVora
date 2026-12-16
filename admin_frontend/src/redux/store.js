@@ -6,6 +6,7 @@ import paymentReducer from './slices/paymentSlice';
 import orderReducer from './slices/orderSlice';
 import networkReducer from './slices/networkSlice';
 import userReducer from './slices/userSlice';
+import walletReducer from './slices/walletSlice';
 
 export const store = configureStore({
   reducer: {
@@ -16,6 +17,7 @@ export const store = configureStore({
     order: orderReducer,
     network: networkReducer,
     user: userReducer,
+    wallet: walletReducer,
   },
 });
 

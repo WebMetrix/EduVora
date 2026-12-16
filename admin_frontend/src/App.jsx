@@ -18,6 +18,7 @@ import OrderManagement from './pages/orders/OrderManagement';
 import PaymentOverview from './pages/payments/PaymentOverview';
 import CommissionManagement from './pages/commissions/CommissionManagement';
 import PackageManagement from './pages/packages/PackageManagement';
+import WalletOverview from './pages/wallet/WalletOverview';
 
 export default function App() {
   const [adminSession, setAdminSession] = useState(() => getAuthorizedAdminSession());
@@ -125,6 +126,15 @@ export default function App() {
         <Route path="/commissions/verification" element={<CommissionManagement key="com-verification" defaultTab="verification" />} />
         <Route path="/commissions/adjustments" element={<CommissionManagement key="com-adjustments" defaultTab="adjustments" />} />
         <Route path="/commissions/history" element={<CommissionManagement key="com-history" defaultTab="history" />} />
+
+        {/* Wallet Management */}
+        <Route path="/wallet" element={<WalletOverview key="wal-overview" defaultTab="overview" />} />
+        <Route path="/wallet/overview" element={<WalletOverview key="wal-overview" defaultTab="overview" />} />
+        <Route path="/wallet/users" element={<WalletOverview key="wal-users" defaultTab="users" />} />
+        <Route path="/wallet/transactions" element={<WalletOverview key="wal-transactions" defaultTab="transactions" />} />
+        <Route path="/wallet/adjustments" element={<WalletOverview key="wal-adjustments" defaultTab="adjustments" />} />
+        <Route path="/wallet/reconciliation" element={<WalletOverview key="wal-reconciliation" defaultTab="reconciliation" />} />
+        <Route path="/wallet/history" element={<WalletOverview key="wal-history" defaultTab="history" />} />
 
         {/* Wildcard redirect back to dashboard */}
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
