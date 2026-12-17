@@ -30,7 +30,7 @@ const SUPPORT_API_PREFIX = String(import.meta.env.VITE_SUPPORT_API_PREFIX || '/a
 const SUPPORT_API_URL = `${API_BASE_URL}${SUPPORT_API_PREFIX}`;
 const SUPPORT_EMAIL = String(import.meta.env.VITE_SUPPORT_EMAIL || t('support.defaults.supportEmail'));
 const SUPPORT_HOURS = String(import.meta.env.VITE_SUPPORT_HOURS || t('support.defaults.supportHours'));
-const FALLBACK_EMAIL = String(import.meta.env.VITE_SUPPORT_FALLBACK_EMAIL || '');
+const FALLBACK_EMAIL = String(import.meta.env.VITE_SUPPORT_FALLBACK_EMAIL || '').trim();
 const FALLBACK_NAME = String(import.meta.env.VITE_SUPPORT_FALLBACK_NAME || t('support.defaults.fallbackName'));
 const MIN_WITHDRAWAL_AMOUNT = String(import.meta.env.VITE_MIN_WITHDRAWAL_AMOUNT || t('support.defaults.minWithdrawalAmount'));
 const FALLBACK_AVATAR_BASE = String(
@@ -79,8 +79,66 @@ function normalizeActiveCategories(rawCategories = []) {
   return ['All', ...withoutAll];
 }
 
+function decodeJwtEmail(token) {
+  try {
+    const part = String(token || '').split('.')[1];
+    if (!part) return '';
+    const base64 = part.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+    const payload = JSON.parse(atob(padded));
+    return String(payload?.email || '').trim();
+  } catch {
+    return '';
+  }
+}
+
 function getSessionUser() {
   try {
+    // 1. Check EduVora's primary session keys first
+    const rawLogin = sessionStorage.getItem('LoginDetail');
+    const rawCachedProfile = sessionStorage.getItem('cachedProfile');
+
+    let loginUser = null;
+    let cachedProfile = null;
+
+    if (rawLogin) {
+      try {
+        const parsed = JSON.parse(rawLogin);
+        loginUser = parsed?.user || parsed;
+      } catch {
+        // Ignore malformed JSON
+      }
+    }
+
+    if (rawCachedProfile) {
+      try {
+        cachedProfile = JSON.parse(rawCachedProfile);
+      } catch {
+        // Ignore malformed JSON
+      }
+    }
+
+    const primaryEmail = String(
+      loginUser?.email ||
+        loginUser?.Email ||
+        cachedProfile?.EmailAddress ||
+        cachedProfile?.email ||
+        decodeJwtEmail(sessionStorage.getItem('token')) ||
+        ''
+    ).trim();
+
+    if (primaryEmail) {
+      const primaryName = String(
+        loginUser?.name ||
+          cachedProfile?.FullName ||
+          loginUser?.username ||
+          cachedProfile?.Username ||
+          primaryEmail.split('@')[0]
+      ).trim();
+      return { email: primaryEmail, name: primaryName };
+    }
+
+    // 2. Fallback to generic keys
     const directEmail =
       sessionStorage.getItem('email') ||
       sessionStorage.getItem('userEmail') ||
@@ -109,6 +167,7 @@ function getSessionUser() {
         const email =
           parsed?.email ||
           parsed?.Email ||
+          parsed?.EmailAddress ||
           parsed?.userEmail ||
           parsed?.user?.email ||
           parsed?.data?.email;
@@ -339,15 +398,19 @@ export default function HelpSupport() {
 
   // Fetch tickets from Express -> Zoho Desk
   const fetchTickets = useCallback(async () => {
+    if (!currentUser.email) {
+      setTickets([]);
+      setIsLoadingTickets(false);
+      return;
+    }
+
     setIsLoadingTickets(true);
     setTicketsError('');
     try {
-      const qs = currentUser.email
-        ? `?email=${encodeURIComponent(currentUser.email)}`
-        : '';
-      const res = await fetch(`${SUPPORT_API_URL}/tickets${qs}`, {
-        credentials: 'include',
-      });
+      const res = await fetch(
+        `${SUPPORT_API_URL}/tickets?email=${encodeURIComponent(currentUser.email)}`,
+        { credentials: 'include' }
+      );
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || translate('support.errors.loadTicketsFailed'));
 
@@ -860,7 +923,7 @@ export default function HelpSupport() {
                 </h2>
                 {currentUser.email && (
                   <p className="text-xs text-slate-500 truncate">
-                    {translate('support.tickets.showingFor')}
+                    {translate('support.tickets.showingFor')}{' '}
                     <span className="font-medium text-slate-700">{currentUser.email}</span>
                   </p>
                 )}

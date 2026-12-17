@@ -34,11 +34,6 @@ function App() {
       <Route path="/forgotpassword" element={<Forgot />} />
       <Route path="/accessdenied" element={<AccessDenied />} />
 
-      {/* New Help & Support route */}
-      {/* <Route element={<GlobalLayout />}> */}
-        <Route path="/HelpSupport" element={<HelpSupport />} />
-      {/* </Route> */}
-
       {/* Protected Routes */}
       <Route element={<ProtectedRoute />}>
         <Route element={<GlobalLayout />}>
@@ -57,6 +52,7 @@ function App() {
           <Route path="/payment/failed" element={<PaymentFailed />} />
           <Route path="/kyc" element={<KycVerification />} />
           <Route path="/ranks" element={<RankAchievements />} />
+          <Route path="/HelpSupport" element={<HelpSupport />} />
         </Route>
       </Route>
 
