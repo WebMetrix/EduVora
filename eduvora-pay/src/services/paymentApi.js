@@ -274,3 +274,27 @@ export const getBankSlugs = async () => {
   const { data } = await api.get('/api/eduvora-pay/netbanking/bank-slugs');
   return data;
 };
+
+export async function getEmiPlans(sessionId, amount) {
+  const params = new URLSearchParams();
+  if (sessionId) params.set('sessionId', sessionId);
+  if (amount != null) params.set('amount', String(amount));
+
+  const res = await fetch(`/api/eduvora-pay/emi/plans?${params.toString()}`, {
+    credentials: 'include',
+  });
+  if (!res.ok) throw new Error('Failed to fetch EMI plans');
+  return res.json();
+}
+
+export async function checkEmiEligibility({ sessionId, amount, cardNumber }) {
+  const res = await fetch('/api/eduvora-pay/emi/eligibility', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ sessionId, amount, cardNumber }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data?.message || 'EMI eligibility check failed');
+  return data;
+}

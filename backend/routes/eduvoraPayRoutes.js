@@ -470,6 +470,9 @@ import EmailEvents from '../utils/emailEvents.js';
 const router = express.Router();
 const BANK_SLUGS_PATH = path.resolve(process.cwd(), 'App_Data/bankSlugs.json');
 
+// Optional in-memory cache for Razorpay /v1/methods netbanking map
+let methodsCache = { expiresAt: 0, netbanking: null };
+
 function formatGatewayError(err) {
   if (!err) return 'Unknown error';
   if (typeof err === 'string') return err;
@@ -508,6 +511,38 @@ function getRazorpayEnvironment() {
   return keyId.startsWith('rzp_live_') ? 'production' : 'sandbox';
 }
 
+async function getRazorpayNetbankingMethods() {
+  const now = Date.now();
+  if (methodsCache.expiresAt > now && methodsCache.netbanking) {
+    return methodsCache.netbanking;
+  }
+
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  const keySecret = process.env.RAZORPAY_KEY_SECRET;
+  if (!keyId || !keySecret) return null;
+
+  try {
+    const auth = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
+    const res = await fetch('https://api.razorpay.com/v1/methods', {
+      headers: { Authorization: `Basic ${auth}` },
+    });
+    if (!res.ok) return null;
+
+    const data = await res.json();
+    if (data?.netbanking && typeof data.netbanking === 'object') {
+      methodsCache = {
+        expiresAt: now + 10 * 60 * 1000, // 10 min
+        netbanking: data.netbanking,
+      };
+      return data.netbanking;
+    }
+  } catch (err) {
+    logger.warn(`Razorpay /v1/methods fetch skipped: ${formatGatewayError(err)}`);
+  }
+
+  return null;
+}
+
 // --- Bank Config Helpers (App_Data/bankSlugs.json) ---
 
 async function getActiveBanks() {
@@ -520,7 +555,11 @@ async function getActiveBanks() {
 async function getActiveBankSlugMap() {
   const banks = await getActiveBanks();
   return banks.reduce((acc, item) => {
-    acc[item.code.toUpperCase()] = item.ifscSlug.toLowerCase();
+    const key = item.code.toUpperCase();
+    acc[key] = {
+      ifscSlug: item.ifscSlug.toLowerCase(),
+      razorpayCode: (item.razorpayCode || item.ifscSlug || item.code).toUpperCase(),
+    };
     return acc;
   }, {});
 }
@@ -868,14 +907,26 @@ router.get('/netbanking/bank-slugs', async (req, res) => {
 // 6. GET /api/eduvora-pay/netbanking/banks
 router.get('/netbanking/banks', async (req, res) => {
   try {
-    const banks = await getActiveBanks();
-    const formatted = banks.map((b) => ({
-      code: b.code,
-      name: b.name,
-      ifscSlug: b.ifscSlug,
-      isDisabled: false,
-      hasLowSuccess: false,
-    }));
+    const [banks, rzpNetbankingMap] = await Promise.all([
+      getActiveBanks(),
+      getRazorpayNetbankingMethods(),
+    ]);
+
+    const formatted = banks.map((b) => {
+      const razorpayCode = String(b.razorpayCode || b.ifscSlug || b.code).toUpperCase();
+      const isSupportedByGateway = rzpNetbankingMap
+        ? Boolean(rzpNetbankingMap[razorpayCode])
+        : true;
+
+      return {
+        code: b.code,
+        name: b.name,
+        ifscSlug: b.ifscSlug,
+        razorpayCode,
+        isDisabled: !isSupportedByGateway,
+        hasLowSuccess: false,
+      };
+    });
 
     return res.json({
       topBanks: formatted.filter((_, idx) => Number(banks[idx].isPopular) === 1),
@@ -888,42 +939,8 @@ router.get('/netbanking/banks', async (req, res) => {
 });
 
 // 7. POST /api/eduvora-pay/netbanking/process
-// router.post('/netbanking/process', async (req, res) => {
-//   try {
-//     const { sessionId, bankCode } = req.body;
-//     const [session, banks] = await Promise.all([
-//       getSessionFromDb(sessionId),
-//       getActiveBanks(),
-//     ]);
-
-//     if (!session) return res.status(404).json({ message: 'Invalid payment session.' });
-
-//     const bank = banks.find(
-//       (b) => b.code.toUpperCase() === String(bankCode || '').toUpperCase()
-//     );
-//     if (!bank) {
-//       return res.status(400).json({ message: 'Selected bank is not supported.' });
-//     }
-
-//     const razorpay = getRazorpayClient();
-//     const rzpOrder = await razorpay.orders.fetch(session.paymentSessionId);
-//     const payAppUrl = (process.env.EDUVORA_PAY_URL || 'http://localhost:5174').replace(/\/+$/, '');
-
-//     return res.json({
-//       razorpayOrderId: rzpOrder.id,
-//       bankCode: bank.code,
-//       redirectUrl: `${payAppUrl}/status/${session.orderId}`,
-//       method: 'GET',
-//       content: {},
-//     });
-//   } catch (err) {
-//     logger.error(`NetBanking process error: ${formatGatewayError(err)}`);
-//     return res.status(500).json({
-//       message: err?.error?.description || err?.message || 'Unable to initiate NetBanking.',
-//     });
-//   }
-// });
-
+// Validates the selected bank and returns Razorpay order metadata so the frontend
+// can invoke Custom Checkout (razorpay.js) while staying on the EduVora Pay URL.
 router.post('/netbanking/process', async (req, res) => {
   try {
     const { sessionId, bankCode } = req.body;
@@ -941,60 +958,17 @@ router.post('/netbanking/process', async (req, res) => {
       return res.status(400).json({ message: 'Selected bank is not supported.' });
     }
 
-    const amountPaise = Math.round(Number(session.amount || 0) * 100);
-    if (!Number.isFinite(amountPaise) || amountPaise < 100) {
-      return res.status(400).json({ message: 'Order amount must be at least 100 paise.' });
-    }
-
     const razorpay = getRazorpayClient();
     const rzpOrder = await razorpay.orders.fetch(session.paymentSessionId);
-    const payAppUrl = (process.env.EDUVORA_PAY_URL || 'http://localhost:5174').replace(/\/+$/, '');
-    const cleanPhone = String(session.customerPhone || '').replace(/\D/g, '').slice(-10);
-
-    try {
-      const paymentLink = await razorpay.paymentLink.create({
-        amount: amountPaise,
-        currency: process.env.UNIT || 'INR',
-        description: `${session.packageName || 'EduVora'} (${session.orderId})`,
-        customer: {
-          name: session.customerName || 'Customer',
-          ...(session.customerEmail ? { email: session.customerEmail } : {}),
-          ...(cleanPhone ? { contact: `+91${cleanPhone}` } : {}),
-        },
-        notify: {
-          sms: false,
-          email: false,
-        },
-        reminder_enable: false,
-        callback_url: `${payAppUrl}/status/${session.orderId}`,
-        callback_method: 'get',
-        notes: {
-          orderId: String(session.orderId),
-          razorpayOrderId: String(rzpOrder.id),
-          bankCode: String(bank.code),
-        },
-      });
-
-      if (paymentLink?.short_url) {
-        return res.json({
-          razorpayOrderId: rzpOrder.id,
-          paymentLinkId: paymentLink.id,
-          bankCode: bank.code,
-          redirectUrl: paymentLink.short_url,
-          method: 'GET',
-          content: {},
-        });
-      }
-    } catch (linkErr) {
-      logger.warn(`Razorpay paymentLink.create fallback (${formatGatewayError(linkErr)})`);
-    }
+    const razorpayCode = String(bank.razorpayCode || bank.ifscSlug || bank.code).toUpperCase();
 
     return res.json({
+      ok: true,
+      orderId: session.orderId,
       razorpayOrderId: rzpOrder.id,
+      razorpayKeyId: process.env.RAZORPAY_KEY_ID,
       bankCode: bank.code,
-      redirectUrl: `${payAppUrl}/status/${session.orderId}`,
-      method: 'GET',
-      content: {},
+      razorpayCode,
     });
   } catch (err) {
     logger.error(`NetBanking process error: ${formatGatewayError(err)}`);
@@ -1222,5 +1196,29 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
     return res.status(500).json({ message: err?.message || 'Webhook processing failed.' });
   }
 });
+
+export async function getEmiPlans(sessionId, amount) {
+  const params = new URLSearchParams();
+  if (sessionId) params.set('sessionId', sessionId);
+  if (amount != null) params.set('amount', String(amount));
+
+  const res = await fetch(`/api/eduvora-pay/emi/plans?${params.toString()}`, {
+    credentials: 'include',
+  });
+  if (!res.ok) throw new Error('Failed to fetch EMI plans');
+  return res.json();
+}
+
+export async function checkEmiEligibility({ sessionId, amount, cardNumber }) {
+  const res = await fetch('/api/eduvora-pay/emi/eligibility', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ sessionId, amount, cardNumber }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data?.message || 'EMI eligibility check failed');
+  return data;
+}
 
 export default router;

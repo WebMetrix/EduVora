@@ -282,18 +282,21 @@
 //   );
 // }
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import {
   QrCode,
   AtSign,
   Building2,
   CreditCard,
+  Wallet,
+  Percent,
   Loader2,
   AlertCircle,
   Clock,
   ChevronRight,
 } from 'lucide-react';
+import paymentMethodsConfig from '../app_data/paymentMethods.json';
 import { getPaymentSession } from '../services/paymentApi';
 import MerchantRail from '../components/MerchantRail';
 import ComplianceFooter from '../components/ComplianceFooter';
@@ -301,43 +304,46 @@ import UpiQrTab from '../components/UpiQrTab';
 import UpiCollectTab from '../components/UpiCollectTab';
 import NetBankingTab from '../components/NetBankingTab';
 import RazorpayCardTab from '../components/RazorpayCardTab';
+import RazorpayWalletTab from '../components/RazorpayWalletTab';
+import RazorpayEmiTab from '../components/RazorpayEmiTab';
 import MobileCheckoutView from '../components/MobileCheckoutView';
 import { t } from '../utils/i18n';
 
-const SESSION_DURATION_SEC = 900;
+const ICON_MAP = {
+  QrCode,
+  AtSign,
+  Building2,
+  CreditCard,
+  Wallet,
+  Percent,
+};
 
-const METHODS = [
-  {
-    id: 'upi_qr',
-    titleKey: 'checkout.tabs.upiQr.title',
-    subtitleKey: 'checkout.tabs.upiQr.subtitle',
-    badgeKey: 'checkout.tabs.upiQr.badge',
-    icon: QrCode,
-  },
-  // {
-  //   id: 'upi_id',
-  //   titleKey: 'checkout.tabs.upiId.title',
-  //   subtitleKey: 'checkout.tabs.upiId.subtitle',
-  //   icon: AtSign,
-  // },
-  {
-    id: 'netbanking',
-    titleKey: 'checkout.tabs.netbanking.title',
-    subtitleKey: 'checkout.tabs.netbanking.subtitle',
-    icon: Building2,
-  },
-  {
-    id: 'card',
-    titleKey: 'checkout.tabs.card.title',
-    subtitleKey: 'checkout.tabs.card.subtitle',
-    icon: CreditCard,
-  },
-];
+function resolveSessionDurationSec() {
+  const parsed = Number(import.meta.env.VITE_SESSION_DURATION_SEC);
+  if (Number.isFinite(parsed) && parsed > 0) {
+    return Math.floor(parsed);
+  }
+  return 900;
+}
+
+const SESSION_DURATION_SEC = resolveSessionDurationSec();
 
 export default function CheckoutPage() {
   const { sessionId } = useParams();
   const [session, setSession] = useState(null);
-  const [activeTab, setActiveTab] = useState('upi_qr');
+
+  const methods = useMemo(
+    () =>
+      (Array.isArray(paymentMethodsConfig) ? paymentMethodsConfig : [])
+        .filter((item) => Number(item?.isActive) === 1)
+        .map((item) => ({
+          ...item,
+          icon: ICON_MAP[item.icon] || CreditCard,
+        })),
+    []
+  );
+
+  const [activeTab, setActiveTab] = useState(() => methods[0]?.id || 'upi_qr');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [sessionSeconds, setSessionSeconds] = useState(SESSION_DURATION_SEC);
@@ -346,7 +352,13 @@ export default function CheckoutPage() {
       ? window.matchMedia('(min-width: 1024px)').matches
       : true
   );
-  const mainUrl = import.meta.env.VITE_MAIN_APP_URL || 'https://eduvora.com';
+  const mainUrl = import.meta.env.VITE_MAIN_APP_URL;
+
+  useEffect(() => {
+    if (methods.length && !methods.some((m) => m.id === activeTab)) {
+      setActiveTab(methods[0].id);
+    }
+  }, [methods, activeTab]);
 
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 1024px)');
@@ -360,7 +372,15 @@ export default function CheckoutPage() {
     const fetchSession = async () => {
       try {
         const data = await getPaymentSession(sessionId);
-        if (active) setSession(data);
+        if (active) {
+          setSession(data);
+          const backendRemaining = Number(
+            data?.expiresInSeconds ?? data?.remainingSeconds
+          );
+          if (Number.isFinite(backendRemaining) && backendRemaining > 0) {
+            setSessionSeconds(Math.floor(backendRemaining));
+          }
+        }
       } catch (err) {
         if (active) {
           setError(
@@ -430,7 +450,7 @@ export default function CheckoutPage() {
       <MobileCheckoutView
         session={session}
         sessionId={sessionId}
-        methods={METHODS}
+        methods={methods}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         sessionTimeStr={sessionTimeStr}
@@ -463,8 +483,8 @@ export default function CheckoutPage() {
           {/* Internal 2-Column Split: Method Rail + Active Workspace */}
           <div className="flex-1 flex flex-col md:flex-row h-[430px]">
             {/* Payment Method Vertical Rail */}
-            <nav className="md:w-[248px] shrink-0 border-b md:border-b-0 md:border-r border-[#EAECF4] bg-[#FAFBFD] p-2.5 flex md:flex-col gap-1.5 overflow-x-auto md:overflow-visible">
-              {METHODS.map(
+            <nav className="md:w-[248px] shrink-0 border-b md:border-b-0 md:border-r border-[#EAECF4] bg-[#FAFBFD] p-2.5 flex md:flex-col gap-1.5 overflow-x-auto md:overflow-y-auto">
+              {methods.map(
                 ({ id, titleKey, subtitleKey, badgeKey, icon: Icon }) => {
                   const isActive = activeTab === id;
                   return (
@@ -530,7 +550,7 @@ export default function CheckoutPage() {
             </nav>
 
             {/* Active Payment Instrument Workspace */}
-            <div className="flex-1 p-5 flex flex-col justify-center">
+            <div className="flex-1 p-5 flex flex-col justify-center overflow-y-auto">
               {activeTab === 'upi_qr' && (
                 <UpiQrTab
                   sessionId={sessionId}
@@ -546,10 +566,28 @@ export default function CheckoutPage() {
                 />
               )}
               {activeTab === 'netbanking' && (
-                <NetBankingTab sessionId={sessionId} amount={session.amount} />
+                <NetBankingTab
+                  sessionId={sessionId}
+                  orderId={session.orderId}
+                  amount={session.amount}
+                />
               )}
               {activeTab === 'card' && (
                 <RazorpayCardTab
+                  sessionId={sessionId}
+                  orderId={session.orderId}
+                  amount={session.amount}
+                />
+              )}
+              {activeTab === 'wallet' && (
+                <RazorpayWalletTab
+                  sessionId={sessionId}
+                  orderId={session.orderId}
+                  amount={session.amount}
+                />
+              )}
+              {activeTab === 'emi' && (
+                <RazorpayEmiTab
                   sessionId={sessionId}
                   orderId={session.orderId}
                   amount={session.amount}

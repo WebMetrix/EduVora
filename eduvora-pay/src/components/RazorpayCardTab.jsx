@@ -250,16 +250,56 @@
 //   );
 // }
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Lock, Loader2, ShieldCheck } from 'lucide-react';
-import { initiateCardPayment } from '../services/paymentApi';
+import {
+  getPaymentSession,
+  initiateCardPayment,
+  verifyPayment,
+} from '../services/paymentApi';
 import { submitBankRedirect } from '../utils/bankFormRedirect';
 import InlineBrandLogos from './InlineBrandLogos';
 import { t } from '../utils/i18n';
 
+function loadRazorpayCustomSdk() {
+  return new Promise((resolve, reject) => {
+    if (window.Razorpay && typeof window.Razorpay === 'function') {
+      resolve(window.Razorpay);
+      return;
+    }
+
+    const existing = document.querySelector(
+      'script[src="https://checkout.razorpay.com/v1/razorpay.js"]'
+    );
+    if (existing) {
+      existing.addEventListener('load', () => resolve(window.Razorpay));
+      existing.addEventListener('error', () =>
+        reject(new Error(t('netbanking.sdkLoadError')))
+      );
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/razorpay.js';
+    script.async = true;
+    script.onload = () => resolve(window.Razorpay);
+    script.onerror = () => reject(new Error(t('netbanking.sdkLoadError')));
+    document.body.appendChild(script);
+  });
+}
+
+function formatCardError(err) {
+  const rawDesc = String(
+    err?.error?.description || err?.description || err?.message || ''
+  ).trim();
+  if (!rawDesc) return t('razorpay.cardFailedError');
+  return rawDesc.replace(/\s*\([A-Z0-9_]+\)\s*$/, '');
+}
+
 export default function RazorpayCardTab({ sessionId, orderId, amount }) {
   const navigate = useNavigate();
+  const [sessionInfo, setSessionInfo] = useState(null);
   const [cardNumber, setCardNumber] = useState('');
   const [cardHolder, setCardHolder] = useState('');
   const [expiry, setExpiry] = useState('');
@@ -273,6 +313,21 @@ export default function RazorpayCardTab({ sessionId, orderId, amount }) {
     maximumFractionDigits: 2,
   });
   const supportedBrands = t('card.supportedBrands');
+
+  useEffect(() => {
+    let active = true;
+    if (!sessionId || typeof getPaymentSession !== 'function') return undefined;
+
+    getPaymentSession(sessionId)
+      .then((res) => {
+        if (active && res) setSessionInfo(res);
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, [sessionId]);
 
   const handleCardNumberChange = (e) => {
     const digits = e.target.value.replace(/\D/g, '').slice(0, 19);
@@ -301,14 +356,15 @@ export default function RazorpayCardTab({ sessionId, orderId, amount }) {
     }
 
     const cleanNumber = cardNumber.replace(/\D/g, '');
-    const [expMonth = '', expYear = ''] = expiry.split('/');
+    const [expMonth = '', expYearRaw = ''] = expiry.split('/');
+    const expYear = expYearRaw.length === 2 ? `20${expYearRaw}` : expYearRaw;
     const cleanCvv = cvv.replace(/\D/g, '');
 
     if (
       cleanNumber.length < 12 ||
       !cardHolder.trim() ||
       expMonth.length !== 2 ||
-      expYear.length < 2 ||
+      expYear.length !== 4 ||
       cleanCvv.length < 3
     ) {
       setError(t('razorpay.cardInvalidError'));
@@ -318,31 +374,91 @@ export default function RazorpayCardTab({ sessionId, orderId, amount }) {
     setSubmitting(true);
 
     try {
-      const res = await initiateCardPayment(sessionId, {
-        orderId,
-        cardNumber: cleanNumber,
-        cardHolder: cardHolder.trim(),
-        expiryMonth: expMonth,
-        expiryYear: expYear.length === 2 ? `20${expYear}` : expYear,
-        cvv: cleanCvv,
-      });
+      const [latestSession, processRes, RazorpayCtor] = await Promise.all([
+        sessionInfo ||
+          (sessionId && typeof getPaymentSession === 'function'
+            ? getPaymentSession(sessionId).catch(() => null)
+            : Promise.resolve(null)),
+        typeof initiateCardPayment === 'function'
+          ? initiateCardPayment(sessionId, { orderId }).catch(() => null)
+          : Promise.resolve(null),
+        loadRazorpayCustomSdk(),
+      ]);
 
-      if (res?.redirectUrl) {
+      if (latestSession) setSessionInfo(latestSession);
+
+      if (processRes?.redirectUrl) {
         submitBankRedirect({
-          redirectUrl: res.redirectUrl,
-          method: res.method || 'GET',
-          content: res.content || {},
+          redirectUrl: processRes.redirectUrl,
+          method: processRes.method || 'GET',
+          content: processRes.content || {},
         });
         return;
       }
 
-      navigate(`/status/${orderId}`);
-    } catch (err) {
-      setError(
-        err?.response?.data?.message ||
-          err?.message ||
-          t('razorpay.cardFailedError')
+      const keyId = latestSession?.razorpayKeyId || processRes?.razorpayKeyId;
+      const razorpayOrderId =
+        processRes?.razorpayOrderId ||
+        latestSession?.razorpayOrderId ||
+        latestSession?.paymentSessionId;
+      const targetOrderId = orderId || latestSession?.orderId;
+      const amountPaise = Math.round(
+        Number(latestSession?.amount ?? amount ?? 0) * 100
       );
+
+      if (!keyId || !razorpayOrderId) {
+        throw new Error(t('razorpay.cardMissingKeyError'));
+      }
+
+      const cleanContact = String(latestSession?.customerPhone || '')
+        .replace(/\D/g, '')
+        .slice(-10);
+
+      const rzp = new RazorpayCtor({ key: keyId });
+
+      rzp.on('payment.success', async (response) => {
+        try {
+          if (typeof verifyPayment === 'function' && targetOrderId) {
+            await verifyPayment({
+              orderId: targetOrderId,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+            });
+          }
+        } finally {
+          setSubmitting(false);
+          if (targetOrderId) navigate(`/status/${targetOrderId}`);
+        }
+      });
+
+      rzp.on('payment.error', (err) => {
+        console.error('Razorpay Custom Checkout card payment.error:', err);
+        setError(formatCardError(err));
+        setSubmitting(false);
+      });
+
+      rzp.createPayment({
+        amount: amountPaise,
+        currency: 'INR',
+        order_id: razorpayOrderId,
+        method: 'card',
+        'card[number]': cleanNumber,
+        'card[holder]': cardHolder.trim(),
+        'card[expiry_month]': expMonth,
+        'card[expiry_year]': expYear,
+        'card[cvv]': cleanCvv,
+        notes: {
+          orderId: String(targetOrderId || ''),
+        },
+        ...(latestSession?.customerEmail
+          ? { email: latestSession.customerEmail }
+          : {}),
+        ...(cleanContact ? { contact: cleanContact } : {}),
+      });
+    } catch (err) {
+      console.error('Card payment initiation failed:', err);
+      setError(formatCardError(err));
       setSubmitting(false);
     }
   };
@@ -440,7 +556,9 @@ export default function RazorpayCardTab({ sessionId, orderId, amount }) {
             autoComplete="cc-csc"
             maxLength={4}
             value={cvv}
-            onChange={(e) => setCvv(e.target.value.replace(/\D/g, '').slice(0, 4))}
+            onChange={(e) =>
+              setCvv(e.target.value.replace(/\D/g, '').slice(0, 4))
+            }
             placeholder={t('card.cvvPlaceholder')}
             className="w-full h-9 px-3 text-xs text-[#0F172A] rounded-lg border border-[#DCE0EE] bg-white focus:outline-none focus:border-[#5B1FF6] focus:ring-2 focus:ring-[#5B1FF6]/15"
             required

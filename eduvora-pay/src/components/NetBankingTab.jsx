@@ -342,23 +342,6 @@ import {
 import BankLogo from './BankLogo';
 import { t } from '../utils/i18n';
 
-const BANK_CODE_MAP = {
-  AXIS: 'UTIB',
-  SBI: 'SBIN',
-  ICICI: 'ICIC',
-  HDFC: 'HDFC',
-  KOTAK: 'KKBK',
-  PNB: 'PUNB_R',
-  BOB: 'BARB_R',
-  YES: 'YESB',
-  IDBI: 'IBKL',
-  INDUSIND: 'INDB',
-  FEDERAL: 'FDRL',
-  CANARA: 'CNRB',
-  UNION: 'UBIN',
-  IOB: 'IOBA',
-};
-
 function loadRazorpayCustomSdk() {
   return new Promise((resolve, reject) => {
     if (window.Razorpay && typeof window.Razorpay === 'function') {
@@ -372,7 +355,7 @@ function loadRazorpayCustomSdk() {
     if (existing) {
       existing.addEventListener('load', () => resolve(window.Razorpay));
       existing.addEventListener('error', () =>
-        reject(new Error('Failed to load Razorpay Custom Checkout SDK'))
+        reject(new Error(t('netbanking.sdkLoadError')))
       );
       return;
     }
@@ -381,10 +364,45 @@ function loadRazorpayCustomSdk() {
     script.src = 'https://checkout.razorpay.com/v1/razorpay.js';
     script.async = true;
     script.onload = () => resolve(window.Razorpay);
-    script.onerror = () =>
-      reject(new Error('Failed to load Razorpay Custom Checkout SDK'));
+    script.onerror = () => reject(new Error(t('netbanking.sdkLoadError')));
     document.body.appendChild(script);
   });
+}
+
+function resolveRazorpayBankCode(bankObj, selectedBankCode, bankSlugs) {
+  const codeKey = String(selectedBankCode || '').toUpperCase();
+  const slugEntry = bankSlugs?.[codeKey];
+
+  if (bankObj?.razorpayCode) return String(bankObj.razorpayCode).trim();
+  if (typeof slugEntry === 'string') return slugEntry.trim();
+  if (slugEntry?.razorpayCode) return String(slugEntry.razorpayCode).trim();
+  if (bankObj?.ifscSlug) return String(bankObj.ifscSlug).toUpperCase().trim();
+  return codeKey;
+}
+
+function formatNetBankingError(err) {
+  const code = String(err?.error?.code || err?.code || '').toUpperCase();
+  const reason = String(err?.error?.reason || err?.reason || '').toLowerCase();
+  const rawDesc = String(
+    err?.error?.description || err?.description || ''
+  ).trim();
+
+  if (
+    code === 'BAD_REQUEST_ERROR' &&
+    /cancel|abort|dismiss|close/i.test(`${rawDesc} ${reason}`)
+  ) {
+    return t('netbanking.cancelledError');
+  }
+
+  if (/bank.*not.*enabled|not supported|invalid.*bank/i.test(rawDesc)) {
+    return t('netbanking.bankUnavailableError');
+  }
+
+  if (rawDesc) {
+    return rawDesc.replace(/\s*\([A-Z0-9_]+\)\s*$/, '');
+  }
+
+  return t('netbanking.redirectError');
 }
 
 export default function NetBankingTab({ sessionId, orderId, amount }) {
@@ -463,8 +481,12 @@ export default function NetBankingTab({ sessionId, orderId, amount }) {
     );
   }, [allBanks, searchQuery]);
 
-  const getSlugForBank = (bank) =>
-    bank?.ifscSlug || bankSlugs[bank?.code?.toUpperCase()] || '';
+  const getSlugForBank = (bank) => {
+    const entry = bankSlugs?.[bank?.code?.toUpperCase()];
+    if (bank?.ifscSlug) return bank.ifscSlug;
+    if (typeof entry === 'string') return entry;
+    return entry?.ifscSlug || '';
+  };
 
   const handleSelectBank = (bank) => {
     if (bank.isDisabled) return;
@@ -503,12 +525,18 @@ export default function NetBankingTab({ sessionId, orderId, amount }) {
       );
 
       if (!keyId || !razorpayOrderId) {
-        throw new Error('Missing Razorpay order configuration for NetBanking.');
+        throw new Error(t('netbanking.missingConfigError'));
       }
 
-      const rawCode = selectedBank.toUpperCase();
-      const razorpayBankCode =
-        selectedBankObj?.razorpayCode || BANK_CODE_MAP[rawCode] || rawCode;
+      const razorpayBankCode = resolveRazorpayBankCode(
+        selectedBankObj,
+        selectedBank,
+        bankSlugs
+      );
+
+      const cleanContact = String(latestSession?.customerPhone || '')
+        .replace(/\D/g, '')
+        .slice(-10);
 
       const rzp = new RazorpayCtor({ key: keyId });
 
@@ -529,27 +557,36 @@ export default function NetBankingTab({ sessionId, orderId, amount }) {
       });
 
       rzp.on('payment.error', (err) => {
-        setError(
-          err?.error?.description ||
-            err?.description ||
-            t('netbanking.redirectError')
-        );
+        console.error('Razorpay Custom Checkout payment.error:', {
+          bankCode: razorpayBankCode,
+          error: err,
+        });
+        setError(formatNetBankingError(err));
         setSubmitting(false);
       });
 
-      rzp.createPayment({
+      const payload = {
         amount: amountPaise,
         currency: 'INR',
-        email: latestSession?.customerEmail || '',
-        contact: latestSession?.customerPhone || '',
         order_id: razorpayOrderId,
         method: 'netbanking',
         bank: razorpayBankCode,
-      });
+        notes: {
+          orderId: String(targetOrderId || ''),
+          uiBankCode: String(selectedBank),
+        },
+        ...(latestSession?.customerEmail
+          ? { email: latestSession.customerEmail }
+          : {}),
+        ...(cleanContact ? { contact: cleanContact } : {}),
+      };
+
+      rzp.createPayment(payload);
     } catch (err) {
+      console.error('NetBanking initiation failed:', err);
       setError(
-        err.response?.data?.message ||
-          err.message ||
+        err?.response?.data?.message ||
+          err?.message ||
           t('netbanking.redirectError')
       );
       setSubmitting(false);
@@ -734,8 +771,12 @@ export default function NetBankingTab({ sessionId, orderId, amount }) {
       </div>
 
       {error && (
-        <div className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg p-2.5">
-          {error}
+        <div
+          role="alert"
+          className="flex items-start gap-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2.5 leading-relaxed"
+        >
+          <AlertTriangle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+          <span>{error}</span>
         </div>
       )}
 

@@ -1,0 +1,45 @@
+[
+  {
+    "id": "upi_qr",
+    "titleKey": "checkout.tabs.upiQr.title",
+    "subtitleKey": "checkout.tabs.upiQr.subtitle",
+    "badgeKey": "checkout.tabs.upiQr.badge",
+    "icon": "QrCode",
+    "isActive": 1
+  },
+  {
+    "id": "upi_id",
+    "titleKey": "checkout.tabs.upiId.title",
+    "subtitleKey": "checkout.tabs.upiId.subtitle",
+    "icon": "AtSign",
+    "isActive": 0
+  },
+  {
+    "id": "netbanking",
+    "titleKey": "checkout.tabs.netbanking.title",
+    "subtitleKey": "checkout.tabs.netbanking.subtitle",
+    "icon": "Building2",
+    "isActive": 1
+  },
+  {
+    "id": "card",
+    "titleKey": "checkout.tabs.card.title",
+    "subtitleKey": "checkout.tabs.card.subtitle",
+    "icon": "CreditCard",
+    "isActive": 1
+  },
+  {
+    "id": "wallet",
+    "titleKey": "checkout.tabs.wallet.title",
+    "subtitleKey": "checkout.tabs.wallet.subtitle",
+    "icon": "Wallet",
+    "isActive": 1
+  },
+  {
+    "id": "emi",
+    "titleKey": "checkout.tabs.emi.title",
+    "subtitleKey": "checkout.tabs.emi.subtitle",
+    "icon": "Percent",
+    "isActive": 1
+  }
+]

@@ -51,6 +51,14 @@
       "card": {
         "title": "Debit & Credit Cards",
         "subtitle": "Visa, Mastercard, RuPay"
+      },
+      "wallet": {
+        "title": "Wallets",
+        "subtitle": "Paytm, PhonePe, Amazon Pay & more"
+      },
+      "emi": {
+        "title": "EMI",
+        "subtitle": "No-cost & bank EMI options"
       }
     }
   },
@@ -139,6 +147,10 @@
     "redirectError": "Bank gateway is currently unavailable. Please try another bank or UPI.",
     "redirectingButton": "Redirecting to bank...",
     "payButton": "Pay ₹{{amount}}",
+    "sdkLoadError": "Unable to load secure payment gateway script. Please refresh and try again.",
+    "cancelledError": "Bank authorization was cancelled. Please try again or choose another bank.",
+    "bankUnavailableError": "This bank is currently unavailable for NetBanking. Please select another bank.",
+    "missingConfigError": "Payment session configuration is incomplete. Please refresh and try again.",
     "fallbackBanks": [
       {
         "code": "HDFC",
@@ -352,5 +364,69 @@
     "statusSuccess": "Payment verified. Your course access is now active.",
     "statusFailure": "Transaction was declined by your bank. Please try again.",
     "statusPending": "Awaiting final confirmation from your bank..."
+  },
+  "wallet": {
+    "heading": "Pay via Wallet",
+    "subheading": "Choose a supported wallet to authorize payment securely.",
+    "selectError": "Please select a wallet to proceed.",
+    "missingConfigError": "Payment session configuration is incomplete. Please refresh and try again.",
+    "failedError": "Wallet payment could not be completed. Please try another method.",
+    "processingButton": "Redirecting to wallet...",
+    "payButton": "Pay ₹{{amount}}",
+    "unavailableBadge": "Not enabled",
+    "options": [
+      {
+        "code": "airtelmoney",
+        "name": "Airtel Money",
+        "short": "AM",
+        "iconUrl": "/assets/logos/wallets/airtelmoney.svg",
+        "isActive": true
+      },
+      {
+        "code": "mobikwik",
+        "name": "MobiKwik",
+        "short": "MK",
+        "iconUrl": "/assets/logos/wallets/mobikwik.svg",
+        "isActive": true
+      },
+      {
+        "code": "amazonpay",
+        "name": "Amazon Pay",
+        "short": "AP",
+        "iconUrl": "/assets/logos/wallets/amazonpay.svg",
+        "isActive": false
+      },
+      {
+        "code": "phonepe",
+        "name": "PhonePe",
+        "short": "PP",
+        "iconUrl": "/assets/logos/wallets/phonepe.svg",
+        "isActive": false
+      },
+      {
+        "code": "bajajpay",
+        "name": "Bajaj Pay Wallet",
+        "short": "BP",
+        "iconUrl": "/assets/logos/wallets/bajajpay.svg",
+        "isActive": false
+      }
+    ]
+  },
+  "emi": {
+    "heading": "Pay via EMI",
+    "subheading": "Select a tenure and enter your eligible card details.",
+    "tenureLabel": "EMI Tenure",
+    "selectError": "Please select an EMI tenure to proceed.",
+    "invalidCardError": "Enter valid card details for EMI.",
+    "missingConfigError": "Payment session configuration is incomplete. Please refresh and try again.",
+    "failedError": "EMI authorization failed. Please try another card or method.",
+    "processingButton": "Authorizing EMI...",
+    "payButton": "Pay ₹{{amount}} on EMI",
+    "tenures": [
+      { "id": "3m", "months": 3, "label": "3 Months" },
+      { "id": "6m", "months": 6, "label": "6 Months" },
+      { "id": "9m", "months": 9, "label": "9 Months" },
+      { "id": "12m", "months": 12, "label": "12 Months" }
+    ]
   }
 }
