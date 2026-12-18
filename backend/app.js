@@ -111,6 +111,20 @@ app.use(
   })
 );
 
+// Upload / multer error handler
+app.use((err, req, res, next) => {
+  if (err?.code === 'MALWARE_DETECTED') {
+    return res.status(422).json({ message: 'The uploaded file was rejected because it may contain malware.' });
+  }
+  if (err?.code === 'LIMIT_FILE_SIZE') {
+    return res.status(413).json({ message: 'File is too large.' });
+  }
+  if (err?.name === 'MulterError' || /Only (PNG|JPG|JPG and PNG)|Invalid or unsupported|Could not verify/i.test(err?.message || '')) {
+    return res.status(400).json({ message: err.message });
+  }
+  next(err);
+});
+
 // Setup Swagger UI Documentation
 setupSwagger(app);
 

@@ -5,6 +5,7 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import pool, { sql } from '../config/db.js';
+import { scanStorage } from '../middlewares/scanStorage.js';
 
 const router = express.Router();
 
@@ -69,8 +70,23 @@ const storage = multer.diskStorage({
   }
 });
 
+// const upload = multer({
+//   storage: storage,
+//   fileFilter: (req, file, cb) => {
+//     if (file.mimetype === 'image/jpeg' || file.mimetype === 'image/png') {
+//       cb(null, true);
+//     } else {
+//       cb(new Error('Only PNG and JPG are allowed!'), false);
+//     }
+//   }
+// });
+
 const upload = multer({
-  storage: storage,
+  storage: scanStorage({
+    storage,                                   // your existing diskStorage, unchanged
+    allowedTypes: ['image/jpeg', 'image/png'],
+    maxBytes: 2 * 1024 * 1024,
+  }),
   fileFilter: (req, file, cb) => {
     if (file.mimetype === 'image/jpeg' || file.mimetype === 'image/png') {
       cb(null, true);

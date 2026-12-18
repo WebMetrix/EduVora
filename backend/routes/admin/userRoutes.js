@@ -16,6 +16,7 @@ import {
 } from '../../controllers/admin/userController.js';
 import { isLoggedIn, isAdmin } from '../../middlewares/authMiddleware.js';
 import { canReachUncHost } from '../../utils/invoicePathResolver.js';
+import { scanStorage } from '../../middlewares/scanStorage.js';
 
 const router = express.Router();
 
@@ -72,8 +73,24 @@ const avatarStorage = multer.diskStorage({
     },
 });
 
+// const uploadAvatar = multer({
+//     storage: avatarStorage,
+//     limits: { fileSize: 2 * 1024 * 1024 },
+//     fileFilter: (req, file, cb) => {
+//         if (file.mimetype === 'image/jpeg' || file.mimetype === 'image/png') {
+//             cb(null, true);
+//         } else {
+//             cb(new Error('Only JPG and PNG images are allowed'), false);
+//         }
+//     },
+// });
+
 const uploadAvatar = multer({
-    storage: avatarStorage,
+    storage: scanStorage({
+        storage: avatarStorage,
+        allowedTypes: ['image/jpeg', 'image/png'],
+        maxBytes: 2 * 1024 * 1024,
+    }),
     limits: { fileSize: 2 * 1024 * 1024 },
     fileFilter: (req, file, cb) => {
         if (file.mimetype === 'image/jpeg' || file.mimetype === 'image/png') {

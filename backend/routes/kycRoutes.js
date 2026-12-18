@@ -114,6 +114,7 @@ import { isLoggedIn } from '../middlewares/authMiddleware.js';
 import pool, { sql } from '../config/db.js';
 import { getKycDetails, submitKyc, kycWebhook, getIdentityProofTypes } from '../controllers/kycController.js';
 import logger from '../utils/logger.js';
+import { scanStorage } from '../middlewares/scanStorage.js';
 
 const router = express.Router();
 
@@ -180,8 +181,27 @@ const storage = multer.diskStorage({
   }
 });
 
+// const upload = multer({
+//   storage: storage,
+//   fileFilter: (req, file, cb) => {
+//     if (file.mimetype === 'image/jpeg' || file.mimetype === 'image/png' || file.mimetype === 'application/pdf') {
+//       cb(null, true);
+//     } else {
+//       cb(new Error('Only PNG, JPG, and PDF are allowed!'), false);
+//     }
+//   }
+// });
+
+// ==========================================
+// PROTECTED ROUTES WITH SWAGGER-AUTOGEN TAGS
+// ==========================================
+
 const upload = multer({
-  storage: storage,
+  storage: scanStorage({
+    storage,
+    allowedTypes: ['image/jpeg', 'image/png', 'application/pdf'],
+    maxBytes: 5 * 1024 * 1024,                 // matches kyc_document_rules.json
+  }),
   fileFilter: (req, file, cb) => {
     if (file.mimetype === 'image/jpeg' || file.mimetype === 'image/png' || file.mimetype === 'application/pdf') {
       cb(null, true);
@@ -190,10 +210,6 @@ const upload = multer({
     }
   }
 });
-
-// ==========================================
-// PROTECTED ROUTES WITH SWAGGER-AUTOGEN TAGS
-// ==========================================
 
 router.get('/', isLoggedIn, (req, res, next) => {
   /* 
