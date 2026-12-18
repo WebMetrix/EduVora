@@ -62,7 +62,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../https/axios';
 import { toast } from 'react-toastify';
-import { t } from '../../hooks/useTranslation';
 
 export const createPaymentOrder = createAsyncThunk(
   'payment/createOrder',
@@ -72,7 +71,7 @@ export const createPaymentOrder = createAsyncThunk(
       return response.data;
     } catch (error) {
       return rejectWithValue(
-        error.response?.data?.message || t('payment.errors.createOrderFailed')
+        error.response?.data?.message || 'Failed to create payment session'
       );
     }
   }

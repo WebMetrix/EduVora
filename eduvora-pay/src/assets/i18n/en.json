@@ -274,6 +274,15 @@
       }
     ]
   },
+  "razorpay": {
+    "cardPayButton": "Pay ₹{{amount}}",
+    "cardProcessingButton": "Authorizing card...",
+    "cardMissingKeyError": "Gateway key is not configured.",
+    "cardMinAmountError": "Minimum payable amount is ₹1.00.",
+    "cardInvalidError": "Please enter valid card details.",
+    "cardFailedError": "Card authorization failed. Please try another card or method.",
+    "cardSecurityNote": "256-bit encrypted via EduVora Pay • Card numbers never touch EduVora servers."
+  },
   "card": {
     "heading": "Debit & Credit Cards",
     "subheading": "Card details are processed inside a PCI-DSS Level 1 certified window.",
