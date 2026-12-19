@@ -124,7 +124,12 @@ const navItems = [
     label: 'Content & Legal',
     icon: BookOpen,
     hasSub: true,
-    subItems: ['Terms of Service', 'Privacy Policy', 'Announcements']
+    subItems: [
+      { id: 'content-overview', label: 'Overview', path: '/content/overview' },
+      { id: 'website-content', label: 'Website Content', path: '/content/website' },
+      { id: 'legal-documents', label: 'Legal Documents', path: '/content/legal' },
+      { id: 'faq-management', label: 'FAQ Management', path: '/content/faq' },
+    ]
   },
   {
     id: 'reports',
@@ -247,6 +252,18 @@ export default function Sidebar({ isOpen, setIsOpen }) {
         setActiveSubItem('content-access-management');
       } else {
         setActiveSubItem('package-management');
+      }
+    } else if (location.pathname.startsWith('/content')) {
+      setActiveItem('content');
+      setOpenAccordions((prev) => ({ ...prev, content: true }));
+      if (location.pathname.includes('/website')) {
+        setActiveSubItem('website-content');
+      } else if (location.pathname.includes('/legal')) {
+        setActiveSubItem('legal-documents');
+      } else if (location.pathname.includes('/faq')) {
+        setActiveSubItem('faq-management');
+      } else {
+        setActiveSubItem('content-overview');
       }
     } else if (location.pathname.includes('/kyc')) {
       setActiveItem('users');

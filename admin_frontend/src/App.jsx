@@ -19,6 +19,7 @@ import PaymentOverview from './pages/payments/PaymentOverview';
 import CommissionManagement from './pages/commissions/CommissionManagement';
 import PackageManagement from './pages/packages/PackageManagement';
 import WalletOverview from './pages/wallet/WalletOverview';
+import ContentOverview from './pages/content/ContentOverview';
 
 export default function App() {
   const [adminSession, setAdminSession] = useState(() => getAuthorizedAdminSession());
@@ -135,6 +136,13 @@ export default function App() {
         <Route path="/wallet/adjustments" element={<WalletOverview key="wal-adjustments" defaultTab="adjustments" />} />
         <Route path="/wallet/reconciliation" element={<WalletOverview key="wal-reconciliation" defaultTab="reconciliation" />} />
         <Route path="/wallet/history" element={<WalletOverview key="wal-history" defaultTab="history" />} />
+
+        {/* Content & Legal */}
+        <Route path="/content" element={<ContentOverview key="cnt-overview" defaultTab="overview" />} />
+        <Route path="/content/overview" element={<ContentOverview key="cnt-overview" defaultTab="overview" />} />
+        <Route path="/content/website" element={<ContentOverview key="cnt-website" defaultTab="website" />} />
+        <Route path="/content/legal" element={<ContentOverview key="cnt-legal" defaultTab="legal" />} />
+        <Route path="/content/faq" element={<ContentOverview key="cnt-faq" defaultTab="faq" />} />
 
         {/* Wildcard redirect back to dashboard */}
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
