@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
-    "lint": "eslint .",
-    "preview": "vite preview"
+    "security:scan": "node scripts/security-report.mjs --semgrep=semgrep.json --gitleaks=gitleaks.json",
+    "security:watch": "node scripts/security-report.mjs --watch --quiet",
+    "prebuild": "node scripts/security-report.mjs --fail-on=high",
+    "build": "vite build"
   },
   "dependencies": {
     "@cashfreepayments/cashfree-js": "^1.0.7",

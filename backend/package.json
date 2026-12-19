@@ -5,8 +5,12 @@
   "main": "app.js",
   "scripts": {
     "start": "node app.js",
+    "dev": "node --watch app.js",
+    "security:scan": "node scripts/security-report.mjs --semgrep=semgrep.json --gitleaks=gitleaks.json",
+    "security:watch": "node scripts/security-report.mjs --watch --quiet",
     "swagger": "node swagger.autogen.js",
-    "dev": "nodemon app.js"
+    "prebuild": "node scripts/security-report.mjs --fail-on=high",
+    "build": "node -e \"console.log('Backend build check passed')\""
   },
   "keywords": [],
   "author": "",
@@ -39,6 +43,7 @@
     "winston-daily-rotate-file": "^5.0.0"
   },
   "devDependencies": {
+    "concurrently": "^10.1.0",
     "nodemon": "^3.1.14"
   }
 }
