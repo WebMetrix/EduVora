@@ -70,7 +70,36 @@ const stripHtmlText = (html = '') => {
         .trim();
 };
 
-// Parse Cashfree GatewayResponse JSON safely for gateway IDs, bank ref & message
+// Detect whether a payment record came from Razorpay or legacy Cashfree
+const detectGatewayName = (rawJson, fallbackTxnId, dbGatewayName) => {
+    const txn = String(fallbackTxnId || '').trim();
+    if (rawJson) {
+        try {
+            const parsed = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
+            if (parsed?.data?.payment?.cf_payment_id || parsed?.data?.payment_gateway_details) {
+                return 'Cashfree';
+            }
+            if (
+                parsed?.razorpay_payment_id ||
+                parsed?.payload?.payment?.entity ||
+                parsed?.payload?.order?.entity ||
+                parsed?.entity === 'payment' ||
+                parsed?.entity === 'order' ||
+                parsed?.expired ||
+                /^pay_|^order_/i.test(String(parsed?.id || ''))
+            ) {
+                return 'Razorpay';
+            }
+        } catch {
+            // Fall through to ID / SP hint
+        }
+    }
+    if (/^pay_|^order_/i.test(txn)) return 'Razorpay';
+    if (dbGatewayName && !/cashfree/i.test(dbGatewayName)) return dbGatewayName;
+    return rawJson ? 'Razorpay' : 'Razorpay (Initiated)';
+};
+
+// Parse Razorpay (or legacy Cashfree) GatewayResponse JSON safely for gateway IDs, ref & message
 const parseGatewayMeta = (rawJson, fallbackTxnId, paymentId) => {
     const syntheticId = paymentId ? `PAY-${paymentId}` : null;
     const realDbTxnId = fallbackTxnId && fallbackTxnId !== syntheticId ? String(fallbackTxnId) : null;
@@ -85,14 +114,58 @@ const parseGatewayMeta = (rawJson, fallbackTxnId, paymentId) => {
     }
     try {
         const parsed = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
-        const pay = parsed?.data?.payment || {};
-        const gw = parsed?.data?.payment_gateway_details || {};
+
+        // Legacy Cashfree payload support for historical orders
+        if (parsed?.data?.payment || parsed?.data?.payment_gateway_details) {
+            const pay = parsed?.data?.payment || {};
+            const gw = parsed?.data?.payment_gateway_details || {};
+            return {
+                gatewayTxnId: String(pay.cf_payment_id || gw.gateway_payment_id || realDbTxnId || '-'),
+                gatewayRefNo: String(pay.bank_reference || gw.gateway_order_id || '-'),
+                gatewayMessage: String(pay.payment_message || ''),
+                webhookType: String(parsed?.type || 'PAYMENT_WEBHOOK'),
+                gatewayOrderId: String(gw.gateway_order_id || '-'),
+            };
+        }
+
+        // Razorpay payment / order / webhook / timeout payloads
+        const rzpPay = parsed?.payload?.payment?.entity || (parsed?.entity === 'payment' ? parsed : null);
+        const rzpOrder = parsed?.payload?.order?.entity || parsed?.rzpOrder || (parsed?.entity === 'order' ? parsed : null);
+        const acq = rzpPay?.acquirer_data || {};
+
         return {
-            gatewayTxnId: String(pay.cf_payment_id || gw.gateway_payment_id || realDbTxnId || '-'),
-            gatewayRefNo: String(pay.bank_reference || gw.gateway_order_id || '-'),
-            gatewayMessage: String(pay.payment_message || ''),
-            webhookType: String(parsed?.type || 'PAYMENT_WEBHOOK'),
-            gatewayOrderId: String(gw.gateway_order_id || '-'),
+            gatewayTxnId: String(
+                rzpPay?.id ||
+                parsed?.razorpay_payment_id ||
+                (String(parsed?.id || '').startsWith('pay_') ? parsed.id : null) ||
+                realDbTxnId ||
+                '-'
+            ),
+            gatewayRefNo: String(
+                acq.rrn ||
+                acq.bank_transaction_id ||
+                acq.upi_transaction_id ||
+                acq.auth_code ||
+                rzpOrder?.id ||
+                rzpPay?.order_id ||
+                '-'
+            ),
+            gatewayMessage: String(
+                rzpPay?.error_description ||
+                parsed?.error_description ||
+                (parsed?.expired ? 'Checkout session expired (15 min timeout)' : '')
+            ),
+            webhookType: String(
+                parsed?.event ||
+                (parsed?.expired ? 'SESSION_EXPIRED' : rzpPay ? 'RAZORPAY_PAYMENT' : 'RAZORPAY_ORDER')
+            ),
+            gatewayOrderId: String(
+                rzpPay?.order_id ||
+                parsed?.razorpay_order_id ||
+                rzpOrder?.id ||
+                (String(parsed?.id || '').startsWith('order_') ? parsed.id : null) ||
+                '-'
+            ),
         };
     } catch {
         return {
@@ -175,7 +248,7 @@ const mapPaymentRow = (row) => {
         orderDate: formatDateTime(row.PaymentDate),
         orderInitiatedDate: formatDateTime(row.OrderDate || row.PaymentDate),
         rawDate: row.PaymentDate,
-        gateway: row.GatewayName || 'Cashfree',
+        gateway: detectGatewayName(row.GatewayResponse, rawTxnId, row.GatewayName),
         gatewayTxnId: gwMeta.gatewayTxnId,
         gatewayRefNo: gwMeta.gatewayRefNo,
         gatewayMessage: gwMeta.gatewayMessage,

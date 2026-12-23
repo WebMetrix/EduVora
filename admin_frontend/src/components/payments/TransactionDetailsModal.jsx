@@ -93,7 +93,7 @@ export default function TransactionDetailsModal({
   const methodCfg = PAYMENT_METHOD_STYLES[transaction.paymentMethod] || PAYMENT_METHOD_STYLES['Not Selected'];
   const MethodIcon = methodCfg.icon;
 
-  const gateway = transaction.gateway || 'Cashfree';
+  const gateway = transaction.gateway || 'Razorpay';
   const gatewayTxnId = transaction.gatewayTxnId || '-';
   const gatewayRefNo = transaction.gatewayRefNo || '-';
   const registeredOn = transaction.registeredOn || '-';

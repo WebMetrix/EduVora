@@ -318,7 +318,7 @@
     "openError": "Unable to initialize secure card window.",
     "openingButton": "Opening secure card window...",
     "payButton": "Pay ₹{{amount}} with Card",
-    "securityNote": "3D Secure OTP & card tokenization handled via Cashfree Payment Gateway. EduVora never stores card numbers.",
+    "securityNote": "3D Secure OTP & card tokenization handled via Razorpay Payment Gateway. EduVora never stores card numbers.",
     "supportedNetworks": "Visa • Mastercard • RuPay",
     "loadingFields": "Loading secure card inputs...",
     "numberLabel": "Card Number",
@@ -352,6 +352,10 @@
     "statusLabel": "Transaction Status",
     "verifyError": "Unable to confirm transaction status.",
     "returnButton": "Continue to EduVora",
+    "viewOrdersButton": "Go to Orders & Pay Now",
+    "redirectingSuccess": "Redirecting to your payment confirmation...",
+    "redirectingOrders": "Redirecting to your Orders page...",
+    "redirectingFailed": "Redirecting back to EduVora...",
     "retryNote": "If funds were debited, your bank will auto-refund within 3–5 business days."
   },
   "errors": {

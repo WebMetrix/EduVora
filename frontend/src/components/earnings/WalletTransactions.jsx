@@ -147,14 +147,14 @@ export default function WalletTransactions({ t, loading, transactions }) {
   };
 
   return (
-    <div id="recent-transactions" className="relative overflow-hidden bg-white border border-slate-200 rounded-3xl shadow-sm flex flex-col h-full 2xl:col-span-2 group/card transition-all duration-300 hover:-translate-y-1 hover:shadow-md hover:border-indigo-200">
+    <div id="recent-transactions" className="relative overflow-hidden bg-white border border-slate-200 rounded-3xl shadow-sm flex flex-col h-full 2xl:col-span-2 group/card transition-shadow duration-300 hover:shadow-md hover:border-indigo-200">
       <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-400/10 rounded-full blur-[80px] -translate-y-1/2 translate-x-1/3 pointer-events-none group-hover/card:bg-indigo-400/20 transition-colors duration-700" />
 
       <div className="p-5 pb-0 mb-5">
         <h2 className="text-[18px] font-extrabold text-[#1a1446] mb-5 relative z-10">{t('earnings.wallet.transactions.title')}</h2>
 
         {/* Filters */}
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 relative z-50">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 relative z-20">
           <div className="flex flex-col sm:flex-row items-center gap-4 w-full xl:w-auto">
             {/* Time Filters (Pill Style) */}
             <div className="flex items-center p-1.5 bg-white/60 backdrop-blur-md border border-slate-200 rounded-xl w-full lg:w-auto overflow-x-auto shrink-0 shadow-sm [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] scrollbar-none">
@@ -197,7 +197,7 @@ export default function WalletTransactions({ t, loading, transactions }) {
             <button
               onClick={handleExport}
               disabled={loading || filteredTransactions.length === 0}
-              className="flex items-center gap-2 px-4 py-2 text-[13px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-lg hover:bg-indigo-100 hover:shadow-md hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:-translate-y-0"
+              className="flex items-center gap-2 px-4 py-2 text-[13px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-lg hover:bg-indigo-100 hover:shadow-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Download className="w-4 h-4" />
               {t('earnings.history.filters.export')}

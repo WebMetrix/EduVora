@@ -20,7 +20,12 @@ export const getUserProfile = async (req, res) => {
             return res.status(404).send({ message: t('api.profile.notFound') });
         }
 
-        let userProfile = result.recordset[0];
+        // Resolve the highest tier active package row if multiple active package rows exist
+        let userProfile = result.recordset.reduce((best, row) => {
+            const bestPkgId = Number(best?.ActivePackageId) || 0;
+            const rowPkgId = Number(row?.ActivePackageId) || 0;
+            return rowPkgId > bestPkgId ? row : best;
+        }, result.recordset[0]);
 
         // Encrypt their UserID to generate the ReferralCode securely
         if (userProfile.UserID) {

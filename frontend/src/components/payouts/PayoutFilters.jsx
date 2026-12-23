@@ -110,10 +110,10 @@ export default function PayoutFilters({
         {/* Export Button */}
         <button
           onClick={onExport}
-          className="flex items-center gap-2 px-4 py-2.5 border border-indigo-200 text-[#4f3bf3] bg-white/80 backdrop-blur-md hover:bg-[#4f3bf3] hover:text-white hover:shadow-md hover:-translate-y-0.5 rounded-xl text-[13px] font-bold transition-all duration-300 shrink-0 group/export"
+          className="flex items-center gap-2 px-4 py-2.5 border border-indigo-200 text-[#4f3bf3] bg-white hover:bg-[#4f3bf3] hover:text-white hover:shadow-md rounded-xl text-[13px] font-bold transition-colors duration-200 shrink-0 cursor-pointer group/export"
           title={t('payouts.filters.exportTitle')}
         >
-          <Download className="w-4 h-4 group-hover/export:-translate-y-0.5 transition-transform" />
+          <Download className="w-4 h-4 transition-transform" />
           <span className="hidden sm:inline">{t('payouts.filters.export')}</span>
         </button>
       </div>

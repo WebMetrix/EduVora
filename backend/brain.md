@@ -622,10 +622,11 @@ Fetches active genders from `Tb_GenderMaster`.
 Fetches distinct active states from `Tb_Cities` where CountryCode = 'IN'.
 
 ### `EV_GetUserProfile`
-Fetches the complete profile of a user (Core + Desc + Bank + Package + Rank) using `LEFT JOIN`s on UUID.
+*(Updated script saved at `backend/database/profile_package_sp.sql`)*
+Fetches the complete profile of a user (Core + Desc + Bank + Highest Active/Purchased Package via `OUTER APPLY` across `Tb_UserPackage` and completed `Tb_Order` + Highest Active Rank) in a single row by UUID.
 - **Inputs**: `@UUID VARCHAR(36)`
 
-- **Outputs**: Result Set (UserID, EmailAddress, PrimaryMobile, CreatedDate, IsEmailVerified, IsKYCVerified, FullName, Username, DateOfBirth, Gender, Nationality, ProfilePicturePath, ContactMobile, WhatsAppNumber, AddressLine1, AddressLine2, Country, State, StateName, City, CityName, Pincode, AboutNotes, AccountHolderName, AccountNumber, BankName, BranchName, IFSCCode, AccountType, AccountTypeName, AdditionalBankNotes, ActivePackageId, ActivePackageName, CurrentRankId, CurrentRankName, RankColor, RankIconPath)
+- **Outputs**: Result Set (UserID, EmailAddress, PrimaryMobile, CreatedDate, IsEmailVerified, IsKYCVerified, FullName, Username, DateOfBirth, Gender, Nationality, ProfilePicturePath, ContactMobile, WhatsAppNumber, AddressLine1, AddressLine2, Country, State, StateName, City, CityName, Pincode, AboutNotes, AccountHolderName, AccountNumber, BankName, BranchName, IFSCCode, AccountType, AccountTypeName, AdditionalBankNotes, ActivePackageId, ActivePackageName, ActivePackagePrice, CurrentRankId, CurrentRankName, RankColor, RankIconPath)
 
 ### `EV_UpdateAboutMe`
 Updates the `AboutNotes` column in `Tb_UserDesc` for a specific user.
@@ -1039,3 +1040,19 @@ Powers all 4 Admin User Management pages dynamically: View Users (`1`), User Ful
   - **ActionType 6 (KYC Review)**: Updates `Tb_UserKYC` & `Tb_User.IsKYCVerified`, initializes `Tb_Wallet` (`EV_WLT_XX_DDMMYYYY`) when `KYCStatusId = 2`, and returns email metadata.
   - **ActionType 7 (CSV Export)**: Returns flat filtered/selected Users (`TabMode=1`) or KYC Submissions (`TabMode=2`) for CSV generation.
   - **ActionType 8 (Reference Masters)**: Returns active Roles, Genders, Packages, Bank Account Types, KYC Statuses, Identity Types, Rejection Reasons, and Users/Sponsors Directory.
+
+### `EV_ProcessRazorpayPayment`
+*(Pending Manual Execution — script saved at `backend/database/eduvora_pay_session_sp.sql`)*  
+Razorpay equivalent of `EV_ProcessCashfreePayment`: handles order/payment initiation (`ActionType = 1`), Razorpay payment completion/failure updates (`ActionType = 2`, extracting `pay_...` / `order_...` IDs and payment method from `GatewayResponse`), `Tb_UserPackage` activation, and 2-level referral commission distribution.
+
+### `EV_GetPaymentSession`
+*(Updated script saved at `backend/database/eduvora_pay_session_sp.sql`)*  
+Fetches a `Tb_PaymentSessions` checkout record by `@SessionId` or `@OrderId`, joined with `Tb_Order` (`OrderStatusId`, `TransactionId`, `PaymentMethod`), returning `remainingSeconds` and `isExpired`.
+
+### `EV_UpdatePaymentSessionStatus`
+*(Updated script saved at `backend/database/eduvora_pay_session_sp.sql`)*  
+Updates `Tb_PaymentSessions` (`Status`, `GatewayResponse`, `UpdatedAt`) and synchronizes `Tb_Order`, `Tb_Payment`, `Tb_UserPackage`, and `Tb_CommissionLedger` via `EV_ProcessRazorpayPayment @ActionType = 2`, while guarding against downgrading an already Completed (`2`) order.
+
+### `EV_ManagePendingPaymentOrder`
+*(Pending Manual Execution — script saved at `backend/database/eduvora_pay_session_sp.sql`)*  
+Manages payment resumption and timeout reconciliation with `INT`-based `@ActionType`: `1` = Fetch order & latest session for Pay Now / Retry (optionally resetting Failed `'3'` to `'1'` on Retry), `2` = Persist gateway order/transaction ID on existing `Tb_Order`/`Tb_Payment` only if currently missing, `3` = List user Pending (`'1'`) orders with session `ExpiresAt` & `OrderAgeMinutes` for Razorpay sync and timeout reconciliation.

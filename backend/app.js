@@ -56,7 +56,13 @@ app.use(cors({
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'Cookie']
 }));
 
-app.use(express.json());
+app.use(express.json({
+    verify: (req, res, buf) => {
+        if (req.originalUrl && req.originalUrl.includes('/api/eduvora-pay/webhook')) {
+            req.rawBody = buf.toString('utf8');
+        }
+    }
+}));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
@@ -100,16 +106,6 @@ app.use('/api/eduvora-pay', eduvoraPayRoutes);
 
 const userDataPath = process.env.USER_DATA_PATH;
 app.use('/UserData', express.static(userDataPath));
-
-app.use(
-  express.json({
-    verify: (req, res, buf) => {
-      if (req.originalUrl.includes('/api/eduvora-pay/webhook')) {
-        req.rawBody = buf.toString('utf8');
-      }
-    },
-  })
-);
 
 // Upload / multer error handler
 app.use((err, req, res, next) => {

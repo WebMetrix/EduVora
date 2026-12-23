@@ -1,5 +1,6 @@
 import pool, { sql } from '../config/db.js';
 import logger from '../utils/logger.js';
+import { reconcilePendingOrdersForUser } from '../services/paymentCompletionService.js';
 
 // Helper to normalize SP order row into uniform structure (supporting camelCase & PascalCase)
 const normalizeOrder = (o) => {
@@ -35,6 +36,8 @@ export const getUserOrders = async (req, res) => {
     // #swagger.tags = ['Orders']
     try {
         const uuid = req.user.id;
+        await reconcilePendingOrdersForUser(uuid);
+
         const page = parseInt(req.query.page) || 1;
         const limit = parseInt(req.query.limit) || 10;
         const search = req.query.search || req.query.searchQuery || null;
@@ -97,6 +100,7 @@ export const getOrderDetails = async (req, res) => {
     try {
         const uuid = req.user.id;
         const { orderNumber } = req.params;
+        await reconcilePendingOrdersForUser(uuid);
 
         if (!orderNumber) {
             return res.status(400).json({

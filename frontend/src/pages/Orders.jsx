@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { ChevronRight } from 'lucide-react';
+import { toast } from 'react-toastify';
 import { useTranslation } from '../hooks/useTranslation';
 import OrderStats from '../components/orders/OrderStats';
 import OrderFilters from '../components/orders/OrderFilters';
@@ -9,12 +10,17 @@ import OrdersDataTable from '../components/orders/OrdersDataTable';
 import OrderDetailsModal from '../components/orders/OrderDetailsModal';
 import { exportToExcel } from '../utils/excelExport';
 import { fetchUserOrders, fetchOrdersExport } from '../redux/slices/orderSlice';
+import { resumePaymentOrder, setPaymentData } from '../redux/slices/paymentSlice';
+import { formatCurrency } from '../utils/orderHelper';
 
 export default function Orders() {
   const { t } = useTranslation();
   const dispatch = useDispatch();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const noticedPendingRef = useRef('');
 
   const { orders, stats, pagination, loading } = useSelector((state) => state.order);
+  const { resumingOrderNumber } = useSelector((state) => state.payment);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [timeFilter, setTimeFilter] = useState('');
@@ -22,6 +28,16 @@ export default function Orders() {
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [selectedOrder, setSelectedOrder] = useState(null);
+
+  useEffect(() => {
+    const pendingOrder = searchParams.get('pendingOrder');
+    if (pendingOrder && noticedPendingRef.current !== pendingOrder) {
+      noticedPendingRef.current = pendingOrder;
+      toast.info(t('orders.pendingRedirectNotice', { orderId: pendingOrder }));
+      searchParams.delete('pendingOrder');
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, [searchParams, setSearchParams, t]);
 
   // Fetch orders whenever filters or pagination change
   useEffect(() => {
@@ -33,6 +49,35 @@ export default function Orders() {
       statusFilter
     }));
   }, [dispatch, page, rowsPerPage, searchTerm, timeFilter, statusFilter]);
+
+  const handleResumePayment = async (order) => {
+    const orderNumber = order?.orderNumber || order?.OrderNumber || order?.id;
+    if (!orderNumber || resumingOrderNumber) return;
+
+    try {
+      const resultAction = await dispatch(resumePaymentOrder(orderNumber)).unwrap();
+      if (resultAction?.alreadyCompleted && resultAction?.redirectUrl) {
+        window.location.href = resultAction.redirectUrl;
+        return;
+      }
+
+      if (resultAction?.checkoutUrl) {
+        const formattedPrice = formatCurrency(order.totalAmount ?? order.TotalAmount ?? 0);
+        const paymentContext = {
+          orderId: resultAction.orderId || orderNumber,
+          sessionId: resultAction.sessionId,
+          amount: formattedPrice,
+          packageName: order.packageName || order.PackageName || '',
+          packagePrice: formattedPrice,
+        };
+        dispatch(setPaymentData(paymentContext));
+        sessionStorage.setItem('eduvora_last_payment', JSON.stringify(paymentContext));
+        window.location.href = resultAction.checkoutUrl;
+      }
+    } catch {
+      // Error toast already fired in paymentSlice
+    }
+  };
 
   // Reset page to 1 when filters change
   const handleSearchChange = (term) => {
@@ -119,14 +164,18 @@ export default function Orders() {
         orders={orders}
         loading={loading}
         pagination={pagination}
+        resumingOrderNumber={resumingOrderNumber}
         onPageChange={setPage}
         onRowsPerPageChange={handleRowsPerPageChange}
         onViewDetails={setSelectedOrder}
+        onPayNow={handleResumePayment}
       />
 
       {/* Order Details Modal */}
       <OrderDetailsModal
         order={selectedOrder}
+        resumingOrderNumber={resumingOrderNumber}
+        onPayNow={handleResumePayment}
         onClose={() => setSelectedOrder(null)}
       />
     </div>

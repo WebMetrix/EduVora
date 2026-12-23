@@ -1244,7 +1244,7 @@ export default function HelpSupport() {
       {/* Ticket Detail Modal */}
       {selectedTicket && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-3 sm:p-4"
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-3 sm:p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setSelectedTicket(null);
           }}

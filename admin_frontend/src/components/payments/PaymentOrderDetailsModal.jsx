@@ -325,7 +325,7 @@ export default function PaymentOrderDetailsModal({
               </div>
               <div className="flex justify-between gap-2">
                 <span className="text-slate-500">Gateway</span>
-                <span className="font-bold text-slate-800">{order.gateway || 'Cashfree'}</span>
+                <span className="font-bold text-slate-800">{order.gateway || 'Razorpay'}</span>
               </div>
               <div className="flex justify-between gap-2">
                 <span className="text-slate-500">Txn ID</span>

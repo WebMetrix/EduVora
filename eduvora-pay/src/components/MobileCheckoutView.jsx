@@ -724,7 +724,8 @@ export default function MobileCheckoutView({
   const workspaceRef = useRef(null);
   const [panelHeight, setPanelHeight] = useState('auto');
   const [isAnimating, setIsAnimating] = useState(false);
-  const mainUrl = import.meta.env.VITE_MAIN_APP_URL;
+  const mainUrl = (session?.mainAppUrl || import.meta.env.VITE_MAIN_APP_URL || '').replace(/\/+$/, '');
+  const backOrdersUrl = `${mainUrl}/orders`;
   const year = new Date().getFullYear();
 
   const formattedAmount = Number(session.amount || 0).toLocaleString('en-IN', {
@@ -790,7 +791,7 @@ export default function MobileCheckoutView({
           {/* Top Bar: Back + Brand */}
           <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/15">
             <a
-              href={mainUrl}
+              href={backOrdersUrl}
               className="inline-flex items-center gap-1.5 text-xs font-medium text-white/90 hover:text-white"
             >
               <ArrowLeft className="w-3.5 h-3.5" />

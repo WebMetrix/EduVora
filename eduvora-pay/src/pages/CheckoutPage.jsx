@@ -283,7 +283,7 @@
 // }
 
 import { useEffect, useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import {
   QrCode,
   AtSign,
@@ -330,6 +330,7 @@ const SESSION_DURATION_SEC = resolveSessionDurationSec();
 
 export default function CheckoutPage() {
   const { sessionId } = useParams();
+  const navigate = useNavigate();
   const [session, setSession] = useState(null);
 
   const methods = useMemo(
@@ -373,6 +374,18 @@ export default function CheckoutPage() {
       try {
         const data = await getPaymentSession(sessionId);
         if (active) {
+          if (data?.status === 'TXN_SUCCESS' && data?.returnUrl) {
+            window.location.replace(data.returnUrl);
+            return;
+          }
+          if (data?.status === 'TXN_FAILURE' || data?.isExpired) {
+            if (data?.orderId) {
+              navigate(`/status/${encodeURIComponent(data.orderId)}`, { replace: true });
+              return;
+            }
+            setError(t('checkout.sessionExpiredFallback'));
+            return;
+          }
           setSession(data);
           const backendRemaining = Number(
             data?.expiresInSeconds ?? data?.remainingSeconds
@@ -383,6 +396,9 @@ export default function CheckoutPage() {
         }
       } catch (err) {
         if (active) {
+          if (err.response?.data?.mainAppUrl) {
+            setSession({ mainAppUrl: err.response.data.mainAppUrl });
+          }
           setError(
             err.response?.data?.message || t('checkout.sessionExpiredFallback')
           );
@@ -395,15 +411,19 @@ export default function CheckoutPage() {
     return () => {
       active = false;
     };
-  }, [sessionId]);
+  }, [sessionId, navigate]);
 
   useEffect(() => {
-    if (!session || sessionSeconds <= 0) return;
+    if (!session?.orderId) return undefined;
+    if (sessionSeconds <= 0) {
+      navigate(`/status/${encodeURIComponent(session.orderId)}`, { replace: true });
+      return undefined;
+    }
     const timer = setInterval(() => {
       setSessionSeconds((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => clearInterval(timer);
-  }, [session, sessionSeconds]);
+  }, [session, sessionSeconds, navigate]);
 
   const mins = String(Math.floor(sessionSeconds / 60)).padStart(2, '0');
   const secs = String(sessionSeconds % 60).padStart(2, '0');
@@ -434,7 +454,7 @@ export default function CheckoutPage() {
             {error || t('checkout.sessionUnavailableDefault')}
           </p>
           <a
-            href={mainUrl}
+            href={`${(session?.mainAppUrl || mainUrl || '').replace(/\/+$/, '')}/orders`}
             className="mt-5 inline-block w-full py-2.5 px-4 bg-[#5B1FF6] hover:bg-[#4A14D9] text-white font-semibold text-sm rounded-xl transition"
           >
             {t('checkout.returnToPortal')}

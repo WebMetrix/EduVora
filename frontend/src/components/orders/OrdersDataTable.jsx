@@ -1,5 +1,5 @@
 import React from 'react';
-import { Copy, Eye, Play, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Copy, Eye, Play, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { getPackageUI, formatCurrency, formatOrderDateTime } from '../../utils/orderHelper';
 
@@ -8,11 +8,11 @@ export default function OrdersDataTable({
   orders = [],
   loading = false,
   pagination = { page: 1, limit: 10, total: 0, totalPages: 1 },
+  resumingOrderNumber = null,
   onPageChange,
   onRowsPerPageChange,
   onViewDetails,
-  onPayNow,
-  onRetryPayment
+  onPayNow
 }) {
   const page = pagination.page || 1;
   const rowsPerPage = pagination.limit || 10;
@@ -55,37 +55,33 @@ export default function OrdersDataTable({
   const getActionButton = (order) => {
     const status = (order.statusCode || order.StatusCode || order.orderStatus || order.OrderStatus || (order.orderStatusId === '2' || order.OrderStatusId === '2' ? 'completed' : 'pending')).toLowerCase();
 
-    if (status === 'completed') {
-      return (
-        <button
-          onClick={() => onViewDetails(order)}
-          className="flex items-center justify-center gap-1.5 p-1.5 xl:px-3 xl:py-1.5 border border-[#4f3bf3] rounded-md text-[11px] font-bold text-[#4f3bf3] hover:bg-indigo-50 transition-colors whitespace-nowrap cursor-pointer"
-        >
-          <span className="hidden xl:block">{t('orders.actions.viewDetails')}</span>
-          <Eye className="w-4 h-4 xl:w-3.5 xl:h-3.5" />
-        </button>
-      );
-    }
+    const orderNum = order.orderNumber || order.OrderNumber;
+    const isResuming = Boolean(resumingOrderNumber && orderNum && resumingOrderNumber === orderNum);
 
     if (status === 'pending') {
       return (
         <button
           onClick={() => (onPayNow ? onPayNow(order) : onViewDetails(order))}
-          className="flex items-center justify-center gap-1.5 p-1.5 xl:px-3 xl:py-1.5 bg-[#4f3bf3] rounded-md text-[11px] font-bold text-white shadow-md shadow-indigo-500/20 hover:bg-[#3f2ee6] transition-colors whitespace-nowrap cursor-pointer"
+          disabled={isResuming}
+          className="flex items-center justify-center gap-1.5 p-1.5 xl:px-3 xl:py-1.5 bg-[#4f3bf3] rounded-md text-[11px] font-bold text-white shadow-md shadow-indigo-500/20 hover:bg-[#3f2ee6] transition-colors whitespace-nowrap cursor-pointer disabled:opacity-60"
         >
           <span className="hidden xl:block">{t('orders.actions.payNow')}</span>
-          <Play className="w-4 h-4 xl:w-3.5 xl:h-3.5 fill-current" />
+          {isResuming ? (
+            <Loader2 className="w-4 h-4 xl:w-3.5 xl:h-3.5 animate-spin" />
+          ) : (
+            <Play className="w-4 h-4 xl:w-3.5 xl:h-3.5 fill-current" />
+          )}
         </button>
       );
     }
 
     return (
       <button
-        onClick={() => (onRetryPayment ? onRetryPayment(order) : onViewDetails(order))}
+        onClick={() => onViewDetails(order)}
         className="flex items-center justify-center gap-1.5 p-1.5 xl:px-3 xl:py-1.5 border border-[#4f3bf3] rounded-md text-[11px] font-bold text-[#4f3bf3] hover:bg-indigo-50 transition-colors whitespace-nowrap cursor-pointer"
       >
-        <RotateCcw className="w-4 h-4 xl:w-3.5 xl:h-3.5" />
-        <span className="hidden xl:block">{t('orders.actions.retryPayment')}</span>
+        <span className="hidden xl:block">{t('orders.actions.viewDetails')}</span>
+        <Eye className="w-4 h-4 xl:w-3.5 xl:h-3.5" />
       </button>
     );
   };

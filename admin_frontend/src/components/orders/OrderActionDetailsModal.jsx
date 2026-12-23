@@ -74,7 +74,7 @@ export default function OrderActionDetailsModal({
       ? Clock
       : CreditCard;
 
-  const paymentGateway = order.gateway || 'Cashfree';
+  const paymentGateway = order.gateway || 'Razorpay';
   const dob = order.dob || '-';
   const location = order.location || '-';
   const amountFormatted = `₹${order.amount}`;
