@@ -28,9 +28,18 @@ export const ACCESS_PACKAGE_META = {
   },
 };
 
-export function AccessPackageIcon({ packageName }) {
-  const meta =
-    ACCESS_PACKAGE_META[packageName] || ACCESS_PACKAGE_META['Starter Package'];
+export function AccessPackageIcon({ packageName = '' }) {
+  const lower = String(packageName).toLowerCase();
+  const key = ACCESS_PACKAGE_META[packageName]
+    ? packageName
+    : lower.includes('silver')
+    ? 'Growth Package'
+    : lower.includes('gold')
+    ? 'Pro Package'
+    : lower.includes('diamond')
+    ? 'Elite Package'
+    : 'Starter Package';
+  const meta = ACCESS_PACKAGE_META[key] || ACCESS_PACKAGE_META['Starter Package'];
   const Icon = meta.Icon;
   return (
     <span

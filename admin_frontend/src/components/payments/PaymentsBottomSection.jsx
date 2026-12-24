@@ -259,10 +259,12 @@ export function PaymentsOverviewBottom({
                       className="group/row hover:bg-white hover:shadow-md hover:-translate-y-0.5 hover:z-10 relative transition-all duration-300 cursor-pointer"
                     >
                       <td
-                        className="py-2.5 pl-3 pr-1.5 font-bold text-indigo-600 group-hover/row:text-indigo-800 underline underline-offset-2 decoration-indigo-300 max-w-[78px] xl:max-w-[96px] 2xl:max-w-[125px] truncate"
-                        title={row.txnId || 'null'}
+                        className={`py-2.5 pl-3 pr-1.5 font-bold text-indigo-600 group-hover/row:text-indigo-800 underline underline-offset-2 decoration-indigo-300 ${
+                          row.txnId ? 'max-w-[78px] xl:max-w-[96px] 2xl:max-w-[125px] truncate' : 'min-w-[105px] whitespace-normal no-underline'
+                        }`}
+                        title={row.txnId || 'Not generated yet'}
                       >
-                        {row.txnId || <span className="italic text-slate-400 font-semibold">null</span>}
+                        {row.txnId || <span className="italic text-slate-400 font-semibold text-[11px]">Not generated yet</span>}
                       </td>
                       <td
                         className="py-2.5 px-1.5 font-semibold text-slate-700 max-w-[98px] xl:max-w-[122px] 2xl:max-w-[155px] truncate"
@@ -311,8 +313,8 @@ export function PaymentsOverviewBottom({
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-[12px] font-extrabold text-indigo-600 underline underline-offset-2 truncate">
-                      {row.txnId || <span className="italic text-slate-400 font-semibold">null</span>}
+                    <p className={`text-[12px] font-extrabold text-indigo-600 truncate ${row.txnId ? 'underline underline-offset-2' : ''}`}>
+                      {row.txnId || <span className="italic text-slate-400 font-semibold">Not generated yet</span>}
                     </p>
                     <p className="text-[10.5px] font-semibold text-slate-400">{row.orderId}</p>
                   </div>

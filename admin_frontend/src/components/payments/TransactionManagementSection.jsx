@@ -172,7 +172,7 @@ export default function TransactionManagementSection({
       headers.join(','),
       ...list.map((r) =>
         [
-          `"${r.txnId ?? 'null'}"`,
+          `"${r.txnId || 'Not generated yet'}"`,
           `"${r.orderId}"`,
           `"${r.userId}"`,
           `"${r.name}"`,
@@ -623,7 +623,7 @@ export default function TransactionManagementSection({
                           onClick={() => onSelectTransaction?.(row)}
                           className="font-bold text-indigo-600 hover:text-indigo-800 underline underline-offset-2 decoration-indigo-300 hover:decoration-indigo-600 transition-colors cursor-pointer text-left"
                         >
-                          {row.txnId || <span className="italic text-slate-400 font-semibold">null</span>}
+                          {row.txnId || <span className="italic text-slate-400 font-semibold whitespace-nowrap">Not generated yet</span>}
                         </button>
                       </td>
 
@@ -740,7 +740,7 @@ export default function TransactionManagementSection({
                           onClick={() => onSelectTransaction?.(row)}
                           className="text-[12px] font-extrabold text-indigo-600 underline underline-offset-2 text-left truncate block"
                         >
-                          {row.txnId || <span className="italic text-slate-400 font-semibold">null</span>}
+                          {row.txnId || <span className="italic text-slate-400 font-semibold whitespace-nowrap">Not generated yet</span>}
                         </button>
                         <span className="text-[10.5px] font-semibold text-slate-400">
                           {row.orderId}

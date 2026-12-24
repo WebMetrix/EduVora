@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   Box,
   BadgePercent,
@@ -19,133 +20,31 @@ import CreateOfferModal from './CreateOfferModal';
 import EditOfferModal from './EditOfferModal';
 import PricingDetailsModal from './PricingDetailsModal';
 import PricingDeleteModal from './PricingDeleteModal';
-
-const INITIAL_PACKAGE_PRICING = [
-  {
-    id: 'pp-1',
-    packageName: 'Starter Package',
-    originalPrice: 1999,
-    offerPrice: 1199,
-    discountLabel: '40% OFF',
-    validity: '-',
-    active: true,
-  },
-  {
-    id: 'pp-2',
-    packageName: 'Growth Package',
-    originalPrice: 3999,
-    offerPrice: 2799,
-    discountLabel: '30% OFF',
-    validity: '-',
-    active: true,
-  },
-  {
-    id: 'pp-3',
-    packageName: 'Pro Package',
-    originalPrice: 6999,
-    offerPrice: 4899,
-    discountLabel: '30% OFF',
-    validity: '-',
-    active: true,
-  },
-  {
-    id: 'pp-4',
-    packageName: 'Elite Package',
-    originalPrice: 9999,
-    offerPrice: 6999,
-    discountLabel: '30% OFF',
-    validity: '-',
-    active: true,
-  },
-];
-
-const INITIAL_OFFERS = [
-  {
-    id: 'off-1',
-    title: 'Diwali Special Offer',
-    offerType: 'Percentage',
-    discount: '40%',
-    applicablePackages: 'All Packages',
-    validityPeriod: '01 Nov 2026 – 10 Nov 2026',
-    active: true,
-    themeId: 'diwali',
-  },
-  {
-    id: 'off-2',
-    title: 'New Year Discount',
-    offerType: 'Percentage',
-    discount: '30%',
-    applicablePackages: 'Pro, Elite',
-    validityPeriod: '01 Jan 2027 – 07 Jan 2027',
-    active: true,
-    themeId: 'newyear',
-  },
-  {
-    id: 'off-3',
-    title: 'Early Bird Offer',
-    offerType: 'Fixed Amount',
-    discount: '₹500',
-    applicablePackages: 'Growth, Pro',
-    validityPeriod: '-',
-    active: true,
-    themeId: 'earlybird',
-  },
-  {
-    id: 'off-4',
-    title: 'Referral Bonus Offer',
-    offerType: 'Percentage',
-    discount: '10%',
-    applicablePackages: 'All Packages',
-    validityPeriod: '-',
-    active: false,
-    themeId: 'referral',
-  },
-];
-
-const OFFER_HISTORY_LOGS = [
-  {
-    id: 'HIS-301',
-    date: '01 Nov 2026, 10:15 AM',
-    target: 'Diwali Special Offer',
-    change: 'Activated 40% campaign for All Packages',
-    actor: 'Admin User',
-    status: 'Active',
-  },
-  {
-    id: 'HIS-298',
-    date: '29 Oct 2026, 04:40 PM',
-    target: 'Starter Package',
-    change: 'Updated Offer Price ₹1,299 → ₹1,199 (40% OFF)',
-    actor: 'Admin User',
-    status: 'Applied',
-  },
-  {
-    id: 'HIS-294',
-    date: '26 Oct 2026, 02:10 PM',
-    target: 'Early Bird Offer',
-    change: 'Created ₹500 flat discount for Growth & Pro packages',
-    actor: 'Finance Ops',
-    status: 'Applied',
-  },
-  {
-    id: 'HIS-289',
-    date: '20 Oct 2026, 06:00 PM',
-    target: 'Referral Bonus Offer',
-    change: 'Paused 10% referral bonus campaign post review',
-    actor: 'Admin User',
-    status: 'Inactive',
-  },
-];
+import {
+  fetchPricingAndOffers,
+  updateAdminPackagePricing,
+  toggleAdminPackagePricing,
+  resetAdminPackagePricing,
+  saveAdminOffer,
+  toggleAdminOffer,
+  deleteAdminOffer,
+} from '../../redux/slices/packageSlice';
 
 export default function PricingOffersSection({
   onToast,
   createOpen,
   onCloseCreate,
 }) {
-  const [subTab, setSubTab] = useState('pricing'); // 'pricing' | 'offers' | 'history'
-  const [packagePricing, setPackagePricing] = useState(INITIAL_PACKAGE_PRICING);
-  const [offers, setOffers] = useState(INITIAL_OFFERS);
+  const dispatch = useDispatch();
+  const {
+    packagePricing,
+    offers,
+    pricingHistory,
+    pricingPackages,
+    loading,
+  } = useSelector((state) => state.package);
 
+  const [subTab, setSubTab] = useState('pricing');
   const [pkgSearch, setPkgSearch] = useState('');
   const [offerSearch, setOfferSearch] = useState('');
   const [offerFilter, setOfferFilter] = useState('all');
@@ -153,8 +52,16 @@ export default function PricingOffersSection({
 
   const [editingPricingRow, setEditingPricingRow] = useState(null);
   const [editingOffer, setEditingOffer] = useState(null);
-  const [viewingDetail, setViewingDetail] = useState(null); // { kind: 'package' | 'offer', data }
+  const [viewingDetail, setViewingDetail] = useState(null);
   const [deletingTarget, setDeletingTarget] = useState(null);
+
+  const loadPricing = useCallback(() => {
+    dispatch(fetchPricingAndOffers());
+  }, [dispatch]);
+
+  useEffect(() => {
+    loadPricing();
+  }, [loadPricing]);
 
   const filteredPricing = useMemo(() => {
     const q = pkgSearch.trim().toLowerCase();
@@ -180,76 +87,98 @@ export default function PricingOffersSection({
 
   const filteredHistory = useMemo(() => {
     const q = historySearch.trim().toLowerCase();
-    if (!q) return OFFER_HISTORY_LOGS;
-    return OFFER_HISTORY_LOGS.filter(
+    if (!q) return pricingHistory;
+    return pricingHistory.filter(
       (h) =>
         h.target.toLowerCase().includes(q) ||
         h.change.toLowerCase().includes(q) ||
         h.id.toLowerCase().includes(q)
     );
-  }, [historySearch]);
+  }, [pricingHistory, historySearch]);
 
-  const togglePricingStatus = (id) => {
-    setPackagePricing((prev) =>
-      prev.map((row) => {
-        if (row.id !== id) return row;
-        const nextActive = !row.active;
-        onToast?.(
-          nextActive ? 'success' : 'info',
-          `${row.packageName} pricing ${nextActive ? 'activated' : 'paused'}.`
-        );
-        return { ...row, active: nextActive };
-      })
-    );
-  };
-
-  const toggleOfferStatus = (id) => {
-    setOffers((prev) =>
-      prev.map((row) => {
-        if (row.id !== id) return row;
-        const nextActive = !row.active;
-        onToast?.(
-          nextActive ? 'success' : 'info',
-          `Offer "${row.title}" ${nextActive ? 'activated' : 'deactivated'}.`
-        );
-        return { ...row, active: nextActive };
-      })
-    );
-  };
-
-  const handleSavePricing = (updated) => {
-    setPackagePricing((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
-    onToast?.('success', `Updated pricing for ${updated.packageName}.`);
-    setEditingPricingRow(null);
-  };
-
-  const handleSaveOffer = (saved) => {
-    if (editingOffer) {
-      setOffers((prev) => prev.map((o) => (o.id === saved.id ? saved : o)));
-      onToast?.('success', `Updated offer "${saved.title}".`);
-      setEditingOffer(null);
-    } else {
-      setOffers((prev) => [saved, ...prev]);
-      onToast?.('success', `Created offer "${saved.title}".`);
-      onCloseCreate?.();
+  const togglePricingStatus = async (row) => {
+    try {
+      await dispatch(toggleAdminPackagePricing(row.packageId || row.id)).unwrap();
+      onToast?.(
+        !row.active ? 'success' : 'info',
+        `${row.packageName} pricing ${!row.active ? 'activated' : 'paused'}.`
+      );
+      loadPricing();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to toggle pricing status.');
     }
   };
 
-  const handleConfirmDelete = () => {
+  const toggleOfferStatus = async (row) => {
+    try {
+      await dispatch(toggleAdminOffer(row.offerId || row.id)).unwrap();
+      onToast?.(
+        !row.active ? 'success' : 'info',
+        `Offer "${row.title}" ${!row.active ? 'activated' : 'deactivated'}.`
+      );
+      loadPricing();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to toggle offer status.');
+    }
+  };
+
+  const handleSavePricing = async (updated) => {
+    try {
+      await dispatch(
+        updateAdminPackagePricing({
+          packageId: updated.packageId || updated.id,
+          originalPrice: updated.originalPrice,
+          offerPrice: updated.offerPrice,
+          validity: updated.validity,
+          active: updated.active,
+        })
+      ).unwrap();
+      onToast?.('success', `Updated pricing for ${updated.packageName}.`);
+      setEditingPricingRow(null);
+      loadPricing();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to update package pricing.');
+    }
+  };
+
+  const handleSaveOffer = async (saved) => {
+    try {
+      const res = await dispatch(saveAdminOffer(saved)).unwrap();
+      onToast?.('success', res?.message || `Saved offer "${saved.title}".`);
+      if (editingOffer) {
+        setEditingOffer(null);
+      } else {
+        onCloseCreate?.();
+      }
+      loadPricing();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to save offer.');
+    }
+  };
+
+  const handleConfirmDelete = async () => {
     if (!deletingTarget) return;
-    if (deletingTarget.kind === 'package') {
-      setPackagePricing((prev) => prev.filter((r) => r.id !== deletingTarget.data.id));
-      onToast?.('success', `Removed pricing row for ${deletingTarget.data.packageName}.`);
-    } else {
-      setOffers((prev) => prev.filter((o) => o.id !== deletingTarget.data.id));
-      onToast?.('success', `Deleted offer "${deletingTarget.data.title}".`);
+    try {
+      if (deletingTarget.kind === 'package') {
+        await dispatch(
+          resetAdminPackagePricing(deletingTarget.data.packageId || deletingTarget.data.id)
+        ).unwrap();
+        onToast?.('success', `Reset discount pricing for ${deletingTarget.data.packageName}.`);
+      } else {
+        await dispatch(
+          deleteAdminOffer(deletingTarget.data.offerId || deletingTarget.data.id)
+        ).unwrap();
+        onToast?.('success', `Deleted offer "${deletingTarget.data.title}".`);
+      }
+      setDeletingTarget(null);
+      loadPricing();
+    } catch (err) {
+      onToast?.('error', err || 'Operation failed.');
     }
-    setDeletingTarget(null);
   };
 
   const renderOffersCard = () => (
     <div className="relative rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.08)] hover:border-indigo-300 transition-all duration-300">
-      {/* Header */}
       <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-indigo-100/60 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
@@ -294,7 +223,6 @@ export default function PricingOffersSection({
         </div>
       </div>
 
-      {/* Desktop Table */}
       <div className="hidden lg:block overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
@@ -313,7 +241,7 @@ export default function PricingOffersSection({
             {filteredOffers.length === 0 ? (
               <tr>
                 <td colSpan={8} className="py-10 text-center text-slate-400 font-semibold">
-                  No offers match the current filter.
+                  {loading ? 'Loading offers...' : 'No offers match the current filter.'}
                 </td>
               </tr>
             ) : (
@@ -350,7 +278,7 @@ export default function PricingOffersSection({
                   <td className="py-3 px-3 text-center whitespace-nowrap">
                     <button
                       type="button"
-                      onClick={() => toggleOfferStatus(offer.id)}
+                      onClick={() => toggleOfferStatus(offer)}
                       className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${
                         offer.active
                           ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80 hover:bg-emerald-100/70'
@@ -402,80 +330,86 @@ export default function PricingOffersSection({
 
       {/* Mobile Stacked Cards (< lg) */}
       <div className="lg:hidden p-3.5 space-y-3">
-        {filteredOffers.map((offer, idx) => (
-          <div
-            key={offer.id}
-            className="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-3.5 flex flex-col gap-2.5"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <OfferIconTile themeId={offer.themeId} />
-                <div className="min-w-0">
-                  <span className="text-[10.5px] font-bold text-slate-400">#{idx + 1}</span>
-                  <h4 className="text-[13.5px] font-black text-indigo-700 leading-tight">
-                    {offer.title}
-                  </h4>
-                  <p className="text-[11px] text-slate-500">{offer.applicablePackages}</p>
+        {filteredOffers.length === 0 ? (
+          <div className="py-8 text-center text-[12.5px] text-slate-400 font-semibold">
+            {loading ? 'Loading offers...' : 'No offers match the current filter.'}
+          </div>
+        ) : (
+          filteredOffers.map((offer, idx) => (
+            <div
+              key={offer.id}
+              className="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-3.5 flex flex-col gap-2.5"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <OfferIconTile themeId={offer.themeId} />
+                  <div className="min-w-0">
+                    <span className="text-[10.5px] font-bold text-slate-400">#{idx + 1}</span>
+                    <h4 className="text-[13.5px] font-black text-indigo-700 leading-tight">
+                      {offer.title}
+                    </h4>
+                    <p className="text-[11px] text-slate-500">{offer.applicablePackages}</p>
+                  </div>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => toggleOfferStatus(offer)}
+                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border shrink-0 cursor-pointer ${
+                    offer.active
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+                      : 'bg-slate-100 text-slate-500 border-slate-200'
+                  }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      offer.active ? 'bg-emerald-500' : 'bg-slate-400'
+                    }`}
+                  />
+                  {offer.active ? 'Active' : 'Inactive'}
+                </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => toggleOfferStatus(offer.id)}
-                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border shrink-0 cursor-pointer ${
-                  offer.active
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
-                    : 'bg-slate-100 text-slate-500 border-slate-200'
-                }`}
-              >
-                <span
-                  className={`w-1.5 h-1.5 rounded-full ${
-                    offer.active ? 'bg-emerald-500' : 'bg-slate-400'
-                  }`}
-                />
-                {offer.active ? 'Active' : 'Inactive'}
-              </button>
-            </div>
+              <div className="flex items-center justify-between text-[12px] bg-white rounded-xl p-2.5 border border-slate-200/70">
+                <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">
+                  {offer.offerType}
+                </span>
+                <span className="font-black text-slate-900 text-[14px]">{offer.discount}</span>
+              </div>
 
-            <div className="flex items-center justify-between text-[12px] bg-white rounded-xl p-2.5 border border-slate-200/70">
-              <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold">
-                {offer.offerType}
-              </span>
-              <span className="font-black text-slate-900 text-[14px]">{offer.discount}</span>
-            </div>
+              {offer.validityPeriod !== '-' && (
+                <p className="text-[11px] text-slate-600 inline-flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-indigo-500" />
+                  {offer.validityPeriod}
+                </p>
+              )}
 
-            {offer.validityPeriod !== '-' && (
-              <p className="text-[11px] text-slate-600 inline-flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-indigo-500" />
-                {offer.validityPeriod}
-              </p>
-            )}
-
-            <div className="grid grid-cols-3 gap-2 pt-1 border-t border-slate-200/70">
-              <button
-                type="button"
-                onClick={() => setEditingOffer(offer)}
-                className="py-2 rounded-xl border border-indigo-200 bg-white text-indigo-600 text-[11.5px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
-              >
-                <Edit2 className="w-3.5 h-3.5" /> Edit
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewingDetail({ kind: 'offer', data: offer })}
-                className="py-2 rounded-xl border border-indigo-200 bg-white text-indigo-600 text-[11.5px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
-              >
-                <Eye className="w-3.5 h-3.5" /> View
-              </button>
-              <button
-                type="button"
-                onClick={() => setDeletingTarget({ kind: 'offer', data: offer })}
-                className="py-2 rounded-xl border border-rose-200 bg-rose-50/70 text-rose-600 text-[11.5px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
-              >
-                <Trash2 className="w-3.5 h-3.5" /> Delete
-              </button>
+              <div className="grid grid-cols-3 gap-2 pt-1 border-t border-slate-200/70">
+                <button
+                  type="button"
+                  onClick={() => setEditingOffer(offer)}
+                  className="py-2 rounded-xl border border-indigo-200 bg-white text-indigo-600 text-[11.5px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <Edit2 className="w-3.5 h-3.5" /> Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewingDetail({ kind: 'offer', data: offer })}
+                  className="py-2 rounded-xl border border-indigo-200 bg-white text-indigo-600 text-[11.5px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <Eye className="w-3.5 h-3.5" /> View
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDeletingTarget({ kind: 'offer', data: offer })}
+                  className="py-2 rounded-xl border border-rose-200 bg-rose-50/70 text-rose-600 text-[11.5px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" /> Delete
+                </button>
+              </div>
             </div>
-          </div>
-        ))}
+          ))
+        )}
       </div>
     </div>
   );
@@ -528,7 +462,6 @@ export default function PricingOffersSection({
 
       {subTab === 'pricing' && (
         <>
-          {/* Card 1: Package Pricing */}
           <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.08)] hover:border-indigo-300 transition-all duration-300">
             <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-indigo-100/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
@@ -552,7 +485,6 @@ export default function PricingOffersSection({
               </div>
             </div>
 
-            {/* Desktop Table */}
             <div className="hidden lg:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
@@ -594,7 +526,7 @@ export default function PricingOffersSection({
                       <td className="py-3 px-3 text-center whitespace-nowrap">
                         <button
                           type="button"
-                          onClick={() => togglePricingStatus(row.id)}
+                          onClick={() => togglePricingStatus(row)}
                           className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${
                             row.active
                               ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80 hover:bg-emerald-100/70'
@@ -630,7 +562,7 @@ export default function PricingOffersSection({
                           <button
                             type="button"
                             onClick={() => setDeletingTarget({ kind: 'package', data: row })}
-                            title="Remove Pricing"
+                            title="Reset Discount"
                             className="w-8 h-8 rounded-lg border border-rose-200/80 bg-white hover:bg-rose-50 text-rose-500 inline-flex items-center justify-center shadow-2xs cursor-pointer transition-colors"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -643,7 +575,6 @@ export default function PricingOffersSection({
               </table>
             </div>
 
-            {/* Mobile Stacked Cards (< lg) */}
             <div className="lg:hidden p-3.5 space-y-3">
               {filteredPricing.map((row, idx) => (
                 <div
@@ -663,7 +594,7 @@ export default function PricingOffersSection({
 
                     <button
                       type="button"
-                      onClick={() => togglePricingStatus(row.id)}
+                      onClick={() => togglePricingStatus(row)}
                       className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border cursor-pointer ${
                         row.active
                           ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
@@ -719,7 +650,7 @@ export default function PricingOffersSection({
                       onClick={() => setDeletingTarget({ kind: 'package', data: row })}
                       className="py-2 rounded-xl border border-rose-200 bg-rose-50/70 text-rose-600 text-[11.5px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
                     >
-                      <Trash2 className="w-3.5 h-3.5" /> Delete
+                      <Trash2 className="w-3.5 h-3.5" /> Reset
                     </button>
                   </div>
                 </div>
@@ -727,7 +658,6 @@ export default function PricingOffersSection({
             </div>
           </div>
 
-          {/* Card 2: Active Offers & Discounts */}
           {renderOffersCard()}
         </>
       )}
@@ -770,26 +700,34 @@ export default function PricingOffersSection({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-[12.5px]">
-                {filteredHistory.map((log) => (
-                  <tr key={log.id} className="hover:bg-indigo-50/30 transition-colors">
-                    <td className="py-3 px-4 font-bold text-indigo-600">{log.id}</td>
-                    <td className="py-3 px-4 text-slate-600 whitespace-nowrap">{log.date}</td>
-                    <td className="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">{log.target}</td>
-                    <td className="py-3 px-4 text-slate-700">{log.change}</td>
-                    <td className="py-3 px-4 font-semibold text-slate-700 whitespace-nowrap">{log.actor}</td>
-                    <td className="py-3 px-4 text-center">
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-                          log.status === 'Inactive'
-                            ? 'bg-slate-100 text-slate-600 border-slate-200'
-                            : 'bg-emerald-50 text-emerald-700 border-emerald-200/70'
-                        }`}
-                      >
-                        {log.status}
-                      </span>
+                {filteredHistory.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-10 text-center text-slate-400 font-semibold">
+                      No pricing or offer change logs yet.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  filteredHistory.map((log) => (
+                    <tr key={log.id} className="hover:bg-indigo-50/30 transition-colors">
+                      <td className="py-3 px-4 font-bold text-indigo-600">{log.id}</td>
+                      <td className="py-3 px-4 text-slate-600 whitespace-nowrap">{log.date}</td>
+                      <td className="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">{log.target}</td>
+                      <td className="py-3 px-4 text-slate-700">{log.change}</td>
+                      <td className="py-3 px-4 font-semibold text-slate-700 whitespace-nowrap">{log.actor}</td>
+                      <td className="py-3 px-4 text-center">
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                            log.status === 'Inactive'
+                              ? 'bg-slate-100 text-slate-600 border-slate-200'
+                              : 'bg-emerald-50 text-emerald-700 border-emerald-200/70'
+                          }`}
+                        >
+                          {log.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -825,12 +763,14 @@ export default function PricingOffersSection({
 
       <CreateOfferModal
         isOpen={Boolean(createOpen)}
+        packages={pricingPackages}
         onClose={() => onCloseCreate?.()}
         onSave={handleSaveOffer}
       />
 
       <EditOfferModal
         offer={editingOffer}
+        packages={pricingPackages}
         isOpen={Boolean(editingOffer)}
         onClose={() => setEditingOffer(null)}
         onSave={handleSaveOffer}

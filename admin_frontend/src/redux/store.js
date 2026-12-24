@@ -8,6 +8,8 @@ import networkReducer from './slices/networkSlice';
 import userReducer from './slices/userSlice';
 import walletReducer from './slices/walletSlice';
 import contentReducer from './slices/contentSlice';
+import packageReducer from './slices/packageSlice';
+import rankReducer from './slices/rankSlice';
 
 export const store = configureStore({
   reducer: {
@@ -20,6 +22,8 @@ export const store = configureStore({
     user: userReducer,
     wallet: walletReducer,
     content: contentReducer,
+    package: packageReducer,
+    rank: rankReducer,
   },
 });
 

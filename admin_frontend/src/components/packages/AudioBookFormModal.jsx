@@ -4,16 +4,18 @@ import CustomSelect from '../common/CustomSelect';
 import PackageModalShell from './PackageModalShell';
 import { AUDIO_COVER_THEMES, AUDIO_CATEGORIES } from './audioBookConfig';
 
-export function AudioBookFormModal({ isOpen, onClose, initialBook, onSave }) {
+export function AudioBookFormModal({ isOpen, onClose, initialBook, ebooks = [], onSave }) {
   const isEditing = Boolean(initialBook);
+  const [audioFile, setAudioFile] = useState(null);
   const [form, setForm] = useState({
     code: '',
     title: '',
+    ebookId: '',
     description: '',
     category: 'Productivity',
     language: 'English',
-    duration: '2:15:00',
-    fileSize: '120.0 MB',
+    duration: '0:00:00',
+    fileSize: '12.0 MB',
     fileName: '',
     coverTheme: 'amber',
     visible: true,
@@ -25,30 +27,35 @@ export function AudioBookFormModal({ isOpen, onClose, initialBook, onSave }) {
   useEffect(() => {
     if (!isOpen) return;
     setError('');
+    setAudioFile(null);
+    const defaultEbookId = ebooks[0]?.ebookId ? String(ebooks[0].ebookId) : '';
+
     if (initialBook) {
       setForm({
-        code: initialBook.code,
-        title: initialBook.title,
-        description: initialBook.description,
-        category: initialBook.category,
-        language: initialBook.language,
-        duration: initialBook.duration,
-        fileSize: initialBook.fileSize,
-        fileName: initialBook.fileName || `${initialBook.code.toLowerCase()}.mp3`,
+        code: initialBook.code || '',
+        title: initialBook.title || '',
+        ebookId: initialBook.ebookId ? String(initialBook.ebookId) : defaultEbookId,
+        description: initialBook.description || '',
+        category: initialBook.category || 'Productivity',
+        language: initialBook.language || 'English',
+        duration: initialBook.duration || '0:00:00',
+        fileSize: initialBook.fileSize || '12.0 MB',
+        fileName: initialBook.fileName || '',
         coverTheme: initialBook.coverTheme || 'amber',
-        visible: initialBook.visible,
-        featured: initialBook.featured,
-        active: initialBook.active,
+        visible: initialBook.visible ?? true,
+        featured: Boolean(initialBook.featured),
+        active: initialBook.active ?? true,
       });
     } else {
       setForm({
-        code: `ABK0${Math.floor(Math.random() * 40) + 11}`,
+        code: '',
         title: '',
+        ebookId: defaultEbookId,
         description: '',
         category: 'Productivity',
         language: 'English',
-        duration: '2:10:00',
-        fileSize: '118.5 MB',
+        duration: '0:00:00',
+        fileSize: '',
         fileName: '',
         coverTheme: 'tech',
         visible: true,
@@ -56,14 +63,15 @@ export function AudioBookFormModal({ isOpen, onClose, initialBook, onSave }) {
         active: true,
       });
     }
-  }, [isOpen, initialBook]);
+  }, [isOpen, initialBook, ebooks]);
 
   if (!isOpen) return null;
 
   const handleAudioPick = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const mb = `${Math.max(1.2, file.size / (1024 * 1024)).toFixed(1)} MB`;
+    const mb = `${Math.max(0.2, file.size / (1024 * 1024)).toFixed(1)} MB`;
+    setAudioFile(file);
     setForm((prev) => ({
       ...prev,
       fileName: file.name,
@@ -73,33 +81,54 @@ export function AudioBookFormModal({ isOpen, onClose, initialBook, onSave }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!form.title.trim() || !form.code.trim()) {
-      setError('Audio Book Title and Code are required.');
+    if (!form.title.trim()) {
+      setError('Audio Book Title is required.');
       return;
     }
-    if (!form.duration.trim()) {
-      setError('Duration is required.');
+
+    const chapterId = initialBook?.chapterId || initialBook?.id || null;
+    if (audioFile) {
+      const fd = new FormData();
+      fd.append('audioFile', audioFile);
+      if (form.code.trim()) fd.append('code', form.code.trim().toUpperCase());
+      fd.append('title', form.title.trim());
+      if (form.ebookId) fd.append('ebookId', form.ebookId);
+      fd.append('description', form.description.trim());
+      fd.append('category', form.category);
+      fd.append('language', form.language);
+      fd.append('duration', form.duration.trim() || '0:00:00');
+      if (form.fileSize.trim()) fd.append('fileSize', form.fileSize.trim());
+      fd.append('coverTheme', form.coverTheme);
+      fd.append('visible', String(form.visible));
+      fd.append('featured', String(form.featured));
+      fd.append('active', String(form.active));
+      onSave({ chapterId, formData: fd });
       return;
     }
 
     onSave({
-      ...(initialBook || {}),
-      id: initialBook?.id || `abk-${Date.now()}`,
-      code: form.code.trim().toUpperCase(),
-      title: form.title.trim(),
-      description:
-        form.description.trim() || 'Narrated audio book resource available across learning packages.',
-      category: form.category,
-      language: form.language,
-      duration: form.duration.trim(),
-      fileSize: form.fileSize.trim() || '120.0 MB',
-      fileName: form.fileName || `${form.code.trim().toLowerCase()}.mp3`,
-      coverTheme: form.coverTheme,
-      visible: form.visible,
-      featured: form.featured,
-      active: form.active,
+      chapterId,
+      payload: {
+        code: form.code.trim() ? form.code.trim().toUpperCase() : undefined,
+        title: form.title.trim(),
+        ebookId: form.ebookId ? Number(form.ebookId) : undefined,
+        description: form.description.trim(),
+        category: form.category,
+        language: form.language,
+        duration: form.duration.trim() || '0:00:00',
+        fileSize: form.fileSize.trim() || '12.0 MB',
+        coverTheme: form.coverTheme,
+        visible: form.visible,
+        featured: form.featured,
+        active: form.active,
+      },
     });
   };
+
+  const ebookOptions = ebooks.map((eb) => ({
+    label: `${eb.title} (${eb.courseName || 'Course'})`,
+    value: String(eb.ebookId),
+  }));
 
   return (
     <PackageModalShell
@@ -138,13 +167,13 @@ export function AudioBookFormModal({ isOpen, onClose, initialBook, onSave }) {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label className="block text-[11.5px] font-bold text-slate-700 mb-1">
-              Audio Code *
+              Audio Code
             </label>
             <input
               type="text"
               value={form.code}
               onChange={(e) => setForm({ ...form, code: e.target.value })}
-              placeholder="ABK009"
+              placeholder="Auto (e.g. ABK001)"
               className="w-full h-10 px-3 rounded-xl border border-slate-200 text-[12.5px] font-bold text-indigo-700 focus:outline-none focus:border-indigo-400"
             />
           </div>
@@ -161,6 +190,22 @@ export function AudioBookFormModal({ isOpen, onClose, initialBook, onSave }) {
             />
           </div>
         </div>
+
+        {ebookOptions.length > 0 && (
+          <div>
+            <label className="block text-[11.5px] font-bold text-slate-700 mb-1">
+              Linked EBook
+            </label>
+            <CustomSelect
+              value={form.ebookId}
+              onChange={(val) => setForm({ ...form, ebookId: val })}
+              options={ebookOptions}
+              buttonClassName="w-full h-10 flex items-center justify-between gap-2 px-3 bg-white border border-slate-200 rounded-xl"
+              textClassName="text-[12.5px] font-bold text-slate-700 truncate"
+              iconClassName="w-3.5 h-3.5 text-slate-400 shrink-0"
+            />
+          </div>
+        )}
 
         <div>
           <label className="block text-[11.5px] font-bold text-slate-700 mb-1">
@@ -211,13 +256,13 @@ export function AudioBookFormModal({ isOpen, onClose, initialBook, onSave }) {
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="block text-[11.5px] font-bold text-slate-700 mb-1">
-              Duration (HH:MM:SS) *
+              Duration (HH:MM:SS)
             </label>
             <input
               type="text"
               value={form.duration}
               onChange={(e) => setForm({ ...form, duration: e.target.value })}
-              placeholder="2:18:45"
+              placeholder="0:18:45"
               className="w-full h-10 px-3 rounded-xl border border-slate-200 text-[12.5px] font-bold text-slate-800 focus:outline-none focus:border-indigo-400"
             />
           </div>
@@ -229,7 +274,7 @@ export function AudioBookFormModal({ isOpen, onClose, initialBook, onSave }) {
               type="text"
               value={form.fileSize}
               onChange={(e) => setForm({ ...form, fileSize: e.target.value })}
-              placeholder="128.4 MB"
+              placeholder="Auto from MP3"
               className="w-full h-10 px-3 rounded-xl border border-slate-200 text-[12.5px] font-bold text-slate-800 focus:outline-none focus:border-indigo-400"
             />
           </div>

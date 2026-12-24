@@ -463,7 +463,7 @@ export const exportOrders = async (req, res) => {
                 [
                     r.OrderNumber,
                     r.InvoiceNumber || '-',
-                    r.TransactionId || 'null',
+                    r.TransactionId || 'Not generated yet',
                     r.UserID || '-',
                     r.FullName || '-',
                     r.EmailAddress || '-',

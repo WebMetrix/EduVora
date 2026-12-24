@@ -295,7 +295,7 @@ export default function TransactionDetailsModal({
                       </span>
                       <div className="flex items-center gap-1 min-w-0">
                         <span className="text-[12.5px] sm:text-[13.5px] font-black text-indigo-700 truncate">
-                          {transaction.txnId || <span className="italic text-slate-400 font-semibold">null</span>}
+                          {transaction.txnId || <span className="italic text-slate-400 font-semibold">Not generated yet</span>}
                         </span>
                         <CopyBtn
                           fieldKey="txnId"

@@ -110,7 +110,13 @@ const navItems = [
     label: 'Rank & Achievements',
     icon: Award,
     hasSub: true,
-    subItems: ['Rank Tiers', 'Criteria Rules', 'User Achievements']
+    subItems: [
+      { id: 'ranks-overview', label: 'Overview', path: '/ranks/overview' },
+      { id: 'rank-management', label: 'Rank Management', path: '/ranks/management' },
+      { id: 'achievement-management', label: 'Achievement Management', path: '/ranks/achievements' },
+      { id: 'rank-rules', label: 'Rank Rules', path: '/ranks/rank-rules' },
+      { id: 'achievement-rules', label: 'Achievement Rules', path: '/ranks/achievement-rules' },
+    ]
   },
   {
     id: 'kyc',
@@ -126,7 +132,7 @@ const navItems = [
     hasSub: true,
     subItems: [
       { id: 'content-overview', label: 'Overview', path: '/content/overview' },
-      { id: 'website-content', label: 'Website Content', path: '/content/website' },
+      // { id: 'website-content', label: 'Website Content', path: '/content/website' },
       { id: 'legal-documents', label: 'Legal Documents', path: '/content/legal' },
       { id: 'faq-management', label: 'FAQ Management', path: '/content/faq' },
     ]
@@ -253,12 +259,27 @@ export default function Sidebar({ isOpen, setIsOpen }) {
       } else {
         setActiveSubItem('package-management');
       }
+    } else if (location.pathname.startsWith('/ranks')) {
+      setActiveItem('ranks');
+      setOpenAccordions((prev) => ({ ...prev, ranks: true }));
+      if (location.pathname.includes('/management')) {
+        setActiveSubItem('rank-management');
+      } else if (location.pathname.includes('/achievements')) {
+        setActiveSubItem('achievement-management');
+      } else if (location.pathname.includes('/rank-rules')) {
+        setActiveSubItem('rank-rules');
+      } else if (location.pathname.includes('/achievement-rules')) {
+        setActiveSubItem('achievement-rules');
+      } else {
+        setActiveSubItem('ranks-overview');
+      }
     } else if (location.pathname.startsWith('/content')) {
       setActiveItem('content');
       setOpenAccordions((prev) => ({ ...prev, content: true }));
-      if (location.pathname.includes('/website')) {
-        setActiveSubItem('website-content');
-      } else if (location.pathname.includes('/legal')) {
+      // if (location.pathname.includes('/website')) {
+      //   setActiveSubItem('website-content');
+      // } else
+      if (location.pathname.includes('/legal')) {
         setActiveSubItem('legal-documents');
       } else if (location.pathname.includes('/faq')) {
         setActiveSubItem('faq-management');

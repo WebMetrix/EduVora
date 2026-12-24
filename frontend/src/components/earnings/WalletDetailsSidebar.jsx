@@ -62,7 +62,7 @@ export default function WalletDetailsSidebar({ t, loading, summary }) {
                 <span className="text-[13px] font-semibold text-slate-500">{t('earnings.wallet.details.dateCreated')}</span>
                 {summary?.CreatedDate ? (
                   <span className="text-[13px] font-bold text-slate-700">
-                    {new Date(summary.CreatedDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    {new Date(summary.CreatedDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}
                   </span>
                 ) : (
                   <span className="text-[18px] font-extrabold text-slate-400 px-2 leading-none">{t('earnings.notAvailable')}</span>
@@ -72,7 +72,7 @@ export default function WalletDetailsSidebar({ t, loading, summary }) {
                 <span className="text-[13px] font-semibold text-slate-500">{t('earnings.wallet.details.lastUpdated')}</span>
                 {summary?.ModifiedDate ? (
                   <span className="text-[13px] font-bold text-slate-700">
-                    {new Date(summary.ModifiedDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                    {new Date(summary.ModifiedDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' })}
                   </span>
                 ) : (
                   <span className="text-[18px] font-extrabold text-slate-400 px-2 leading-none">{t('earnings.notAvailable')}</span>

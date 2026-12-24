@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   Headphones,
   PauseCircle,
@@ -11,6 +12,7 @@ import {
   Edit2,
   Copy,
   Trash2,
+  Sparkles,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
@@ -20,166 +22,29 @@ import CreateAudioBookModal from './CreateAudioBookModal';
 import EditAudioBookModal from './EditAudioBookModal';
 import AudioBookDetailsModal from './AudioBookDetailsModal';
 import DeleteAudioBookModal from './DeleteAudioBookModal';
-
-const INITIAL_AUDIO_BOOKS = [
-  {
-    id: 'abk-1',
-    code: 'ABK001',
-    title: 'Productivity Mastery',
-    description: 'Boost focus, manage time and do more.',
-    category: 'Productivity',
-    language: 'English',
-    duration: '2:18:45',
-    fileSize: '128.4 MB',
-    visible: true,
-    featured: true,
-    active: true,
-    coverTheme: 'amber',
-    fileName: 'productivity-mastery.mp3',
-  },
-  {
-    id: 'abk-2',
-    code: 'ABK002',
-    title: 'AI for Everyone',
-    description: 'A practical guide to Artificial Intelligence.',
-    category: 'AI & Technology',
-    language: 'English',
-    duration: '3:05:10',
-    fileSize: '176.2 MB',
-    visible: true,
-    featured: true,
-    active: true,
-    coverTheme: 'tech',
-    fileName: 'ai-for-everyone.mp3',
-  },
-  {
-    id: 'abk-3',
-    code: 'ABK003',
-    title: 'Personal Finance Basics',
-    description: 'Learn to manage, save and grow wealth.',
-    category: 'Finance',
-    language: 'English',
-    duration: '2:02:31',
-    fileSize: '112.6 MB',
-    visible: true,
-    featured: false,
-    active: true,
-    coverTheme: 'emerald',
-    fileName: 'personal-finance-basics.mp3',
-  },
-  {
-    id: 'abk-4',
-    code: 'ABK004',
-    title: 'Mindfulness & Meditation',
-    description: 'Reduce stress and improve well-being.',
-    category: 'Health & Wellness',
-    language: 'English',
-    duration: '1:46:20',
-    fileSize: '98.3 MB',
-    visible: true,
-    featured: true,
-    active: true,
-    coverTheme: 'calm',
-    fileName: 'mindfulness-meditation.mp3',
-  },
-  {
-    id: 'abk-5',
-    code: 'ABK005',
-    title: 'Leadership Essentials',
-    description: 'Build leadership skills for real growth.',
-    category: 'Leadership',
-    language: 'English',
-    duration: '2:55:08',
-    fileSize: '164.7 MB',
-    visible: true,
-    featured: false,
-    active: false,
-    coverTheme: 'chess',
-    fileName: 'leadership-essentials.mp3',
-  },
-  {
-    id: 'abk-6',
-    code: 'ABK006',
-    title: 'Goal Setting & Habits',
-    description: 'Set clear goals and build lasting habits.',
-    category: 'Self Improvement',
-    language: 'English',
-    duration: '1:52:09',
-    fileSize: '110.1 MB',
-    visible: true,
-    featured: false,
-    active: true,
-    coverTheme: 'target',
-    fileName: 'goal-setting-habits.mp3',
-  },
-  {
-    id: 'abk-7',
-    code: 'ABK007',
-    title: 'Communication Skills',
-    description: 'Speak with confidence and clarity.',
-    category: 'Soft Skills',
-    language: 'English',
-    duration: '2:08:37',
-    fileSize: '120.5 MB',
-    visible: true,
-    featured: false,
-    active: true,
-    coverTheme: 'studio',
-    fileName: 'communication-skills.mp3',
-  },
-  {
-    id: 'abk-8',
-    code: 'ABK008',
-    title: 'Startup Fundamentals',
-    description: 'From idea to a successful startup.',
-    category: 'Entrepreneurship',
-    language: 'English',
-    duration: '3:10:22',
-    fileSize: '182.9 MB',
-    visible: true,
-    featured: true,
-    active: true,
-    coverTheme: 'rocket',
-    fileName: 'startup-fundamentals.mp3',
-  },
-  {
-    id: 'abk-9',
-    code: 'ABK009',
-    title: 'Strategic Negotiation',
-    description: 'Win high-stakes conversations ethically.',
-    category: 'Leadership',
-    language: 'English',
-    duration: '2:24:15',
-    fileSize: '134.8 MB',
-    visible: true,
-    featured: false,
-    active: true,
-    coverTheme: 'chess',
-    fileName: 'strategic-negotiation.mp3',
-  },
-  {
-    id: 'abk-10',
-    code: 'ABK010',
-    title: 'Wealth & Cashflow Habits',
-    description: 'Everyday systems for financial stability.',
-    category: 'Finance',
-    language: 'Hindi',
-    duration: '1:58:40',
-    fileSize: '108.2 MB',
-    visible: true,
-    featured: false,
-    active: true,
-    coverTheme: 'emerald',
-    fileName: 'wealth-cashflow-habits.mp3',
-  },
-];
+import {
+  fetchAdminAudioBooks,
+  saveAdminAudioBook,
+  toggleAdminAudioBook,
+  duplicateAdminAudioBook,
+  deleteAdminAudioBook,
+  triggerChapterAudioConversion,
+} from '../../redux/slices/packageSlice';
 
 export default function AudioBookManagementSection({
   onToast,
   createOpen,
   onCloseCreate,
 }) {
-  const [audioBooks, setAudioBooks] = useState(INITIAL_AUDIO_BOOKS);
+  const dispatch = useDispatch();
+  const {
+    audiobooks,
+    audioStats,
+    audioPagination,
+    ebooksCatalogForAudio,
+    loading,
+  } = useSelector((state) => state.package);
+
   const [draftFilters, setDraftFilters] = useState({
     search: '',
     category: 'all',
@@ -194,74 +59,36 @@ export default function AudioBookManagementSection({
   const [viewingBook, setViewingBook] = useState(null);
   const [deletingBook, setDeletingBook] = useState(null);
 
-  const hasActiveFilters = useMemo(() => {
-    return (
-      appliedFilters.search.trim() !== '' ||
-      appliedFilters.category !== 'all' ||
-      appliedFilters.language !== 'all' ||
-      appliedFilters.status !== 'all'
+  const loadAudioBooks = useCallback(() => {
+    dispatch(
+      fetchAdminAudioBooks({
+        ...appliedFilters,
+        page,
+        limit: pageSize,
+      })
     );
-  }, [appliedFilters]);
+  }, [dispatch, appliedFilters, page]);
 
-  const filteredBooks = useMemo(() => {
-    const q = appliedFilters.search.trim().toLowerCase();
-    return audioBooks.filter((b) => {
-      if (appliedFilters.category !== 'all' && b.category !== appliedFilters.category) return false;
-      if (appliedFilters.language !== 'all' && b.language !== appliedFilters.language) return false;
-      if (appliedFilters.status === 'active' && !b.active) return false;
-      if (appliedFilters.status === 'inactive' && b.active) return false;
-      if (q) {
-        const hit =
-          b.code.toLowerCase().includes(q) ||
-          b.title.toLowerCase().includes(q) ||
-          b.category.toLowerCase().includes(q) ||
-          b.description.toLowerCase().includes(q);
-        if (!hit) return false;
-      }
-      return true;
-    });
-  }, [audioBooks, appliedFilters]);
+  useEffect(() => {
+    loadAudioBooks();
+  }, [loadAudioBooks]);
 
-  const addedDelta = audioBooks.length - INITIAL_AUDIO_BOOKS.length;
-  const totalCatalogCount = hasActiveFilters ? filteredBooks.length : 48 + addedDelta;
+  // Auto-refresh while any worker conversion job is running
+  useEffect(() => {
+    const hasPending = audiobooks.some((b) =>
+      ['QUEUED', 'EXTRACTING', 'SCRIPTING', 'SYNTHESIZING'].includes(b.conversionStatus)
+    );
+    if (!hasPending) return undefined;
+    const timer = setInterval(() => loadAudioBooks(), 6000);
+    return () => clearInterval(timer);
+  }, [audiobooks, loadAudioBooks]);
 
-  const activeDelta =
-    audioBooks.filter((b) => b.active).length - INITIAL_AUDIO_BOOKS.filter((b) => b.active).length;
-  const inactiveDelta =
-    audioBooks.filter((b) => !b.active).length -
-    INITIAL_AUDIO_BOOKS.filter((b) => !b.active).length;
-  const featuredDelta =
-    audioBooks.filter((b) => b.featured).length -
-    INITIAL_AUDIO_BOOKS.filter((b) => b.featured).length;
-
-  const activeDisplay = hasActiveFilters
-    ? filteredBooks.filter((b) => b.active).length
-    : 44 + activeDelta;
-  const inactiveDisplay = hasActiveFilters
-    ? filteredBooks.filter((b) => !b.active).length
-    : 3 + inactiveDelta;
-  const featuredDisplay = hasActiveFilters
-    ? filteredBooks.filter((b) => b.featured).length
-    : 6 + featuredDelta;
-
-  const totalPages = Math.max(1, Math.ceil(totalCatalogCount / pageSize));
+  const totalCatalogCount = audioPagination?.total ?? audiobooks.length;
+  const totalPages = Math.max(1, audioPagination?.totalPages || 1);
   const safePage = Math.min(page, totalPages);
 
-  const pagedBooks = useMemo(() => {
-    if (hasActiveFilters) {
-      return filteredBooks.slice((safePage - 1) * pageSize, safePage * pageSize);
-    }
-    const start = ((safePage - 1) * pageSize) % filteredBooks.length;
-    const out = [];
-    for (let i = 0; i < Math.min(pageSize, filteredBooks.length); i++) {
-      out.push(filteredBooks[(start + i) % filteredBooks.length]);
-    }
-    return out;
-  }, [filteredBooks, hasActiveFilters, safePage, pageSize]);
-
-  const showingFrom = filteredBooks.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
-  const showingTo =
-    filteredBooks.length === 0 ? 0 : Math.min(safePage * pageSize, totalCatalogCount);
+  const showingFrom = totalCatalogCount === 0 ? 0 : (safePage - 1) * pageSize + 1;
+  const showingTo = Math.min(safePage * pageSize, totalCatalogCount);
 
   const handleApply = (e) => {
     e.preventDefault();
@@ -281,60 +108,74 @@ export default function AudioBookManagementSection({
     setPage(1);
   };
 
-  const toggleField = (id, field) => {
-    setAudioBooks((prev) =>
-      prev.map((b) => {
-        if (b.id !== id) return b;
-        const nextVal = !b[field];
-        const msgMap = {
-          visible: `"${b.title}" visibility set to ${nextVal ? 'Visible' : 'Hidden'}.`,
-          featured: `"${b.title}" ${nextVal ? 'marked as Featured' : 'removed from Featured'}.`,
-          active: `"${b.title}" marked as ${nextVal ? 'Active' : 'Inactive'}.`,
-        };
-        onToast?.(nextVal ? 'success' : 'info', msgMap[field]);
-        return { ...b, [field]: nextVal };
-      })
-    );
-  };
-
-  const handleDuplicate = (book) => {
-    const code = `ABK${String(audioBooks.length + 1).padStart(3, '0')}`;
-    const clone = {
-      ...book,
-      id: `abk-${Date.now()}`,
-      code,
-      title: `${book.title} (Copy)`,
-      active: false,
-      featured: false,
-    };
-    setAudioBooks((prev) => [clone, ...prev]);
-    onToast?.('success', `Duplicated "${book.title}" as ${code}.`);
-  };
-
-  const handleSaveModal = (saved) => {
-    if (editingBook) {
-      setAudioBooks((prev) => prev.map((b) => (b.id === saved.id ? saved : b)));
-      onToast?.('success', `Updated audio book "${saved.title}".`);
-      setEditingBook(null);
-    } else {
-      setAudioBooks((prev) => [saved, ...prev]);
-      onToast?.('success', `Created audio book "${saved.title}".`);
-      onCloseCreate?.();
+  const toggleField = async (book, field) => {
+    try {
+      await dispatch(toggleAdminAudioBook({ chapterId: book.id, field })).unwrap();
+      const nextVal = !book[field];
+      const msgMap = {
+        visible: `"${book.title}" visibility set to ${nextVal ? 'Visible' : 'Hidden'}.`,
+        featured: `"${book.title}" ${nextVal ? 'marked as Featured' : 'removed from Featured'}.`,
+        active: `"${book.title}" marked as ${nextVal ? 'Active' : 'Inactive'}.`,
+      };
+      onToast?.(nextVal ? 'success' : 'info', msgMap[field]);
+      loadAudioBooks();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to update audio book.');
     }
   };
 
-  const handleConfirmDelete = () => {
+  const handleDuplicate = async (book) => {
+    try {
+      await dispatch(duplicateAdminAudioBook(book.id)).unwrap();
+      onToast?.('success', `Duplicated "${book.title}".`);
+      loadAudioBooks();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to duplicate audio book.');
+    }
+  };
+
+  const handleSaveModal = async (submitData) => {
+    try {
+      const res = await dispatch(saveAdminAudioBook(submitData)).unwrap();
+      onToast?.('success', res?.message || 'Audio book saved.');
+      if (editingBook) {
+        setEditingBook(null);
+      } else {
+        onCloseCreate?.();
+      }
+      loadAudioBooks();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to save audio book.');
+    }
+  };
+
+  const handleConfirmDelete = async () => {
     if (!deletingBook) return;
-    setAudioBooks((prev) => prev.filter((b) => b.id !== deletingBook.id));
-    onToast?.('success', `Deleted audio book "${deletingBook.title}".`);
-    setDeletingBook(null);
+    try {
+      await dispatch(deleteAdminAudioBook(deletingBook.id)).unwrap();
+      onToast?.('success', `Deleted audio book "${deletingBook.title}".`);
+      setDeletingBook(null);
+      loadAudioBooks();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to delete audio book.');
+    }
+  };
+
+  const handleConvertAudio = async (book) => {
+    try {
+      const res = await dispatch(triggerChapterAudioConversion(book.id)).unwrap();
+      onToast?.(res?.workerEnqueued ? 'success' : 'info', res?.message || 'Audio conversion queued.');
+      loadAudioBooks();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to start AI audio conversion.');
+    }
   };
 
   const kpiCards = [
     {
       id: 'total-audio',
       title: 'Total Audio Books',
-      value: String(totalCatalogCount),
+      value: String(audioStats.total || 0),
       icon: Headphones,
       iconBg: 'bg-indigo-100/80',
       iconColor: 'text-indigo-600',
@@ -343,7 +184,7 @@ export default function AudioBookManagementSection({
     {
       id: 'active-audio',
       title: 'Active',
-      value: String(activeDisplay),
+      value: String(audioStats.active || 0),
       icon: Headphones,
       iconBg: 'bg-emerald-100/80',
       iconColor: 'text-emerald-600',
@@ -352,7 +193,7 @@ export default function AudioBookManagementSection({
     {
       id: 'inactive-audio',
       title: 'Inactive',
-      value: String(inactiveDisplay),
+      value: String(audioStats.inactive || 0),
       icon: PauseCircle,
       iconBg: 'bg-amber-100/80',
       iconColor: 'text-amber-600',
@@ -361,7 +202,7 @@ export default function AudioBookManagementSection({
     {
       id: 'featured-audio',
       title: 'Featured',
-      value: String(featuredDisplay),
+      value: String(audioStats.featured || 0),
       icon: Star,
       iconBg: 'bg-violet-100/80',
       iconColor: 'text-violet-600',
@@ -512,14 +353,20 @@ export default function AudioBookManagementSection({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-[12px]">
-              {pagedBooks.length === 0 ? (
+              {loading && audiobooks.length === 0 ? (
                 <tr>
                   <td colSpan={11} className="py-12 text-center text-slate-400 font-semibold">
-                    No audio books match the selected filters.
+                    Loading audio books...
+                  </td>
+                </tr>
+              ) : audiobooks.length === 0 ? (
+                <tr>
+                  <td colSpan={11} className="py-12 text-center text-slate-400 font-semibold">
+                    No audio books found. Upload an EBook PDF to auto-generate one, or click "Create Audio Book".
                   </td>
                 </tr>
               ) : (
-                pagedBooks.map((book, idx) => {
+                audiobooks.map((book, idx) => {
                   const rowNum = (safePage - 1) * pageSize + idx + 1;
                   return (
                     <tr
@@ -528,7 +375,6 @@ export default function AudioBookManagementSection({
                     >
                       <td className="py-3 pl-5 pr-2 font-bold text-slate-700">{rowNum}</td>
 
-                      {/* Audio Book Details */}
                       <td className="py-3 px-3 max-w-[270px]">
                         <div className="flex items-center gap-3">
                           <AudioBookCoverTile book={book} />
@@ -537,7 +383,9 @@ export default function AudioBookManagementSection({
                               {book.title}
                             </h4>
                             <p className="text-[11px] text-slate-500 mt-0.5 leading-snug line-clamp-1">
-                              {book.description}
+                              {book.conversionStatus && book.conversionStatus !== 'COMPLETED'
+                                ? `Worker: ${book.conversionStatus}`
+                                : book.description || book.ebookTitle}
                             </p>
                           </div>
                         </div>
@@ -568,31 +416,25 @@ export default function AudioBookManagementSection({
                         {book.fileSize}
                       </td>
 
-                      {/* Visibility Pill */}
                       <td className="py-3 px-2.5 text-center whitespace-nowrap">
                         <button
                           type="button"
-                          onClick={() => toggleField(book.id, 'visible')}
+                          onClick={() => toggleField(book, 'visible')}
                           className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${
                             book.visible
                               ? 'bg-indigo-50 text-indigo-700 border-indigo-200/80 hover:bg-indigo-100/70'
                               : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200/70'
                           }`}
                         >
-                          {book.visible ? (
-                            <Eye className="w-3 h-3" />
-                          ) : (
-                            <EyeOff className="w-3 h-3" />
-                          )}
+                          {book.visible ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
                           <span>{book.visible ? 'Visible' : 'Hidden'}</span>
                         </button>
                       </td>
 
-                      {/* Featured Pill */}
                       <td className="py-3 px-2.5 text-center whitespace-nowrap">
                         <button
                           type="button"
-                          onClick={() => toggleField(book.id, 'featured')}
+                          onClick={() => toggleField(book, 'featured')}
                           className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${
                             book.featured
                               ? 'bg-indigo-50 text-indigo-700 border-indigo-200/80 hover:bg-indigo-100/70'
@@ -608,11 +450,10 @@ export default function AudioBookManagementSection({
                         </button>
                       </td>
 
-                      {/* Status Pill */}
                       <td className="py-3 px-2.5 text-center whitespace-nowrap">
                         <button
                           type="button"
-                          onClick={() => toggleField(book.id, 'active')}
+                          onClick={() => toggleField(book, 'active')}
                           className={`inline-flex px-3 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${
                             book.active
                               ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80 hover:bg-emerald-100/70'
@@ -623,7 +464,6 @@ export default function AudioBookManagementSection({
                         </button>
                       </td>
 
-                      {/* Actions */}
                       <td className="py-3 pl-2.5 pr-5 text-center whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
                           <button
@@ -642,6 +482,16 @@ export default function AudioBookManagementSection({
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
+                          {book.pdfFilePath && (
+                            <button
+                              type="button"
+                              onClick={() => handleConvertAudio(book)}
+                              title="Generate AI Audio from PDF"
+                              className="w-7.5 h-7.5 rounded-lg border border-emerald-200/80 bg-white hover:bg-emerald-50 text-emerald-600 inline-flex items-center justify-center shadow-2xs cursor-pointer transition-colors"
+                            >
+                              <Sparkles className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => handleDuplicate(book)}
@@ -670,12 +520,12 @@ export default function AudioBookManagementSection({
 
         {/* Mobile Stacked Cards (< lg) */}
         <div className="lg:hidden p-3.5 space-y-3.5">
-          {pagedBooks.length === 0 ? (
+          {audiobooks.length === 0 ? (
             <div className="py-10 text-center text-[12.5px] text-slate-400 font-semibold">
-              No audio books match the selected filters.
+              {loading ? 'Loading audio books...' : 'No audio books match the selected filters.'}
             </div>
           ) : (
-            pagedBooks.map((book, idx) => {
+            audiobooks.map((book, idx) => {
               const rowNum = (safePage - 1) * pageSize + idx + 1;
               return (
                 <div
@@ -694,14 +544,14 @@ export default function AudioBookManagementSection({
                           {book.title}
                         </h4>
                         <p className="text-[11.5px] text-slate-600 mt-0.5 line-clamp-2">
-                          {book.description}
+                          {book.description || book.ebookTitle}
                         </p>
                       </div>
                     </div>
 
                     <button
                       type="button"
-                      onClick={() => toggleField(book.id, 'active')}
+                      onClick={() => toggleField(book, 'active')}
                       className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border shrink-0 cursor-pointer ${
                         book.active
                           ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
@@ -734,7 +584,7 @@ export default function AudioBookManagementSection({
 
                     <button
                       type="button"
-                      onClick={() => toggleField(book.id, 'visible')}
+                      onClick={() => toggleField(book, 'visible')}
                       className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer ${
                         book.visible
                           ? 'bg-indigo-50 text-indigo-700 border-indigo-200/80'
@@ -747,7 +597,7 @@ export default function AudioBookManagementSection({
 
                     <button
                       type="button"
-                      onClick={() => toggleField(book.id, 'featured')}
+                      onClick={() => toggleField(book, 'featured')}
                       className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer ${
                         book.featured
                           ? 'bg-indigo-50 text-indigo-700 border-indigo-200/80'
@@ -862,12 +712,14 @@ export default function AudioBookManagementSection({
       {/* Modals */}
       <CreateAudioBookModal
         isOpen={Boolean(createOpen)}
+        ebooks={ebooksCatalogForAudio}
         onClose={() => onCloseCreate?.()}
         onSave={handleSaveModal}
       />
 
       <EditAudioBookModal
         book={editingBook}
+        ebooks={ebooksCatalogForAudio}
         isOpen={Boolean(editingBook)}
         onClose={() => setEditingBook(null)}
         onSave={handleSaveModal}
@@ -878,6 +730,8 @@ export default function AudioBookManagementSection({
         isOpen={Boolean(viewingBook)}
         onClose={() => setViewingBook(null)}
         onEdit={(b) => setEditingBook(b)}
+        onConvertAudio={handleConvertAudio}
+        onToast={onToast}
       />
 
       <DeleteAudioBookModal

@@ -79,7 +79,7 @@ export default function WalletSummary({ t, loading, summary }) {
             ) : (
               <span className="text-[13px] font-semibold">
                 {summary?.LastPayoutDate ? (
-                  new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(summary.LastPayoutDate))
+                  new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(summary.LastPayoutDate))
                 ) : (
                   <span className="text-[18px] font-extrabold text-slate-400 px-2 leading-none">{t('earnings.notAvailable')}</span>
                 )}

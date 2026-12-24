@@ -60,14 +60,18 @@ function ToggleSwitch({ checked, onChange, title, subtitle }) {
   );
 }
 
-export function PackageFormModal({ isOpen, onClose, initialPackage, onSave, onDelete }) {
+export function PackageFormModal({ isOpen, onClose, initialPackage, catalog = {}, onSave, onDelete }) {
   const isEditing = Boolean(initialPackage);
   const [activeStep, setActiveStep] = useState('basic');
   const [tagDropdownOpen, setTagDropdownOpen] = useState(false);
   const [tagInput, setTagInput] = useState('');
+  const [coverFile, setCoverFile] = useState(null);
   const [error, setError] = useState('');
   const tagBoxRef = useRef(null);
   const detailTextRef = useRef(null);
+
+  const availableEbooks = catalog?.ebooks || [];
+  const availableAudio = catalog?.audiobooks || [];
 
   const [form, setForm] = useState({
     code: 'PKG005',
@@ -127,16 +131,15 @@ export function PackageFormModal({ isOpen, onClose, initialPackage, onSave, onDe
     setActiveStep('basic');
     setTagInput('');
     setTagDropdownOpen(false);
+    setCoverFile(null);
 
     if (initialPackage) {
       setForm({
-        code: initialPackage.code,
-        name: initialPackage.name,
+        code: initialPackage.code || '',
+        name: initialPackage.name || '',
         imagePreview: initialPackage.imagePreview || '',
         shortDescription: initialPackage.description || '',
-        detailedDescription:
-          initialPackage.detailedDescription ||
-          'A comprehensive package designed for learners who want to go beyond the basics. It includes expert-curated EBooks and their audio versions to help you learn, practice and apply the knowledge effectively.',
+        detailedDescription: initialPackage.detailedDescription || initialPackage.description || '',
         category: initialPackage.category || 'Skill Development',
         difficulty: initialPackage.difficulty || 'Intermediate',
         textFormat: 'Normal',
@@ -144,20 +147,14 @@ export function PackageFormModal({ isOpen, onClose, initialPackage, onSave, onDe
           ? initialPackage.allTags
           : initialPackage.tags?.length
           ? initialPackage.tags
-          : ['AI', 'Productivity', 'Business Skills'],
-        active: initialPackage.active,
-        featured: initialPackage.featured ?? initialPackage.active,
+          : [],
+        active: Boolean(initialPackage.active),
+        featured: Boolean(initialPackage.featured),
         bestseller: Boolean(initialPackage.bestseller),
-        selectedEbooks: CATALOG_EBOOKS.slice(
-          0,
-          Math.max(1, Math.min(CATALOG_EBOOKS.length, initialPackage.ebooksCount || 3))
-        ),
-        selectedAudio: CATALOG_AUDIO.slice(
-          0,
-          Math.max(1, Math.min(CATALOG_AUDIO.length, initialPackage.audiobooksCount || 3))
-        ),
-        mrp: String(initialPackage.mrp || 3999),
-        price: String(initialPackage.price || 2499),
+        selectedEbooks: initialPackage.mappedEbookIds || [],
+        selectedAudio: initialPackage.mappedChapterIds || [],
+        mrp: String(initialPackage.mrp || initialPackage.price || ''),
+        price: String(initialPackage.price || ''),
         accessDuration: initialPackage.accessDuration || 'Lifetime Access',
         allowPdfDownload: initialPackage.allowPdfDownload ?? true,
         allowAudioOffline: initialPackage.allowAudioOffline ?? true,
@@ -166,24 +163,22 @@ export function PackageFormModal({ isOpen, onClose, initialPackage, onSave, onDe
       });
     } else {
       setForm({
-        code: `PKG00${Math.floor(Math.random() * 4) + 5}`,
-        name: 'Advanced Learning Package',
+        code: '',
+        name: '',
         imagePreview: '',
-        shortDescription:
-          'Advanced collection of EBooks and audio content to build deeper knowledge and practical skills.',
-        detailedDescription:
-          'A comprehensive package designed for learners who want to go beyond the basics. It includes expert-curated EBooks and their audio versions to help you learn, practice and apply the knowledge effectively.',
+        shortDescription: '',
+        detailedDescription: '',
         category: 'Skill Development',
         difficulty: 'Intermediate',
         textFormat: 'Normal',
-        tags: ['AI', 'Productivity', 'Career Growth'],
+        tags: [],
         active: true,
-        featured: true,
+        featured: false,
         bestseller: false,
-        selectedEbooks: ['AI for Everyone', 'Digital Productivity', 'AI for Business', 'Personal Finance'],
-        selectedAudio: ['AI for Everyone (Audio)', 'Productivity Mastery (Audio)', 'Personal Finance Basics'],
-        mrp: '4999',
-        price: '2999',
+        selectedEbooks: [],
+        selectedAudio: [],
+        mrp: '',
+        price: '',
         accessDuration: 'Lifetime Access',
         allowPdfDownload: true,
         allowAudioOffline: true,
@@ -208,6 +203,7 @@ export function PackageFormModal({ isOpen, onClose, initialPackage, onSave, onDe
       return;
     }
     setError('');
+    setCoverFile(file);
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
@@ -262,8 +258,8 @@ export function PackageFormModal({ isOpen, onClose, initialPackage, onSave, onDe
   };
 
   const validateBasicStep = () => {
-    if (!form.code.trim() || !form.name.trim()) {
-      setError('Package Code and Package Name are required.');
+    if (!form.name.trim()) {
+      setError('Package Name is required.');
       return false;
     }
     if (!form.shortDescription.trim()) {
@@ -284,34 +280,56 @@ export function PackageFormModal({ isOpen, onClose, initialPackage, onSave, onDe
       return;
     }
 
+    const packageId = initialPackage?.packageId || initialPackage?.id || null;
+    if (coverFile) {
+      const fd = new FormData();
+      fd.append('coverImage', coverFile);
+      if (form.code.trim()) fd.append('code', form.code.trim().toUpperCase());
+      fd.append('name', form.name.trim());
+      fd.append('shortDescription', form.shortDescription.trim());
+      fd.append('detailedDescription', form.detailedDescription.trim());
+      fd.append('category', form.category);
+      fd.append('difficulty', form.difficulty);
+      fd.append('tags', form.tags.join(','));
+      fd.append('mrp', String(mrpNum));
+      fd.append('price', String(priceNum));
+      fd.append('theme', form.theme);
+      fd.append('active', String(form.active));
+      fd.append('featured', String(form.featured));
+      fd.append('bestseller', String(form.bestseller));
+      fd.append('visible', String(form.visible));
+      fd.append('accessDuration', form.accessDuration);
+      fd.append('allowPdfDownload', String(form.allowPdfDownload));
+      fd.append('allowAudioOffline', String(form.allowAudioOffline));
+      fd.append('ebookIds', form.selectedEbooks.join(','));
+      fd.append('chapterIds', form.selectedAudio.join(','));
+      onSave({ packageId, formData: fd });
+      return;
+    }
+
     onSave({
-      ...(initialPackage || {}),
-      id: initialPackage?.id || `pkg-${Date.now()}`,
-      code: form.code.trim().toUpperCase(),
-      name: form.name.trim(),
-      shortLabel: form.name.trim(),
-      imagePreview: form.imagePreview,
-      description: form.shortDescription.trim(),
-      detailedDescription: form.detailedDescription.trim(),
-      category: form.category,
-      difficulty: form.difficulty,
-      ebooksCount: form.selectedEbooks.length,
-      audiobooksCount: form.selectedAudio.length,
-      allTags: form.tags,
-      tags: form.tags.slice(0, 2),
-      extraCount: Math.max(0, form.selectedEbooks.length - 2),
-      mrp: mrpNum,
-      price: priceNum,
-      discountPct,
-      sales: initialPackage?.sales ?? 0,
-      theme: form.theme,
-      active: form.active,
-      featured: form.featured,
-      bestseller: form.bestseller,
-      visible: form.visible,
-      accessDuration: form.accessDuration,
-      allowPdfDownload: form.allowPdfDownload,
-      allowAudioOffline: form.allowAudioOffline,
+      packageId,
+      payload: {
+        code: form.code.trim() ? form.code.trim().toUpperCase() : undefined,
+        name: form.name.trim(),
+        shortDescription: form.shortDescription.trim(),
+        detailedDescription: form.detailedDescription.trim(),
+        category: form.category,
+        difficulty: form.difficulty,
+        tags: form.tags,
+        mrp: mrpNum,
+        price: priceNum,
+        theme: form.theme,
+        active: form.active,
+        featured: form.featured,
+        bestseller: form.bestseller,
+        visible: form.visible,
+        accessDuration: form.accessDuration,
+        allowPdfDownload: form.allowPdfDownload,
+        allowAudioOffline: form.allowAudioOffline,
+        ebookIds: form.selectedEbooks,
+        chapterIds: form.selectedAudio,
+      },
     });
   };
 
@@ -758,25 +776,31 @@ export function PackageFormModal({ isOpen, onClose, initialPackage, onSave, onDe
                     {form.selectedEbooks.length} selected
                   </span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {CATALOG_EBOOKS.map((bookTitle) => {
-                    const checked = form.selectedEbooks.includes(bookTitle);
-                    return (
-                      <label
-                        key={bookTitle}
-                        className="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-200/80 hover:border-indigo-300 cursor-pointer text-[12px] font-semibold text-slate-800"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleCatalogItem('selectedEbooks', bookTitle)}
-                          className="w-4 h-4 accent-indigo-600 rounded"
-                        />
-                        <span className="truncate">{bookTitle}</span>
-                      </label>
-                    );
-                  })}
-                </div>
+                {availableEbooks.length === 0 ? (
+                  <p className="text-[12px] text-slate-400 font-medium py-4 text-center">
+                    No EBooks created yet. Upload EBooks in the EBook Management tab first.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {availableEbooks.map((eb) => {
+                      const checked = form.selectedEbooks.includes(eb.id);
+                      return (
+                        <label
+                          key={eb.id}
+                          className="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-200/80 hover:border-indigo-300 cursor-pointer text-[12px] font-semibold text-slate-800"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleCatalogItem('selectedEbooks', eb.id)}
+                            className="w-4 h-4 accent-indigo-600 rounded"
+                          />
+                          <span className="truncate">{eb.title}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               <div className="rounded-xl md:rounded-2xl bg-linear-to-br from-white/95 to-sky-50/30 border border-sky-100/70 p-4 space-y-2.5 shadow-[0_4px_20px_rgb(0,0,0,0.03)]">
@@ -789,25 +813,31 @@ export function PackageFormModal({ isOpen, onClose, initialPackage, onSave, onDe
                     {form.selectedAudio.length} selected
                   </span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {CATALOG_AUDIO.map((audioTitle) => {
-                    const checked = form.selectedAudio.includes(audioTitle);
-                    return (
-                      <label
-                        key={audioTitle}
-                        className="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-200/80 hover:border-sky-300 cursor-pointer text-[12px] font-semibold text-slate-800"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleCatalogItem('selectedAudio', audioTitle)}
-                          className="w-4 h-4 accent-indigo-600 rounded"
-                        />
-                        <span className="truncate">{audioTitle}</span>
-                      </label>
-                    );
-                  })}
-                </div>
+                {availableAudio.length === 0 ? (
+                  <p className="text-[12px] text-slate-400 font-medium py-4 text-center">
+                    No Audio Books created yet. Upload an EBook PDF or Audio Book to populate this list.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {availableAudio.map((ab) => {
+                      const checked = form.selectedAudio.includes(ab.id);
+                      return (
+                        <label
+                          key={ab.id}
+                          className="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-200/80 hover:border-sky-300 cursor-pointer text-[12px] font-semibold text-slate-800"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleCatalogItem('selectedAudio', ab.id)}
+                            className="w-4 h-4 accent-indigo-600 rounded"
+                          />
+                          <span className="truncate">{ab.title}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
           )}

@@ -4,11 +4,13 @@ import CustomSelect from '../common/CustomSelect';
 import PackageModalShell from './PackageModalShell';
 import { EBOOK_COVER_THEMES } from './ebookConfig';
 
-export function EbookFormModal({ isOpen, onClose, initialBook, onSave }) {
+export function EbookFormModal({ isOpen, onClose, initialBook, courses = [], onSave }) {
   const isEditing = Boolean(initialBook);
+  const [pdfFile, setPdfFile] = useState(null);
   const [form, setForm] = useState({
     code: '',
     title: '',
+    courseId: '',
     description: '',
     category: 'Technology',
     pages: 180,
@@ -24,28 +26,33 @@ export function EbookFormModal({ isOpen, onClose, initialBook, onSave }) {
   useEffect(() => {
     if (!isOpen) return;
     setError('');
+    setPdfFile(null);
+    const defaultCourseId = courses[0]?.courseId ? String(courses[0].courseId) : '';
+
     if (initialBook) {
       setForm({
-        code: initialBook.code,
-        title: initialBook.title,
-        description: initialBook.description,
-        category: initialBook.category,
-        pages: initialBook.pages,
-        fileSize: initialBook.fileSize,
-        fileName: initialBook.fileName || `${initialBook.code.toLowerCase()}.pdf`,
-        language: initialBook.language,
+        code: initialBook.code || '',
+        title: initialBook.title || '',
+        courseId: initialBook.courseId ? String(initialBook.courseId) : defaultCourseId,
+        description: initialBook.description || '',
+        category: initialBook.category || 'Technology',
+        pages: initialBook.pages || 1,
+        fileSize: initialBook.fileSize || '6.5 MB',
+        fileName: initialBook.fileName || '',
+        language: initialBook.language || 'English',
         coverTheme: initialBook.coverTheme || 'tech',
-        active: initialBook.active,
-        visible: initialBook.visible,
+        active: initialBook.active ?? true,
+        visible: initialBook.visible ?? true,
       });
     } else {
       setForm({
-        code: `EBK00${Math.floor(Math.random() * 4) + 6}`,
+        code: '',
         title: '',
+        courseId: defaultCourseId,
         description: '',
         category: 'Technology',
         pages: 192,
-        fileSize: '7.4 MB',
+        fileSize: '',
         fileName: '',
         language: 'English',
         coverTheme: 'tech',
@@ -53,14 +60,15 @@ export function EbookFormModal({ isOpen, onClose, initialBook, onSave }) {
         visible: true,
       });
     }
-  }, [isOpen, initialBook]);
+  }, [isOpen, initialBook, courses]);
 
   if (!isOpen) return null;
 
   const handleFilePick = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const sizeMb = `${Math.max(0.2, file.size / (1024 * 1024)).toFixed(1)} MB`;
+    const sizeMb = `${Math.max(0.1, file.size / (1024 * 1024)).toFixed(1)} MB`;
+    setPdfFile(file);
     setForm((prev) => ({
       ...prev,
       fileName: file.name,
@@ -70,8 +78,8 @@ export function EbookFormModal({ isOpen, onClose, initialBook, onSave }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!form.title.trim() || !form.code.trim()) {
-      setError('EBook Title and Code are required.');
+    if (!form.title.trim()) {
+      setError('EBook Title is required.');
       return;
     }
     if ((Number(form.pages) || 0) <= 0) {
@@ -79,38 +87,47 @@ export function EbookFormModal({ isOpen, onClose, initialBook, onSave }) {
       return;
     }
 
-    const now = new Date();
-    const createdLabel =
-      initialBook?.createdOn ||
-      `${now.toLocaleDateString('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      })}, ${now.toLocaleTimeString('en-US', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true,
-      })}`;
+    const ebookId = initialBook?.ebookId || initialBook?.id || null;
+    if (pdfFile) {
+      const fd = new FormData();
+      fd.append('pdfFile', pdfFile);
+      if (form.code.trim()) fd.append('code', form.code.trim().toUpperCase());
+      fd.append('title', form.title.trim());
+      if (form.courseId) fd.append('courseId', form.courseId);
+      fd.append('description', form.description.trim());
+      fd.append('category', form.category);
+      fd.append('language', form.language);
+      fd.append('pages', String(Number(form.pages) || 1));
+      if (form.fileSize.trim()) fd.append('fileSize', form.fileSize.trim());
+      fd.append('coverTheme', form.coverTheme);
+      fd.append('active', String(form.active));
+      fd.append('visible', String(form.visible));
+      onSave({ ebookId, formData: fd });
+      return;
+    }
 
     onSave({
-      ...(initialBook || {}),
-      id: initialBook?.id || `ebk-${Date.now()}`,
-      code: form.code.trim().toUpperCase(),
-      title: form.title.trim(),
-      description:
-        form.description.trim() || 'Comprehensive digital EBook resource included in learning packages.',
-      category: form.category,
-      pages: Number(form.pages),
-      fileSize: form.fileSize.trim() || '6.5 MB',
-      fileName: form.fileName || `${form.code.trim().toLowerCase()}.pdf`,
-      language: form.language,
-      createdOn: createdLabel,
-      timestamp: initialBook?.timestamp || Date.now(),
-      coverTheme: form.coverTheme,
-      active: form.active,
-      visible: form.visible,
+      ebookId,
+      payload: {
+        code: form.code.trim() ? form.code.trim().toUpperCase() : undefined,
+        title: form.title.trim(),
+        courseId: form.courseId ? Number(form.courseId) : undefined,
+        description: form.description.trim(),
+        category: form.category,
+        language: form.language,
+        pages: Number(form.pages) || 1,
+        fileSize: form.fileSize.trim() || '1.0 MB',
+        coverTheme: form.coverTheme,
+        active: form.active,
+        visible: form.visible,
+      },
     });
   };
+
+  const courseOptions = courses.map((c) => ({
+    label: `${c.courseName} (${c.packageName})`,
+    value: String(c.courseId),
+  }));
 
   return (
     <PackageModalShell
@@ -119,7 +136,7 @@ export function EbookFormModal({ isOpen, onClose, initialBook, onSave }) {
       onSubmit={handleSubmit}
       icon={BookOpen}
       title={isEditing ? `Edit ${initialBook.title}` : 'Create & Upload EBook'}
-      subtitle="Configure digital book details, PDF file metadata, and package visibility"
+      subtitle="Uploading a PDF automatically queues AI audiobook conversion via audiobook-worker"
       size="medium"
       footer={
         <div className="flex justify-end gap-2">
@@ -149,13 +166,13 @@ export function EbookFormModal({ isOpen, onClose, initialBook, onSave }) {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label className="block text-[11.5px] font-bold text-slate-700 mb-1">
-              EBook Code *
+              EBook Code
             </label>
             <input
               type="text"
               value={form.code}
               onChange={(e) => setForm({ ...form, code: e.target.value })}
-              placeholder="EBK006"
+              placeholder="Auto (e.g. EBK001)"
               className="w-full h-10 px-3 rounded-xl border border-slate-200 text-[12.5px] font-bold text-indigo-700 focus:outline-none focus:border-indigo-400"
             />
           </div>
@@ -172,6 +189,22 @@ export function EbookFormModal({ isOpen, onClose, initialBook, onSave }) {
             />
           </div>
         </div>
+
+        {courseOptions.length > 0 && (
+          <div>
+            <label className="block text-[11.5px] font-bold text-slate-700 mb-1">
+              Course &amp; Package Track
+            </label>
+            <CustomSelect
+              value={form.courseId}
+              onChange={(val) => setForm({ ...form, courseId: val })}
+              options={courseOptions}
+              buttonClassName="w-full h-10 flex items-center justify-between gap-2 px-3 bg-white border border-slate-200 rounded-xl"
+              textClassName="text-[12.5px] font-bold text-slate-700 truncate"
+              iconClassName="w-3.5 h-3.5 text-slate-400 shrink-0"
+            />
+          </div>
+        )}
 
         <div>
           <label className="block text-[11.5px] font-bold text-slate-700 mb-1">
@@ -244,7 +277,7 @@ export function EbookFormModal({ isOpen, onClose, initialBook, onSave }) {
               type="text"
               value={form.fileSize}
               onChange={(e) => setForm({ ...form, fileSize: e.target.value })}
-              placeholder="8.4 MB"
+              placeholder="Auto from PDF"
               className="w-full h-10 px-3 rounded-xl border border-slate-200 text-[12.5px] font-bold text-slate-800 focus:outline-none focus:border-indigo-400"
             />
           </div>
@@ -258,13 +291,13 @@ export function EbookFormModal({ isOpen, onClose, initialBook, onSave }) {
             <div className="flex items-center gap-2.5 min-w-0">
               <Upload className="w-4 h-4 text-indigo-600 shrink-0" />
               <span className="text-[12px] font-semibold text-slate-700 truncate">
-                {form.fileName || 'Click to select EBook PDF / ePub file...'}
+                {form.fileName || 'Click to select EBook PDF file...'}
               </span>
             </div>
             <span className="px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-[11px] font-bold text-indigo-700 shrink-0">
               Browse
             </span>
-            <input type="file" accept=".pdf,.epub" onChange={handleFilePick} className="hidden" />
+            <input type="file" accept=".pdf,application/pdf" onChange={handleFilePick} className="hidden" />
           </label>
         </div>
 

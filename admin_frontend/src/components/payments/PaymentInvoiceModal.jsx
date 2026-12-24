@@ -132,7 +132,7 @@ export default function PaymentInvoiceModal({
                 Payment Reference
               </span>
               <p className="text-[13px] font-black text-slate-900">{payment.paymentMethod}</p>
-              <p className="text-[11.5px] text-slate-500 font-medium">Txn ID: {payment.txnId || 'null'}</p>
+              <p className="text-[11.5px] text-slate-500 font-medium">Txn ID: {payment.txnId || 'Not generated yet'}</p>
               <p className="text-[11.5px] text-slate-500 font-medium">
                 Gateway: {payment.gateway || 'Razorpay'}
               </p>

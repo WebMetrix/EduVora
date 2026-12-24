@@ -20,6 +20,7 @@ import CommissionManagement from './pages/commissions/CommissionManagement';
 import PackageManagement from './pages/packages/PackageManagement';
 import WalletOverview from './pages/wallet/WalletOverview';
 import ContentOverview from './pages/content/ContentOverview';
+import RankOverview from './pages/ranks/RankOverview';
 
 export default function App() {
   const [adminSession, setAdminSession] = useState(() => getAuthorizedAdminSession());
@@ -140,9 +141,17 @@ export default function App() {
         {/* Content & Legal */}
         <Route path="/content" element={<ContentOverview key="cnt-overview" defaultTab="overview" />} />
         <Route path="/content/overview" element={<ContentOverview key="cnt-overview" defaultTab="overview" />} />
-        <Route path="/content/website" element={<ContentOverview key="cnt-website" defaultTab="website" />} />
+        {/* <Route path="/content/website" element={<ContentOverview key="cnt-website" defaultTab="website" />} /> */}
         <Route path="/content/legal" element={<ContentOverview key="cnt-legal" defaultTab="legal" />} />
         <Route path="/content/faq" element={<ContentOverview key="cnt-faq" defaultTab="faq" />} />
+
+        {/* Rank & Achievements */}
+        <Route path="/ranks" element={<RankOverview key="rnk-overview" defaultTab="overview" />} />
+        <Route path="/ranks/overview" element={<RankOverview key="rnk-overview" defaultTab="overview" />} />
+        <Route path="/ranks/management" element={<RankOverview key="rnk-management" defaultTab="management" />} />
+        <Route path="/ranks/achievements" element={<RankOverview key="rnk-achievements" defaultTab="achievements" />} />
+        <Route path="/ranks/rank-rules" element={<RankOverview key="rnk-rank-rules" defaultTab="rank-rules" />} />
+        <Route path="/ranks/achievement-rules" element={<RankOverview key="rnk-achievement-rules" defaultTab="achievement-rules" />} />
 
         {/* Wildcard redirect back to dashboard */}
         <Route path="*" element={<Navigate to="/dashboard" replace />} />

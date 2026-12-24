@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   BookOpen,
   CheckCircle2,
@@ -11,6 +12,7 @@ import {
   Edit2,
   Copy,
   Trash2,
+  Headphones,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
@@ -20,128 +22,38 @@ import CreateEbookModal from './CreateEbookModal';
 import EditEbookModal from './EditEbookModal';
 import EbookDetailsModal from './EbookDetailsModal';
 import DeleteEbookModal from './DeleteEbookModal';
+import {
+  fetchAdminEbooks,
+  saveAdminEbook,
+  toggleAdminEbook,
+  duplicateAdminEbook,
+  deleteAdminEbook,
+  triggerEbookAudioConversion,
+} from '../../redux/slices/packageSlice';
 
-const INITIAL_EBOOKS = [
-  {
-    id: 'ebk-1',
-    code: 'EBK001',
-    title: 'AI for Everyone',
-    description: 'A beginner-friendly guide to understand and use AI in daily life.',
-    category: 'Technology',
-    pages: 236,
-    fileSize: '8.4 MB',
-    language: 'English',
-    createdOn: '10 Oct 2026, 11:20 AM',
-    timestamp: new Date(2026, 9, 10, 11, 20).getTime(),
-    active: true,
-    visible: true,
-    coverTheme: 'tech',
-    fileName: 'ai-for-everyone.pdf',
-  },
-  {
-    id: 'ebk-2',
-    code: 'EBK002',
-    title: 'Productivity Mastery',
-    description: 'Practical techniques to stay focused, organised and get more done.',
-    category: 'Personal Growth',
-    pages: 184,
-    fileSize: '6.1 MB',
-    language: 'English',
-    createdOn: '09 Oct 2026, 04:35 PM',
-    timestamp: new Date(2026, 9, 9, 16, 35).getTime(),
-    active: true,
-    visible: true,
-    coverTheme: 'growth',
-    fileName: 'productivity-mastery.pdf',
-  },
-  {
-    id: 'ebk-3',
-    code: 'EBK003',
-    title: 'Financial Freedom',
-    description: 'Learn the fundamentals of personal finance, saving and investing.',
-    category: 'Finance',
-    pages: 278,
-    fileSize: '9.8 MB',
-    language: 'English',
-    createdOn: '07 Oct 2026, 02:10 PM',
-    timestamp: new Date(2026, 9, 7, 14, 10).getTime(),
-    active: true,
-    visible: true,
-    coverTheme: 'finance',
-    fileName: 'financial-freedom.pdf',
-  },
-  {
-    id: 'ebk-4',
-    code: 'EBK004',
-    title: 'Mindset & Success',
-    description: 'Build the right mindset, develop habits and achieve your goals.',
-    category: 'Self Development',
-    pages: 210,
-    fileSize: '7.9 MB',
-    language: 'English',
-    createdOn: '05 Oct 2026, 11:05 AM',
-    timestamp: new Date(2026, 9, 5, 11, 5).getTime(),
-    active: true,
-    visible: true,
-    coverTheme: 'mindset',
-    fileName: 'mindset-and-success.pdf',
-  },
-  {
-    id: 'ebk-5',
-    code: 'EBK005',
-    title: 'Career Growth Toolkit',
-    description: 'A practical guide to upskill, get better opportunities and grow your career.',
-    category: 'Career Growth',
-    pages: 256,
-    fileSize: '8.7 MB',
-    language: 'English',
-    createdOn: '03 Oct 2026, 10:15 AM',
-    timestamp: new Date(2026, 9, 3, 10, 15).getTime(),
-    active: false,
-    visible: false,
-    coverTheme: 'career',
-    fileName: 'career-growth-toolkit.pdf',
-  },
-  {
-    id: 'ebk-6',
-    code: 'EBK006',
-    title: 'Digital Marketing Edge',
-    description: 'Step-by-step frameworks for organic growth and content funnels.',
-    category: 'Career Growth',
-    pages: 198,
-    fileSize: '7.2 MB',
-    language: 'English',
-    createdOn: '02 Oct 2026, 05:40 PM',
-    timestamp: new Date(2026, 9, 2, 17, 40).getTime(),
-    active: true,
-    visible: true,
-    coverTheme: 'tech',
-    fileName: 'digital-marketing-edge.pdf',
-  },
-  {
-    id: 'ebk-7',
-    code: 'EBK007',
-    title: 'Smart Investing 101',
-    description: 'Understand index funds, compounding, and risk diversification.',
-    category: 'Finance',
-    pages: 224,
-    fileSize: '8.1 MB',
-    language: 'English',
-    createdOn: '01 Oct 2026, 12:30 PM',
-    timestamp: new Date(2026, 9, 1, 12, 30).getTime(),
-    active: true,
-    visible: true,
-    coverTheme: 'finance',
-    fileName: 'smart-investing-101.pdf',
-  },
-];
+const CONVERSION_BADGE = {
+  QUEUED: 'bg-amber-50 text-amber-700 border-amber-200/80',
+  EXTRACTING: 'bg-sky-50 text-sky-700 border-sky-200/80',
+  SCRIPTING: 'bg-indigo-50 text-indigo-700 border-indigo-200/80',
+  SYNTHESIZING: 'bg-violet-50 text-violet-700 border-violet-200/80',
+  COMPLETED: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
+  FAILED: 'bg-rose-50 text-rose-700 border-rose-200/80',
+};
 
 export default function EbookManagementSection({
   onToast,
   createOpen,
   onCloseCreate,
 }) {
-  const [books, setBooks] = useState(INITIAL_EBOOKS);
+  const dispatch = useDispatch();
+  const {
+    ebooks,
+    ebookStats,
+    ebookPagination,
+    coursesCatalog,
+    loading,
+  } = useSelector((state) => state.package);
+
   const [draftFilters, setDraftFilters] = useState({
     search: '',
     category: 'all',
@@ -149,7 +61,7 @@ export default function EbookManagementSection({
     status: 'all',
   });
   const [appliedFilters, setAppliedFilters] = useState(draftFilters);
-  const [sortDir, setSortDir] = useState('desc'); // 'desc' | 'asc'
+  const [sortDir, setSortDir] = useState('desc');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(5);
 
@@ -157,75 +69,39 @@ export default function EbookManagementSection({
   const [viewingBook, setViewingBook] = useState(null);
   const [deletingBook, setDeletingBook] = useState(null);
 
-  const hasActiveFilters = useMemo(() => {
-    return (
-      appliedFilters.search.trim() !== '' ||
-      appliedFilters.category !== 'all' ||
-      appliedFilters.visibility !== 'all' ||
-      appliedFilters.status !== 'all'
+  const loadEbooks = useCallback(() => {
+    dispatch(
+      fetchAdminEbooks({
+        ...appliedFilters,
+        sortDir,
+        page,
+        limit: pageSize,
+      })
     );
-  }, [appliedFilters]);
+  }, [dispatch, appliedFilters, sortDir, page, pageSize]);
 
-  const filteredBooks = useMemo(() => {
-    const q = appliedFilters.search.trim().toLowerCase();
-    const list = books.filter((b) => {
-      if (appliedFilters.category !== 'all' && b.category !== appliedFilters.category) return false;
-      if (appliedFilters.visibility === 'visible' && !b.visible) return false;
-      if (appliedFilters.visibility === 'hidden' && b.visible) return false;
-      if (appliedFilters.status === 'active' && !b.active) return false;
-      if (appliedFilters.status === 'inactive' && b.active) return false;
-      if (q) {
-        const hit =
-          b.title.toLowerCase().includes(q) ||
-          b.code.toLowerCase().includes(q) ||
-          b.category.toLowerCase().includes(q) ||
-          b.description.toLowerCase().includes(q);
-        if (!hit) return false;
-      }
-      return true;
-    });
+  useEffect(() => {
+    loadEbooks();
+  }, [loadEbooks]);
 
-    return [...list].sort((a, b) =>
-      sortDir === 'desc' ? b.timestamp - a.timestamp : a.timestamp - b.timestamp
+  // Poll automatically while any visible EBook has an active audiobook-worker conversion job
+  useEffect(() => {
+    const hasPendingWorkerJob = ebooks.some((b) =>
+      ['QUEUED', 'EXTRACTING', 'SCRIPTING', 'SYNTHESIZING'].includes(b.conversionStatus)
     );
-  }, [books, appliedFilters, sortDir]);
+    if (!hasPendingWorkerJob) return undefined;
+    const timer = setInterval(() => {
+      loadEbooks();
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [ebooks, loadEbooks]);
 
-  const addedBooksCount = Math.max(0, books.length - INITIAL_EBOOKS.length);
-  const removedBooksCount = Math.max(0, INITIAL_EBOOKS.length - books.length);
-  const totalCatalogCount = hasActiveFilters
-    ? filteredBooks.length
-    : 158 + addedBooksCount - removedBooksCount;
-
-  const totalPages = Math.max(1, Math.ceil(totalCatalogCount / pageSize));
+  const totalCatalogCount = ebookPagination?.total ?? ebooks.length;
+  const totalPages = Math.max(1, ebookPagination?.totalPages || 1);
   const safePage = Math.min(page, totalPages);
 
-  const pagedBooks = useMemo(() => {
-    if (hasActiveFilters) {
-      return filteredBooks.slice((safePage - 1) * pageSize, safePage * pageSize);
-    }
-    const start = ((safePage - 1) * pageSize) % filteredBooks.length;
-    const out = [];
-    for (let i = 0; i < Math.min(pageSize, filteredBooks.length); i++) {
-      out.push(filteredBooks[(start + i) % filteredBooks.length]);
-    }
-    return out;
-  }, [filteredBooks, hasActiveFilters, safePage, pageSize]);
-
-  const showingFrom = filteredBooks.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
-  const showingTo =
-    filteredBooks.length === 0 ? 0 : Math.min(safePage * pageSize, totalCatalogCount);
-
-  const activeDelta =
-    books.filter((b) => b.active).length - INITIAL_EBOOKS.filter((b) => b.active).length;
-  const inactiveDelta =
-    books.filter((b) => !b.active).length - INITIAL_EBOOKS.filter((b) => !b.active).length;
-
-  const activeDisplay = hasActiveFilters
-    ? filteredBooks.filter((b) => b.active).length
-    : 142 + activeDelta;
-  const inactiveDisplay = hasActiveFilters
-    ? filteredBooks.filter((b) => !b.active).length
-    : 16 + inactiveDelta;
+  const showingFrom = totalCatalogCount === 0 ? 0 : (safePage - 1) * pageSize + 1;
+  const showingTo = Math.min(safePage * pageSize, totalCatalogCount);
 
   const handleApply = (e) => {
     e.preventDefault();
@@ -245,73 +121,84 @@ export default function EbookManagementSection({
     setPage(1);
   };
 
-  const toggleStatus = (id) => {
-    setBooks((prev) =>
-      prev.map((b) => {
-        if (b.id !== id) return b;
-        const nextActive = !b.active;
-        onToast?.(
-          nextActive ? 'success' : 'info',
-          `"${b.title}" marked as ${nextActive ? 'Active' : 'Inactive'}.`
-        );
-        return { ...b, active: nextActive };
-      })
-    );
-  };
-
-  const toggleVisibility = (id) => {
-    setBooks((prev) =>
-      prev.map((b) => {
-        if (b.id !== id) return b;
-        const nextVisible = !b.visible;
-        onToast?.(
-          'info',
-          `"${b.title}" visibility set to ${nextVisible ? 'Visible' : 'Hidden'}.`
-        );
-        return { ...b, visible: nextVisible };
-      })
-    );
-  };
-
-  const handleDuplicate = (book) => {
-    const code = `EBK${String(books.length + 1).padStart(3, '0')}`;
-    const copy = {
-      ...book,
-      id: `ebk-${Date.now()}`,
-      code,
-      title: `${book.title} (Copy)`,
-      active: false,
-      visible: false,
-      timestamp: Date.now(),
-    };
-    setBooks((prev) => [copy, ...prev]);
-    onToast?.('success', `Duplicated "${book.title}" as ${code}.`);
-  };
-
-  const handleSaveModal = (saved) => {
-    if (editingBook) {
-      setBooks((prev) => prev.map((b) => (b.id === saved.id ? saved : b)));
-      onToast?.('success', `Updated EBook "${saved.title}".`);
-      setEditingBook(null);
-    } else {
-      setBooks((prev) => [saved, ...prev]);
-      onToast?.('success', `Uploaded EBook "${saved.title}".`);
-      onCloseCreate?.();
+  const toggleStatus = async (book) => {
+    try {
+      await dispatch(toggleAdminEbook({ ebookId: book.id, field: 'active' })).unwrap();
+      onToast?.(
+        !book.active ? 'success' : 'info',
+        `"${book.title}" marked as ${!book.active ? 'Active' : 'Inactive'}.`
+      );
+      loadEbooks();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to update status.');
     }
   };
 
-  const handleConfirmDelete = () => {
+  const toggleVisibility = async (book) => {
+    try {
+      await dispatch(toggleAdminEbook({ ebookId: book.id, field: 'visible' })).unwrap();
+      onToast?.(
+        'info',
+        `"${book.title}" visibility set to ${!book.visible ? 'Visible' : 'Hidden'}.`
+      );
+      loadEbooks();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to update visibility.');
+    }
+  };
+
+  const handleDuplicate = async (book) => {
+    try {
+      await dispatch(duplicateAdminEbook(book.id)).unwrap();
+      onToast?.('success', `Duplicated "${book.title}".`);
+      loadEbooks();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to duplicate EBook.');
+    }
+  };
+
+  const handleSaveModal = async (submitData) => {
+    try {
+      const res = await dispatch(saveAdminEbook(submitData)).unwrap();
+      onToast?.('success', res?.message || 'EBook saved successfully.');
+      if (editingBook) {
+        setEditingBook(null);
+      } else {
+        onCloseCreate?.();
+      }
+      loadEbooks();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to save EBook.');
+    }
+  };
+
+  const handleConfirmDelete = async () => {
     if (!deletingBook) return;
-    setBooks((prev) => prev.filter((b) => b.id !== deletingBook.id));
-    onToast?.('success', `Deleted EBook "${deletingBook.title}".`);
-    setDeletingBook(null);
+    try {
+      await dispatch(deleteAdminEbook(deletingBook.id)).unwrap();
+      onToast?.('success', `Deleted EBook "${deletingBook.title}".`);
+      setDeletingBook(null);
+      loadEbooks();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to delete EBook.');
+    }
+  };
+
+  const handleConvertAudio = async (book) => {
+    try {
+      const res = await dispatch(triggerEbookAudioConversion(book.id)).unwrap();
+      onToast?.(res?.workerEnqueued ? 'success' : 'info', res?.message || 'Conversion queued.');
+      loadEbooks();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to queue audio conversion.');
+    }
   };
 
   const kpiCards = [
     {
       id: 'total-ebooks',
       title: 'Total EBooks',
-      value: totalCatalogCount.toLocaleString('en-IN'),
+      value: Number(ebookStats.total || 0).toLocaleString('en-IN'),
       icon: BookOpen,
       iconBg: 'bg-indigo-100/80',
       iconColor: 'text-indigo-600',
@@ -320,7 +207,7 @@ export default function EbookManagementSection({
     {
       id: 'active-ebooks',
       title: 'Active EBooks',
-      value: activeDisplay.toLocaleString('en-IN'),
+      value: Number(ebookStats.active || 0).toLocaleString('en-IN'),
       icon: CheckCircle2,
       iconBg: 'bg-emerald-100/80',
       iconColor: 'text-emerald-600',
@@ -329,7 +216,7 @@ export default function EbookManagementSection({
     {
       id: 'inactive-ebooks',
       title: 'Inactive EBooks',
-      value: inactiveDisplay.toLocaleString('en-IN'),
+      value: Number(ebookStats.inactive || 0).toLocaleString('en-IN'),
       icon: Eye,
       iconBg: 'bg-amber-100/80',
       iconColor: 'text-amber-600',
@@ -338,7 +225,7 @@ export default function EbookManagementSection({
     {
       id: 'total-downloaded',
       title: 'Total Downloaded',
-      value: '24,580',
+      value: Number(ebookStats.totalDownloads || 0).toLocaleString('en-IN'),
       icon: Layers,
       iconBg: 'bg-sky-100/80',
       iconColor: 'text-sky-600',
@@ -486,7 +373,7 @@ export default function EbookManagementSection({
                 <th className="py-3 px-3 text-center">Category</th>
                 <th className="py-3 px-3 text-center">Pages</th>
                 <th className="py-3 px-3 text-center">File Size</th>
-                <th className="py-3 px-3 text-center">Language</th>
+                <th className="py-3 px-3 text-center">AI Audio</th>
                 <th className="py-3 px-3">
                   <button
                     type="button"
@@ -503,14 +390,20 @@ export default function EbookManagementSection({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-[12.5px]">
-              {pagedBooks.length === 0 ? (
+              {loading && ebooks.length === 0 ? (
                 <tr>
                   <td colSpan={10} className="py-12 text-center text-slate-400 font-semibold">
-                    No EBooks match the selected filters.
+                    Loading EBooks...
+                  </td>
+                </tr>
+              ) : ebooks.length === 0 ? (
+                <tr>
+                  <td colSpan={10} className="py-12 text-center text-slate-400 font-semibold">
+                    No EBooks found. Click "Create EBook" to upload a PDF and generate its audiobook.
                   </td>
                 </tr>
               ) : (
-                pagedBooks.map((book, idx) => {
+                ebooks.map((book, idx) => {
                   const rowNum = (safePage - 1) * pageSize + idx + 1;
                   const catMeta = CATEGORY_META[book.category] || CATEGORY_META.Technology;
                   const CatIcon = catMeta.Icon;
@@ -522,25 +415,30 @@ export default function EbookManagementSection({
                     >
                       <td className="py-3.5 pl-5 pr-2 font-bold text-slate-700">{rowNum}</td>
 
-                      {/* EBook Details */}
                       <td className="py-3.5 px-3 max-w-[300px]">
                         <div className="flex items-start gap-3">
                           <EbookCoverTile book={book} />
                           <div className="min-w-0">
-                            <span className="inline-flex px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10.5px] font-bold">
-                              {book.code}
-                            </span>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="inline-flex px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[10.5px] font-bold">
+                                {book.code}
+                              </span>
+                              {book.packageName && book.packageName !== '-' && (
+                                <span className="text-[10.5px] font-semibold text-slate-400 truncate">
+                                  {book.packageName}
+                                </span>
+                              )}
+                            </div>
                             <h4 className="text-[13.5px] font-black text-indigo-700 mt-1 leading-tight">
                               {book.title}
                             </h4>
                             <p className="text-[11.5px] text-slate-600 mt-0.5 leading-snug line-clamp-2">
-                              {book.description}
+                              {book.description || '-'}
                             </p>
                           </div>
                         </div>
                       </td>
 
-                      {/* Category */}
                       <td className="py-3.5 px-3 text-center whitespace-nowrap">
                         <span
                           className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border text-[11.5px] font-bold ${catMeta.pill}`}
@@ -556,18 +454,32 @@ export default function EbookManagementSection({
                       <td className="py-3.5 px-3 text-center font-semibold text-slate-700 whitespace-nowrap">
                         {book.fileSize}
                       </td>
-                      <td className="py-3.5 px-3 text-center font-semibold text-slate-700">
-                        {book.language}
+                      <td className="py-3.5 px-3 text-center whitespace-nowrap">
+                        {book.conversionStatus ? (
+                          <span
+                            title={book.conversionError || book.conversionStatus}
+                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border ${
+                              CONVERSION_BADGE[book.conversionStatus] ||
+                              'bg-slate-50 text-slate-600 border-slate-200'
+                            }`}
+                          >
+                            <Headphones className="w-3 h-3" />
+                            <span>{book.conversionStatus}</span>
+                          </span>
+                        ) : (
+                          <span className="text-[11px] font-semibold text-slate-400">
+                            {book.language}
+                          </span>
+                        )}
                       </td>
                       <td className="py-3.5 px-3 text-slate-700 text-[11.5px] font-medium whitespace-nowrap">
                         {book.createdOn}
                       </td>
 
-                      {/* Status Toggle Switch */}
                       <td className="py-3.5 px-3 whitespace-nowrap">
                         <button
                           type="button"
-                          onClick={() => toggleStatus(book.id)}
+                          onClick={() => toggleStatus(book)}
                           className="inline-flex items-center gap-2 cursor-pointer"
                         >
                           <span
@@ -591,27 +503,21 @@ export default function EbookManagementSection({
                         </button>
                       </td>
 
-                      {/* Visibility Badge */}
                       <td className="py-3.5 px-3 text-center whitespace-nowrap">
                         <button
                           type="button"
-                          onClick={() => toggleVisibility(book.id)}
+                          onClick={() => toggleVisibility(book)}
                           className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${
                             book.visible
                               ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80 hover:bg-emerald-100/70'
                               : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200/70'
                           }`}
                         >
-                          {book.visible ? (
-                            <Eye className="w-3 h-3" />
-                          ) : (
-                            <EyeOff className="w-3 h-3" />
-                          )}
+                          {book.visible ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
                           <span>{book.visible ? 'Visible' : 'Hidden'}</span>
                         </button>
                       </td>
 
-                      {/* Actions */}
                       <td className="py-3.5 pl-3 pr-5 text-center whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
                           <button
@@ -630,6 +536,16 @@ export default function EbookManagementSection({
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
+                          {book.hasPdf && (
+                            <button
+                              type="button"
+                              onClick={() => handleConvertAudio(book)}
+                              title="Generate AI Audiobook from PDF"
+                              className="w-8 h-8 rounded-lg border border-emerald-200/80 bg-white hover:bg-emerald-50 text-emerald-600 inline-flex items-center justify-center shadow-2xs cursor-pointer transition-colors"
+                            >
+                              <Headphones className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => handleDuplicate(book)}
@@ -658,12 +574,12 @@ export default function EbookManagementSection({
 
         {/* Mobile Stacked Cards (< lg) */}
         <div className="lg:hidden p-3.5 space-y-3.5">
-          {pagedBooks.length === 0 ? (
+          {ebooks.length === 0 ? (
             <div className="py-10 text-center text-[12.5px] text-slate-400 font-semibold">
-              No EBooks match the selected filters.
+              {loading ? 'Loading EBooks...' : 'No EBooks match the selected filters.'}
             </div>
           ) : (
-            pagedBooks.map((book, idx) => {
+            ebooks.map((book, idx) => {
               const rowNum = (safePage - 1) * pageSize + idx + 1;
               const catMeta = CATEGORY_META[book.category] || CATEGORY_META.Technology;
               const CatIcon = catMeta.Icon;
@@ -687,14 +603,14 @@ export default function EbookManagementSection({
                           {book.title}
                         </h4>
                         <p className="text-[11.5px] text-slate-600 mt-0.5 line-clamp-2">
-                          {book.description}
+                          {book.description || '-'}
                         </p>
                       </div>
                     </div>
 
                     <button
                       type="button"
-                      onClick={() => toggleVisibility(book.id)}
+                      onClick={() => toggleVisibility(book)}
                       className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border shrink-0 cursor-pointer ${
                         book.visible
                           ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
@@ -716,8 +632,10 @@ export default function EbookManagementSection({
                       <span className="font-bold text-slate-800">{book.fileSize}</span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-slate-400 font-medium block">Language</span>
-                      <span className="font-bold text-slate-800">{book.language}</span>
+                      <span className="text-[10px] text-slate-400 font-medium block">AI Audio</span>
+                      <span className="font-bold text-slate-800">
+                        {book.conversionStatus || book.language}
+                      </span>
                     </div>
                   </div>
 
@@ -730,7 +648,7 @@ export default function EbookManagementSection({
 
                     <button
                       type="button"
-                      onClick={() => toggleStatus(book.id)}
+                      onClick={() => toggleStatus(book)}
                       className="inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <span
@@ -872,12 +790,14 @@ export default function EbookManagementSection({
       {/* Modals */}
       <CreateEbookModal
         isOpen={Boolean(createOpen)}
+        courses={coursesCatalog}
         onClose={() => onCloseCreate?.()}
         onSave={handleSaveModal}
       />
 
       <EditEbookModal
         book={editingBook}
+        courses={coursesCatalog}
         isOpen={Boolean(editingBook)}
         onClose={() => setEditingBook(null)}
         onSave={handleSaveModal}
@@ -888,6 +808,7 @@ export default function EbookManagementSection({
         isOpen={Boolean(viewingBook)}
         onClose={() => setViewingBook(null)}
         onEdit={(b) => setEditingBook(b)}
+        onConvertAudio={handleConvertAudio}
         onToast={onToast}
       />
 
