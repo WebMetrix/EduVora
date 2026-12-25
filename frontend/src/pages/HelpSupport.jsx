@@ -448,6 +448,57 @@ export default function HelpSupport() {
   }, [selectedTicket?.id, selectedMessageCount, isLoadingMessages]);
 
   // Load Tawk.to widget script
+  // useEffect(() => {
+  //   const propertyId = import.meta.env.VITE_TAWK_PROPERTY_ID;
+  //   const widgetId = import.meta.env.VITE_TAWK_WIDGET_ID;
+
+  //   if (!propertyId || !widgetId) {
+  //     console.warn('Tawk.to env vars (VITE_TAWK_PROPERTY_ID / VITE_TAWK_WIDGET_ID) are missing.');
+  //     return;
+  //   }
+
+  //   window.Tawk_API = window.Tawk_API || {};
+  //   window.Tawk_LoadStart = new Date();
+
+  //   window.Tawk_API.onLoad = () => {
+  //     setTawkReady(true);
+  //     window.Tawk_API.setAttributes?.(
+  //       { name: currentUser.name, email: currentUser.email },
+  //       () => {}
+  //     );
+  //   };
+
+  //   if (document.getElementById('tawk-to-script')) {
+  //     if (typeof window.Tawk_API?.maximize === 'function') {
+  //       setTawkReady(true);
+  //     }
+  //     return;
+  //   }
+
+  //   const script = document.createElement('script');
+  //   script.id = 'tawk-to-script';
+  //   script.async = true;
+  //   script.src = `https://embed.tawk.to/${propertyId}/${widgetId}`;
+  //   script.charset = 'UTF-8';
+  //   script.setAttribute('crossorigin', '*');
+  //   document.body.appendChild(script);
+  // }, [currentUser.email, currentUser.name]);
+
+  // const handleOpenLiveChat = () => {
+  //   if (window.Tawk_API && typeof window.Tawk_API.maximize === 'function') {
+  //     window.Tawk_API.showWidget?.();
+  //     window.Tawk_API.maximize();
+  //   } else {
+  //     window.Tawk_API = window.Tawk_API || {};
+  //     window.Tawk_API.onLoad = () => {
+  //       setTawkReady(true);
+  //       window.Tawk_API.showWidget?.();
+  //       window.Tawk_API.maximize();
+  //     };
+  //   }
+  // };
+
+  // Load Tawk.to only while HelpSupport is mounted; hide on unmount
   useEffect(() => {
     const propertyId = import.meta.env.VITE_TAWK_PROPERTY_ID;
     const widgetId = import.meta.env.VITE_TAWK_WIDGET_ID;
@@ -457,43 +508,65 @@ export default function HelpSupport() {
       return;
     }
 
+    let cancelled = false;
     window.Tawk_API = window.Tawk_API || {};
-    window.Tawk_LoadStart = new Date();
+    window.Tawk_LoadStart = window.Tawk_LoadStart || new Date();
 
-    window.Tawk_API.onLoad = () => {
+    const syncWidget = () => {
+      if (cancelled) return;
       setTawkReady(true);
       window.Tawk_API.setAttributes?.(
         { name: currentUser.name, email: currentUser.email },
         () => {}
       );
+      window.Tawk_API.showWidget?.();
     };
 
-    if (document.getElementById('tawk-to-script')) {
-      if (typeof window.Tawk_API?.maximize === 'function') {
-        setTawkReady(true);
+    // Chain onto any existing onLoad instead of clobbering it
+    const prevOnLoad = window.Tawk_API.onLoad;
+    window.Tawk_API.onLoad = () => {
+      prevOnLoad?.();
+      syncWidget();
+    };
+
+    const existingScript = document.getElementById('tawk-to-script');
+    if (existingScript) {
+      if (typeof window.Tawk_API.showWidget === 'function') {
+        syncWidget();
       }
-      return;
+    } else {
+      const script = document.createElement('script');
+      script.id = 'tawk-to-script';
+      script.async = true;
+      script.src = `https://embed.tawk.to/${propertyId}/${widgetId}`;
+      script.charset = 'UTF-8';
+      script.setAttribute('crossorigin', '*');
+      document.body.appendChild(script);
     }
 
-    const script = document.createElement('script');
-    script.id = 'tawk-to-script';
-    script.async = true;
-    script.src = `https://embed.tawk.to/${propertyId}/${widgetId}`;
-    script.charset = 'UTF-8';
-    script.setAttribute('crossorigin', '*');
-    document.body.appendChild(script);
+    return () => {
+      cancelled = true;
+      window.Tawk_API?.hideWidget?.();
+      // Optional: if you also want to collapse an open chat drawer before leaving:
+      // window.Tawk_API?.minimize?.();
+    };
   }, [currentUser.email, currentUser.name]);
 
   const handleOpenLiveChat = () => {
-    if (window.Tawk_API && typeof window.Tawk_API.maximize === 'function') {
-      window.Tawk_API.showWidget?.();
-      window.Tawk_API.maximize();
+    const openWhenReady = () => {
+      setTawkReady(true);
+      window.Tawk_API?.showWidget?.();
+      window.Tawk_API?.maximize?.();
+    };
+
+    if (typeof window.Tawk_API?.maximize === 'function') {
+      openWhenReady();
     } else {
       window.Tawk_API = window.Tawk_API || {};
+      const prevOnLoad = window.Tawk_API.onLoad;
       window.Tawk_API.onLoad = () => {
-        setTawkReady(true);
-        window.Tawk_API.showWidget?.();
-        window.Tawk_API.maximize();
+        prevOnLoad?.();
+        openWhenReady();
       };
     }
   };
