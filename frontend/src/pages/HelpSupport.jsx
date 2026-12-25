@@ -120,20 +120,20 @@ function getSessionUser() {
 
     const primaryEmail = String(
       loginUser?.email ||
-        loginUser?.Email ||
-        cachedProfile?.EmailAddress ||
-        cachedProfile?.email ||
-        decodeJwtEmail(sessionStorage.getItem('token')) ||
-        ''
+      loginUser?.Email ||
+      cachedProfile?.EmailAddress ||
+      cachedProfile?.email ||
+      decodeJwtEmail(sessionStorage.getItem('token')) ||
+      ''
     ).trim();
 
     if (primaryEmail) {
       const primaryName = String(
         loginUser?.name ||
-          cachedProfile?.FullName ||
-          loginUser?.username ||
-          cachedProfile?.Username ||
-          primaryEmail.split('@')[0]
+        cachedProfile?.FullName ||
+        loginUser?.username ||
+        cachedProfile?.Username ||
+        primaryEmail.split('@')[0]
       ).trim();
       return { email: primaryEmail, name: primaryName };
     }
@@ -464,7 +464,7 @@ export default function HelpSupport() {
       setTawkReady(true);
       window.Tawk_API.setAttributes?.(
         { name: currentUser.name, email: currentUser.email },
-        () => {}
+        () => { }
       );
     };
 
@@ -618,7 +618,7 @@ export default function HelpSupport() {
         zohoMessages.length > 0
           ? zohoMessages
           : ticket.description
-          ? [
+            ? [
               {
                 id: `desc-${ticket.id}`,
                 sender: 'user',
@@ -627,7 +627,7 @@ export default function HelpSupport() {
                 time: ticket.createdAt || ticket.updatedAt,
               },
             ]
-          : [];
+            : [];
 
       setSelectedTicket((prev) =>
         prev?.id === ticket.id ? { ...prev, messages: fallbackMessages } : prev
@@ -639,17 +639,17 @@ export default function HelpSupport() {
         setSelectedTicket((prev) =>
           prev?.id === ticket.id
             ? {
-                ...prev,
-                messages: [
-                  {
-                    id: `desc-${ticket.id}`,
-                    sender: 'user',
-                    isHtml: false,
-                    text: ticket.description,
-                    time: ticket.createdAt || ticket.updatedAt,
-                  },
-                ],
-              }
+              ...prev,
+              messages: [
+                {
+                  id: `desc-${ticket.id}`,
+                  sender: 'user',
+                  isHtml: false,
+                  text: ticket.description,
+                  time: ticket.createdAt || ticket.updatedAt,
+                },
+              ],
+            }
             : prev
         );
       }
@@ -694,10 +694,10 @@ export default function HelpSupport() {
       setSelectedTicket((prev) =>
         prev
           ? {
-              ...prev,
-              updatedAt: translate('support.defaults.justNow'),
-              messages: [...(prev.messages || []), newMsg],
-            }
+            ...prev,
+            updatedAt: translate('support.defaults.justNow'),
+            messages: [...(prev.messages || []), newMsg],
+          }
           : prev
       );
       setReplyText('');
@@ -777,11 +777,10 @@ export default function HelpSupport() {
                 key={topic.title}
                 type="button"
                 onClick={() => handleTopicClick(topic.category)}
-                className={`text-left p-4 sm:p-5 rounded-2xl border bg-white transition-all hover:shadow-md ${
-                  isSelected
+                className={`text-left p-4 sm:p-5 rounded-2xl border bg-white transition-all hover:shadow-md ${isSelected
                     ? 'border-[#5D1CF5] ring-1 ring-[#5D1CF5]'
                     : 'border-slate-200/80 hover:border-purple-200'
-                }`}
+                  }`}
               >
                 <div className="w-10 h-10 rounded-xl bg-[#F3EEFF] text-[#5D1CF5] flex items-center justify-center mb-3">
                   <Icon className="w-5 h-5" />
@@ -829,11 +828,10 @@ export default function HelpSupport() {
                   key={cat}
                   type="button"
                   onClick={() => setActiveCategory(cat)}
-                  className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors ${
-                    activeCategory === cat
+                  className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors ${activeCategory === cat
                       ? 'bg-[#5D1CF5] text-white'
                       : 'bg-[#F3EEFF] text-[#5D1CF5] hover:bg-purple-100'
-                  }`}
+                    }`}
                 >
                   {cat === 'All' ? translate('support.defaults.allCategory') : cat}
                 </button>
@@ -871,9 +869,8 @@ export default function HelpSupport() {
                       >
                         <span className="font-medium text-sm text-slate-900">{faq.question}</span>
                         <ChevronDown
-                          className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${
-                            isOpen ? 'rotate-180 text-[#5D1CF5]' : ''
-                          }`}
+                          className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${isOpen ? 'rotate-180 text-[#5D1CF5]' : ''
+                            }`}
                         />
                       </button>
 
@@ -885,22 +882,20 @@ export default function HelpSupport() {
                             <button
                               type="button"
                               onClick={() => setFaqFeedback((p) => ({ ...p, [faq.id]: 'up' }))}
-                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border transition-colors ${
-                                feedback === 'up'
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border transition-colors ${feedback === 'up'
                                   ? 'bg-[#F3EEFF] border-[#5D1CF5] text-[#5D1CF5]'
                                   : 'border-slate-200 text-slate-500 hover:bg-slate-50'
-                              }`}
+                                }`}
                             >
                               <ThumbsUp className="w-3.5 h-3.5" /> {translate('support.faq.yes')}
                             </button>
                             <button
                               type="button"
                               onClick={() => setFaqFeedback((p) => ({ ...p, [faq.id]: 'down' }))}
-                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border transition-colors ${
-                                feedback === 'down'
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border transition-colors ${feedback === 'down'
                                   ? 'bg-red-50 border-red-300 text-red-600'
                                   : 'border-slate-200 text-slate-500 hover:bg-slate-50'
-                              }`}
+                                }`}
                             >
                               <ThumbsDown className="w-3.5 h-3.5" /> {translate('support.faq.no')}
                             </button>
@@ -992,9 +987,8 @@ export default function HelpSupport() {
                           </td>
                           <td className="py-3.5 pr-4 whitespace-nowrap">
                             <span
-                              className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium border ${
-                                STATUS_STYLES[ticket.status] || STATUS_STYLES.Open
-                              }`}
+                              className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium border ${STATUS_STYLES[ticket.status] || STATUS_STYLES.Open
+                                }`}
                             >
                               {ticket.status}
                             </span>
@@ -1022,9 +1016,8 @@ export default function HelpSupport() {
                           {ticket.displayId}
                         </span>
                         <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${
-                            STATUS_STYLES[ticket.status] || STATUS_STYLES.Open
-                          }`}
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${STATUS_STYLES[ticket.status] || STATUS_STYLES.Open
+                            }`}
                         >
                           {ticket.status}
                         </span>
@@ -1257,9 +1250,8 @@ export default function HelpSupport() {
                     {selectedTicket.displayId}
                   </span>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${
-                      STATUS_STYLES[selectedTicket.status] || STATUS_STYLES.Open
-                    }`}
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-medium border ${STATUS_STYLES[selectedTicket.status] || STATUS_STYLES.Open
+                      }`}
                   >
                     {selectedTicket.status}
                   </span>
@@ -1313,34 +1305,30 @@ export default function HelpSupport() {
                         )}
 
                         <div
-                          className={`flex items-end gap-2.5 max-w-[88%] ${
-                            isUser ? 'flex-row-reverse' : 'flex-row'
-                          }`}
+                          className={`flex items-end gap-2.5 max-w-[88%] ${isUser ? 'flex-row-reverse' : 'flex-row'
+                            }`}
                         >
                           <img
                             src={isUser ? userAvatar : supportAvatar}
                             alt={isUser ? currentUser.name : msg.agentName || translate('support.defaults.agentName')}
-                            className={`w-8 h-8 rounded-full shrink-0 border border-slate-200 bg-white shadow-2xs ${
-                              isUser ? 'object-cover' : 'object-contain p-0.5'
-                            }`}
+                            className={`w-8 h-8 rounded-full shrink-0 border border-slate-200 bg-white shadow-2xs ${isUser ? 'object-cover' : 'object-contain p-0.5'
+                              }`}
                           />
 
                           {msg.isHtml ? (
                             <div
-                              className={`px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl text-xs sm:text-sm overflow-x-auto break-words ${
-                                isUser
+                              className={`px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl text-xs sm:text-sm overflow-x-auto break-words ${isUser
                                   ? 'bg-white border border-purple-200 text-slate-800 rounded-br-sm'
                                   : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm shadow-2xs'
-                              }`}
+                                }`}
                               dangerouslySetInnerHTML={{ __html: sanitizeHtml(msg.text) }}
                             />
                           ) : (
                             <div
-                              className={`px-3.5 sm:px-4 py-2.5 rounded-2xl text-xs sm:text-sm whitespace-pre-wrap break-words ${
-                                isUser
+                              className={`px-3.5 sm:px-4 py-2.5 rounded-2xl text-xs sm:text-sm whitespace-pre-wrap break-words ${isUser
                                   ? 'bg-[#5D1CF5] text-white rounded-br-sm'
                                   : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm'
-                              }`}
+                                }`}
                             >
                               {msg.text}
                             </div>
@@ -1348,9 +1336,8 @@ export default function HelpSupport() {
                         </div>
 
                         <span
-                          className={`text-[11px] text-slate-400 mt-1 ${
-                            isUser ? 'pr-11' : 'pl-11'
-                          }`}
+                          className={`text-[11px] text-slate-400 mt-1 ${isUser ? 'pr-11' : 'pl-11'
+                            }`}
                         >
                           {msg.time}
                         </span>

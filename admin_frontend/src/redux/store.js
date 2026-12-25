@@ -10,6 +10,8 @@ import walletReducer from './slices/walletSlice';
 import contentReducer from './slices/contentSlice';
 import packageReducer from './slices/packageSlice';
 import rankReducer from './slices/rankSlice';
+import reportReducer from './slices/reportSlice';
+import settingsReducer from './slices/settingsSlice';
 
 export const store = configureStore({
   reducer: {
@@ -24,6 +26,8 @@ export const store = configureStore({
     content: contentReducer,
     package: packageReducer,
     rank: rankReducer,
+    report: reportReducer,
+    settings: settingsReducer,
   },
 });
 

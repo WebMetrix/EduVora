@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Home, Users, GitFork, Boxes, FileText, CreditCard,
   Coins, Wallet, Award, ShieldCheck, BookOpen, BarChart2,
-  Sliders, ChevronDown, X, UserPlus, AlignLeft, Edit3, ClipboardCheck
+  Sliders, Settings, ChevronDown, X, UserPlus, AlignLeft, Edit3, ClipboardCheck
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import logoImg from '../../assets/images/Eduvora.png';
@@ -142,7 +142,40 @@ const navItems = [
     label: 'Reports & Analytics',
     icon: BarChart2,
     hasSub: true,
-    subItems: ['Sales Summary', 'User Growth', 'Payout Reports']
+    subItems: [
+      { id: 'reports-overview', label: 'Business Overview', path: '/reports/overview' },
+      { id: 'reports-users', label: 'User & Growth Reports', path: '/reports/users' },
+      { id: 'reports-sales', label: 'Sales & Revenue Reports', path: '/reports/sales' },
+      { id: 'reports-network', label: 'Network & Referral Reports', path: '/reports/network' },
+      { id: 'reports-commissions', label: 'Commission Reports', path: '/reports/commissions' },
+      { id: 'reports-wallet', label: 'Wallet & Payout Reports', path: '/reports/wallet' },
+      { id: 'reports-payments', label: 'Payment & Refund Reports', path: '/reports/payments' },
+      { id: 'reports-kyc', label: 'KYC & Compliance Reports', path: '/reports/kyc' },
+      { id: 'reports-ranks', label: 'Rank & Achievement Reports', path: '/reports/ranks' },
+      { id: 'reports-products', label: 'Product & Engagement Reports', path: '/reports/products' },
+      { id: 'reports-custom', label: 'Custom Reports', path: '/reports/custom' },
+      { id: 'reports-future', label: 'Future', path: '/reports/future' },
+      { id: 'reports-exports', label: 'Report Export History', path: '/reports/exports' },
+    ]
+  },
+  {
+    id: 'settings',
+    label: 'System Settings',
+    icon: Settings,
+    hasSub: true,
+    subItems: [
+      { id: 'settings-general', label: 'General Settings', path: '/settings/general' },
+      { id: 'settings-branding', label: 'Company & Branding Settings', path: '/settings/branding' },
+      { id: 'settings-auth', label: 'Registration & Authentication Settings', path: '/settings/auth' },
+      { id: 'settings-network', label: 'Referral & Network Settings', path: '/settings/network' },
+      { id: 'settings-financial', label: 'Financial Settings', path: '/settings/financial' },
+      { id: 'settings-payments', label: 'Payment Gateway Settings', path: '/settings/payments' },
+      { id: 'settings-notifications', label: 'Email & Notification Settings', path: '/settings/notifications' },
+      { id: 'settings-security', label: 'Security & Access Settings', path: '/settings/security' },
+      { id: 'settings-master-data', label: 'Master Data Management', path: '/settings/master-data' },
+      { id: 'settings-maintenance', label: 'Maintenance & Feature Control', path: '/settings/maintenance' },
+      { id: 'settings-history', label: 'System Configuration History', path: '/settings/history' },
+    ]
   },
   {
     id: 'system',
@@ -272,6 +305,62 @@ export default function Sidebar({ isOpen, setIsOpen }) {
         setActiveSubItem('achievement-rules');
       } else {
         setActiveSubItem('ranks-overview');
+      }
+    } else if (location.pathname.startsWith('/reports')) {
+      setActiveItem('reports');
+      setOpenAccordions((prev) => ({ ...prev, reports: true }));
+      if (location.pathname.includes('/users')) {
+        setActiveSubItem('reports-users');
+      } else if (location.pathname.includes('/sales')) {
+        setActiveSubItem('reports-sales');
+      } else if (location.pathname.includes('/network')) {
+        setActiveSubItem('reports-network');
+      } else if (location.pathname.includes('/commissions')) {
+        setActiveSubItem('reports-commissions');
+      } else if (location.pathname.includes('/wallet')) {
+        setActiveSubItem('reports-wallet');
+      } else if (location.pathname.includes('/payments')) {
+        setActiveSubItem('reports-payments');
+      } else if (location.pathname.includes('/kyc')) {
+        setActiveSubItem('reports-kyc');
+      } else if (location.pathname.includes('/ranks')) {
+        setActiveSubItem('reports-ranks');
+      } else if (location.pathname.includes('/products')) {
+        setActiveSubItem('reports-products');
+      } else if (location.pathname.includes('/custom')) {
+        setActiveSubItem('reports-custom');
+      } else if (location.pathname.includes('/future')) {
+        setActiveSubItem('reports-future');
+      } else if (location.pathname.includes('/exports')) {
+        setActiveSubItem('reports-exports');
+      } else {
+        setActiveSubItem('reports-overview');
+      }
+    } else if (location.pathname.startsWith('/settings')) {
+      setActiveItem('settings');
+      setOpenAccordions((prev) => ({ ...prev, settings: true }));
+      if (location.pathname.includes('/branding')) {
+        setActiveSubItem('settings-branding');
+      } else if (location.pathname.includes('/auth')) {
+        setActiveSubItem('settings-auth');
+      } else if (location.pathname.includes('/network')) {
+        setActiveSubItem('settings-network');
+      } else if (location.pathname.includes('/financial')) {
+        setActiveSubItem('settings-financial');
+      } else if (location.pathname.includes('/payments')) {
+        setActiveSubItem('settings-payments');
+      } else if (location.pathname.includes('/notifications')) {
+        setActiveSubItem('settings-notifications');
+      } else if (location.pathname.includes('/security')) {
+        setActiveSubItem('settings-security');
+      } else if (location.pathname.includes('/master-data')) {
+        setActiveSubItem('settings-master-data');
+      } else if (location.pathname.includes('/maintenance')) {
+        setActiveSubItem('settings-maintenance');
+      } else if (location.pathname.includes('/history')) {
+        setActiveSubItem('settings-history');
+      } else {
+        setActiveSubItem('settings-general');
       }
     } else if (location.pathname.startsWith('/content')) {
       setActiveItem('content');

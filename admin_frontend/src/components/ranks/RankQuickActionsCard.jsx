@@ -46,7 +46,7 @@ export default function RankQuickActionsCard({ onNavigate }) {
         </h3>
       </div>
 
-      <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 flex-1">
+      <div className="relative z-10 grid grid-cols-2 gap-2.5 sm:gap-3 flex-1">
         {actions.map((act) => {
           const Icon = act.icon;
           return (

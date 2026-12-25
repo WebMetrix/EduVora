@@ -587,7 +587,7 @@ export default function RankFormModal({
             </button>
           </div>
         ) : (
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               {step > 1 && (
                 <button
@@ -1096,8 +1096,8 @@ export default function RankFormModal({
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0 pl-6 sm:pl-0">
-                        <div className="w-[175px] sm:w-[190px]">
+                      <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0 pl-0">
+                        <div className="flex-1 min-w-[140px] sm:flex-none sm:w-[190px]">
                           <CustomSelect
                             options={OPERATOR_OPTIONS}
                             value={cond.operator}
@@ -1107,7 +1107,7 @@ export default function RankFormModal({
                           />
                         </div>
 
-                        <div className="relative w-[96px] sm:w-[105px]">
+                        <div className="relative w-24 sm:w-[105px]">
                           {cond.isCurrency && (
                             <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[12px] font-bold text-slate-500 pointer-events-none">
                               ₹

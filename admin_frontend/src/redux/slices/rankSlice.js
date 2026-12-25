@@ -63,6 +63,238 @@ const initialRanks = [
   },
 ];
 
+const initialAchievements = [
+  {
+    id: 'ACH-101',
+    name: 'First Purchase',
+    iconType: 'star',
+    category: 'Onboarding',
+    criteriaSummary: 'Purchase any package for the first time.',
+    reward: '₹ 500 Bonus',
+    status: 'Active',
+    earnedCount: 6420,
+  },
+  {
+    id: 'ACH-102',
+    name: 'Team Builder',
+    iconType: 'users',
+    category: 'Network',
+    criteriaSummary: 'Have at least 5 direct referrals (Level 1).',
+    reward: '₹ 1,000 Bonus',
+    status: 'Active',
+    earnedCount: 4180,
+  },
+  {
+    id: 'ACH-103',
+    name: 'Silver Achiever',
+    iconType: 'silver',
+    category: 'Growth',
+    criteriaSummary: 'Reach Silver Rank.',
+    reward: '₹ 2,000 Bonus',
+    status: 'Active',
+    earnedCount: 3210,
+  },
+  {
+    id: 'ACH-104',
+    name: 'Gold Achiever',
+    iconType: 'gold',
+    category: 'Growth',
+    criteriaSummary: 'Reach Gold Rank.',
+    reward: '₹ 5,000 Bonus',
+    status: 'Active',
+    earnedCount: 2430,
+  },
+  {
+    id: 'ACH-105',
+    name: 'Top Performer',
+    iconType: 'diamond',
+    category: 'Performance',
+    criteriaSummary: 'Generate total team business of ₹ 1,00,000.',
+    reward: 'Trip Voucher',
+    status: 'Active',
+    earnedCount: 680,
+  },
+  {
+    id: 'ACH-106',
+    name: 'Monthly Streak',
+    iconType: 'streak',
+    category: 'Engagement',
+    criteriaSummary: 'Stay active (login) for 30 consecutive days.',
+    reward: '₹ 250 Bonus',
+    status: 'Inactive',
+    earnedCount: 1940,
+  },
+  {
+    id: 'ACH-107',
+    name: 'Platinum Achiever',
+    iconType: 'platinum',
+    category: 'Growth',
+    criteriaSummary: 'Reach Platinum Rank with 200+ team members.',
+    reward: '₹ 10,000 Bonus',
+    status: 'Active',
+    earnedCount: 1420,
+  },
+  {
+    id: 'ACH-108',
+    name: 'Super Mentor',
+    iconType: 'users',
+    category: 'Network',
+    criteriaSummary: 'Help 3 direct referrals reach Silver Rank.',
+    reward: '₹ 3,500 Bonus',
+    status: 'Active',
+    earnedCount: 1120,
+  },
+];
+
+const initialRankRules = [
+  {
+    id: 'RR-001',
+    rankName: 'Bronze',
+    directReferrals: 0,
+    teamBusiness: 0,
+    rewardType: 'Bonus (Fixed Amount)',
+    rewardValue: 0,
+    autoAssignment: true,
+    status: 'Active',
+    lastUpdated: '15 Nov 2026, 11:20 AM',
+  },
+  {
+    id: 'RR-002',
+    rankName: 'Silver',
+    directReferrals: 5,
+    teamBusiness: 25000,
+    rewardType: 'Bonus (Fixed Amount)',
+    rewardValue: 500,
+    autoAssignment: true,
+    status: 'Active',
+    lastUpdated: '18 Nov 2026, 02:15 PM',
+  },
+  {
+    id: 'RR-003',
+    rankName: 'Gold',
+    directReferrals: 10,
+    teamBusiness: 100000,
+    rewardType: 'Bonus (Fixed Amount)',
+    rewardValue: 2000,
+    autoAssignment: true,
+    status: 'Active',
+    lastUpdated: '20 Nov 2026, 04:45 PM',
+  },
+  {
+    id: 'RR-004',
+    rankName: 'Platinum',
+    directReferrals: 25,
+    teamBusiness: 500000,
+    rewardType: 'Bonus (Fixed Amount)',
+    rewardValue: 5000,
+    autoAssignment: true,
+    status: 'Active',
+    lastUpdated: '22 Nov 2026, 10:10 AM',
+  },
+  {
+    id: 'RR-005',
+    rankName: 'Diamond',
+    directReferrals: 50,
+    teamBusiness: 1000000,
+    rewardType: 'Bonus (Fixed Amount)',
+    rewardValue: 10000,
+    autoAssignment: true,
+    status: 'Active',
+    lastUpdated: '24 Nov 2026, 05:30 PM',
+  },
+];
+
+const initialAchievementRules = [
+  {
+    id: 'AR-001',
+    name: 'First Purchase',
+    description: 'Complete your first package purchase.',
+    iconType: 'trophy',
+    type: 'Purchase',
+    criteriaIcon: 'cart',
+    criteriaText: 'Purchase Count ≥ 1',
+    reward: '₹ 100 Bonus',
+    status: 'Active',
+  },
+  {
+    id: 'AR-002',
+    name: 'Referral Star',
+    description: 'Refer your first 5 users.',
+    iconType: 'users',
+    type: 'Referral',
+    criteriaIcon: 'users',
+    criteriaText: 'Direct Referrals ≥ 5',
+    reward: '₹ 250 Bonus',
+    status: 'Active',
+  },
+  {
+    id: 'AR-003',
+    name: 'Team Builder',
+    description: 'Build a team of 25 users (Level 1 + Level 2).',
+    iconType: 'layers',
+    type: 'Network',
+    criteriaIcon: 'tree',
+    criteriaText: 'Total Team ≥ 25',
+    reward: '₹ 500 Bonus',
+    status: 'Active',
+  },
+  {
+    id: 'AR-004',
+    name: 'Growth Achiever',
+    description: 'Generate a team business of ₹ 1,00,000.',
+    iconType: 'chart',
+    type: 'Business',
+    criteriaIcon: 'layers',
+    criteriaText: 'Team Business Volume ≥ ₹ 1,00,000',
+    reward: '₹ 1,000 Bonus',
+    status: 'Active',
+  },
+  {
+    id: 'AR-005',
+    name: 'Power Referrer',
+    description: 'Refer 10 active users (with purchase).',
+    iconType: 'star',
+    type: 'Referral',
+    criteriaIcon: 'users',
+    criteriaText: 'Active Referrals ≥ 10',
+    reward: '₹ 750 Bonus',
+    status: 'Active',
+  },
+  {
+    id: 'AR-006',
+    name: 'Rank Up Challenge',
+    description: 'Achieve Silver rank.',
+    iconType: 'medal',
+    type: 'Rank',
+    criteriaIcon: 'crown',
+    criteriaText: 'Rank = Silver',
+    reward: '₹ 1,000 Bonus',
+    status: 'Active',
+  },
+  {
+    id: 'AR-007',
+    name: 'Monthly Achiever',
+    description: 'Generate ₹ 50,000 team business in a month.',
+    iconType: 'calendar',
+    type: 'Business',
+    criteriaIcon: 'calendar',
+    criteriaText: 'Monthly Team Business ≥ ₹ 50,000',
+    reward: '₹ 500 Bonus',
+    status: 'Inactive',
+  },
+  {
+    id: 'AR-008',
+    name: 'Top Performer',
+    description: 'Be among top 10 by team business (monthly).',
+    iconType: 'diamond',
+    type: 'Milestone',
+    criteriaIcon: 'trophy',
+    criteriaText: 'Top 10 by Team Business (Monthly)',
+    reward: '₹ 2,000 Bonus',
+    status: 'Active',
+  },
+];
+
 const initialState = {
   overview: {
     kpis: {
@@ -258,6 +490,30 @@ const initialState = {
     thisMonthUpgrades: 1248,
     thisMonthDowngrades: 56,
   },
+  achievements: initialAchievements,
+  achievementStats: {
+    totalAchievements: 24860,
+    activeAchievements: 22418,
+    membersEarned: 8462,
+    thisMonthEarned: 1248,
+  },
+  rankRules: initialRankRules,
+  achievementRules: initialAchievementRules,
+};
+
+const formatNowTimestamp = () => {
+  const now = new Date();
+  const datePart = now.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+  const timePart = now.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+  return `${datePart}, ${timePart}`;
 };
 
 const rankSlice = createSlice({
@@ -284,8 +540,117 @@ const rankSlice = createSlice({
     deleteRank: (state, action) => {
       state.ranks = state.ranks.filter((r) => r.id !== action.payload);
     },
+    addAchievement: (state, action) => {
+      const payload = action.payload;
+      const nextNum = 101 + state.achievements.length;
+      state.achievements.unshift({
+        id: `ACH-${nextNum}-${Date.now().toString().slice(-2)}`,
+        earnedCount: 0,
+        ...payload,
+      });
+    },
+    updateAchievement: (state, action) => {
+      const payload = action.payload;
+      const idx = state.achievements.findIndex((a) => a.id === payload.id);
+      if (idx !== -1) {
+        state.achievements[idx] = { ...state.achievements[idx], ...payload };
+      }
+    },
+    duplicateAchievement: (state, action) => {
+      const source = state.achievements.find((a) => a.id === action.payload);
+      if (source) {
+        const nextNum = 101 + state.achievements.length;
+        state.achievements.unshift({
+          ...source,
+          id: `ACH-${nextNum}-${Date.now().toString().slice(-2)}`,
+          name: `${source.name} (Copy)`,
+          status: 'Inactive',
+          earnedCount: 0,
+        });
+      }
+    },
+    deleteAchievement: (state, action) => {
+      state.achievements = state.achievements.filter((a) => a.id !== action.payload);
+    },
+    addRankRule: (state, action) => {
+      const payload = action.payload;
+      const newRule = {
+        id: `RR-${Date.now().toString().slice(-4)}`,
+        lastUpdated: formatNowTimestamp(),
+        ...payload,
+      };
+      state.rankRules.push(newRule);
+    },
+    updateRankRule: (state, action) => {
+      const payload = action.payload;
+      const idx = state.rankRules.findIndex((r) => r.id === payload.id);
+      if (idx !== -1) {
+        state.rankRules[idx] = {
+          ...state.rankRules[idx],
+          ...payload,
+          lastUpdated: formatNowTimestamp(),
+        };
+      }
+    },
+    duplicateRankRule: (state, action) => {
+      const source = state.rankRules.find((r) => r.id === action.payload);
+      if (source) {
+        state.rankRules.push({
+          ...source,
+          id: `RR-${Date.now().toString().slice(-4)}`,
+          status: 'Inactive',
+          lastUpdated: formatNowTimestamp(),
+        });
+      }
+    },
+    deleteRankRule: (state, action) => {
+      state.rankRules = state.rankRules.filter((r) => r.id !== action.payload);
+    },
+    addAchievementRule: (state, action) => {
+      state.achievementRules.unshift({
+        id: `AR-${Date.now().toString().slice(-4)}`,
+        ...action.payload,
+      });
+    },
+    updateAchievementRule: (state, action) => {
+      const payload = action.payload;
+      const idx = state.achievementRules.findIndex((r) => r.id === payload.id);
+      if (idx !== -1) {
+        state.achievementRules[idx] = { ...state.achievementRules[idx], ...payload };
+      }
+    },
+    duplicateAchievementRule: (state, action) => {
+      const source = state.achievementRules.find((r) => r.id === action.payload);
+      if (source) {
+        state.achievementRules.unshift({
+          ...source,
+          id: `AR-${Date.now().toString().slice(-4)}`,
+          name: `${source.name} (Copy)`,
+          status: 'Inactive',
+        });
+      }
+    },
+    deleteAchievementRule: (state, action) => {
+      state.achievementRules = state.achievementRules.filter((r) => r.id !== action.payload);
+    },
   },
 });
 
-export const { addRank, updateRank, deleteRank } = rankSlice.actions;
+export const {
+  addRank,
+  updateRank,
+  deleteRank,
+  addAchievement,
+  updateAchievement,
+  duplicateAchievement,
+  deleteAchievement,
+  addRankRule,
+  updateRankRule,
+  duplicateRankRule,
+  deleteRankRule,
+  addAchievementRule,
+  updateAchievementRule,
+  duplicateAchievementRule,
+  deleteAchievementRule,
+} = rankSlice.actions;
 export default rankSlice.reducer;

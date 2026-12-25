@@ -53,9 +53,9 @@ export default function RankProgressOverviewCard({
         {transitions.map((row) => (
           <div
             key={row.id}
-            className="flex items-center gap-3 px-2 py-1 -mx-2 rounded-xl hover:bg-indigo-50/35 transition-colors group/row"
+            className="flex items-center gap-2.5 sm:gap-3 px-2 py-1 -mx-2 rounded-xl hover:bg-indigo-50/35 transition-colors group/row"
           >
-            <span className="text-[11.5px] sm:text-[12px] font-semibold text-slate-700 w-[124px] sm:w-[132px] shrink-0 truncate group-hover/row:text-indigo-700 transition-colors">
+            <span className="text-[11px] sm:text-[12px] font-semibold text-slate-700 w-[104px] sm:w-[132px] shrink-0 truncate group-hover/row:text-indigo-700 transition-colors">
               {row.label}
             </span>
 

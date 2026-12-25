@@ -21,6 +21,8 @@ import PackageManagement from './pages/packages/PackageManagement';
 import WalletOverview from './pages/wallet/WalletOverview';
 import ContentOverview from './pages/content/ContentOverview';
 import RankOverview from './pages/ranks/RankOverview';
+import ReportsOverview from './pages/reports/ReportsOverview';
+import SettingsOverview from './pages/settings/SettingsOverview';
 
 export default function App() {
   const [adminSession, setAdminSession] = useState(() => getAuthorizedAdminSession());
@@ -152,6 +154,36 @@ export default function App() {
         <Route path="/ranks/achievements" element={<RankOverview key="rnk-achievements" defaultTab="achievements" />} />
         <Route path="/ranks/rank-rules" element={<RankOverview key="rnk-rank-rules" defaultTab="rank-rules" />} />
         <Route path="/ranks/achievement-rules" element={<RankOverview key="rnk-achievement-rules" defaultTab="achievement-rules" />} />
+
+        {/* Reports & Analytics */}
+        <Route path="/reports" element={<ReportsOverview key="rep-overview" defaultTab="overview" />} />
+        <Route path="/reports/overview" element={<ReportsOverview key="rep-overview" defaultTab="overview" />} />
+        <Route path="/reports/users" element={<ReportsOverview key="rep-users" defaultTab="users" />} />
+        <Route path="/reports/sales" element={<ReportsOverview key="rep-sales" defaultTab="sales" />} />
+        <Route path="/reports/network" element={<ReportsOverview key="rep-network" defaultTab="network" />} />
+        <Route path="/reports/commissions" element={<ReportsOverview key="rep-commissions" defaultTab="commissions" />} />
+        <Route path="/reports/wallet" element={<ReportsOverview key="rep-wallet" defaultTab="wallet" />} />
+        <Route path="/reports/payments" element={<ReportsOverview key="rep-payments" defaultTab="payments" />} />
+        <Route path="/reports/kyc" element={<ReportsOverview key="rep-kyc" defaultTab="kyc" />} />
+        <Route path="/reports/ranks" element={<ReportsOverview key="rep-ranks" defaultTab="ranks" />} />
+        <Route path="/reports/products" element={<ReportsOverview key="rep-products" defaultTab="products" />} />
+        <Route path="/reports/custom" element={<ReportsOverview key="rep-custom" defaultTab="custom" />} />
+        <Route path="/reports/future" element={<ReportsOverview key="rep-future" defaultTab="future" />} />
+        <Route path="/reports/exports" element={<ReportsOverview key="rep-exports" defaultTab="exports" />} />
+
+        {/* System Settings */}
+        <Route path="/settings" element={<SettingsOverview key="set-general" defaultTab="general" />} />
+        <Route path="/settings/general" element={<SettingsOverview key="set-general" defaultTab="general" />} />
+        <Route path="/settings/branding" element={<SettingsOverview key="set-branding" defaultTab="branding" />} />
+        <Route path="/settings/auth" element={<SettingsOverview key="set-auth" defaultTab="auth" />} />
+        <Route path="/settings/network" element={<SettingsOverview key="set-network" defaultTab="network" />} />
+        <Route path="/settings/financial" element={<SettingsOverview key="set-financial" defaultTab="financial" />} />
+        <Route path="/settings/payments" element={<SettingsOverview key="set-payments" defaultTab="payments" />} />
+        <Route path="/settings/notifications" element={<SettingsOverview key="set-notifications" defaultTab="notifications" />} />
+        <Route path="/settings/security" element={<SettingsOverview key="set-security" defaultTab="security" />} />
+        <Route path="/settings/master-data" element={<SettingsOverview key="set-master-data" defaultTab="master-data" />} />
+        <Route path="/settings/maintenance" element={<SettingsOverview key="set-maintenance" defaultTab="maintenance" />} />
+        <Route path="/settings/history" element={<SettingsOverview key="set-history" defaultTab="history" />} />
 
         {/* Wildcard redirect back to dashboard */}
         <Route path="*" element={<Navigate to="/dashboard" replace />} />

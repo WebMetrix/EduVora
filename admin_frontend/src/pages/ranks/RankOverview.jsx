@@ -10,6 +10,7 @@ import {
   Settings,
   CheckCircle2,
   Info,
+  Plus,
   X,
 } from 'lucide-react';
 import RankStatsCards from '../../components/ranks/RankStatsCards';
@@ -22,7 +23,9 @@ import MemberProgressionModal from '../../components/ranks/MemberProgressionModa
 import RecentAchievementsModal from '../../components/ranks/RecentAchievementsModal';
 import RankProgressDetailsModal from '../../components/ranks/RankProgressDetailsModal';
 import RankManagementSection from '../../components/ranks/RankManagementSection';
-import RankSectionPlaceholder from './RankSectionPlaceholder';
+import AchievementManagementSection from '../../components/ranks/AchievementManagementSection';
+import RankRulesSection from '../../components/ranks/RankRulesSection';
+import AchievementRulesSection from '../../components/ranks/AchievementRulesSection';
 
 const TABS = [
   {
@@ -47,15 +50,15 @@ const TABS = [
     pageTitle: 'Achievement Management',
     path: '/ranks/achievements',
     icon: Award,
-    subtitle: 'Create and manage milestone achievements, badges, and reward points.',
+    subtitle: 'Create, manage and configure user achievements and their earning criteria.',
   },
   {
     id: 'rank-rules',
     label: 'Rank Rules',
-    pageTitle: 'Rank Rules',
+    pageTitle: 'Ranks & Achievements – Rank Rules',
     path: '/ranks/rank-rules',
     icon: Sliders,
-    subtitle: 'Set qualification rules, team volume targets, and referral criteria for each rank.',
+    subtitle: 'Configure rank qualification rules, criteria and rewards for auto rank assignment.',
   },
   {
     id: 'achievement-rules',
@@ -63,7 +66,7 @@ const TABS = [
     pageTitle: 'Achievement Rules',
     path: '/ranks/achievement-rules',
     icon: Settings,
-    subtitle: 'Define automated unlock triggers and reward criteria for member achievements.',
+    subtitle: 'Configure the criteria, conditions and rewards for achievements (badges, milestones, special goals, etc.).',
   },
 ];
 
@@ -84,11 +87,13 @@ export default function RankOverview({ defaultTab = 'overview' }) {
   const [selectedMember, setSelectedMember] = useState(null);
   const [isRecentAchievementsOpen, setIsRecentAchievementsOpen] = useState(false);
   const [isProgressDetailsOpen, setIsProgressDetailsOpen] = useState(false);
+  const [createAchievementOpen, setCreateAchievementOpen] = useState(false);
   const [toast, setToast] = useState(null);
   const toastTimerRef = useRef(null);
 
   useEffect(() => {
     setActiveTab(resolveTabFromPath(location.pathname));
+    setCreateAchievementOpen(false);
   }, [location.pathname, defaultTab]);
 
   useEffect(() => {
@@ -152,21 +157,34 @@ export default function RankOverview({ defaultTab = 'overview' }) {
           </p>
         </div>
 
-        <nav className="flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap shrink-0 sm:pt-1">
-          <Link to="/dashboard" className="hover:text-indigo-600 transition-colors cursor-pointer">
-            Dashboard
-          </Link>
-          <span className="text-slate-300">/</span>
-          <Link
-            to="/ranks/overview"
-            onClick={() => setActiveTab('overview')}
-            className="hover:text-indigo-600 transition-colors cursor-pointer"
-          >
-            Ranks &amp; Achievements
-          </Link>
-          <span className="text-slate-300">/</span>
-          <span className="text-indigo-600 font-bold">{currentTabConfig.label}</span>
-        </nav>
+        <div className="flex flex-col sm:items-end gap-2 shrink-0 sm:pt-1">
+          <nav className="flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap">
+            <Link to="/dashboard" className="hover:text-indigo-600 transition-colors cursor-pointer">
+              Dashboard
+            </Link>
+            <span className="text-slate-300">/</span>
+            <Link
+              to="/ranks/overview"
+              onClick={() => setActiveTab('overview')}
+              className="hover:text-indigo-600 transition-colors cursor-pointer"
+            >
+              Ranks &amp; Achievements
+            </Link>
+            <span className="text-slate-300">/</span>
+            <span className="text-indigo-600 font-bold">{currentTabConfig.label}</span>
+          </nav>
+
+          {activeTab === 'achievements' && (
+            <button
+              type="button"
+              onClick={() => setCreateAchievementOpen(true)}
+              className="hidden sm:inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[12.5px] font-bold shadow-sm shadow-indigo-600/20 hover:-translate-y-0.5 transition-all cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Achievement</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* 5 Navigation Tab Cards */}
@@ -243,12 +261,17 @@ export default function RankOverview({ defaultTab = 'overview' }) {
         </>
       ) : activeTab === 'management' ? (
         <RankManagementSection onToast={showToast} />
-      ) : (
-        <RankSectionPlaceholder
-          title={currentTabConfig.pageTitle}
-          subtitle={currentTabConfig.subtitle}
-          onBackToOverview={() => goToTab('/ranks/overview', 'overview')}
+      ) : activeTab === 'achievements' ? (
+        <AchievementManagementSection
+          onToast={showToast}
+          createOpen={createAchievementOpen}
+          onCloseCreate={() => setCreateAchievementOpen(false)}
+          onOpenRules={() => goToTab('/ranks/achievement-rules', 'achievement-rules')}
         />
+      ) : activeTab === 'rank-rules' ? (
+        <RankRulesSection onToast={showToast} />
+      ) : (
+        <AchievementRulesSection onToast={showToast} />
       )}
 
       {/* Member Progression Detail Modal */}
