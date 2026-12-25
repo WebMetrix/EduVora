@@ -190,14 +190,14 @@ const SocialIcons = {
 const SOCIAL_LINKS = [
   {
     name: 'Facebook',
-    href: 'https://facebook.com/your-handle',
+    href: import.meta.env.VITE_FACEBOOK_URL,
     Icon: SocialIcons.Facebook,
   },
-  {
-    name: 'Twitter',
-    href: 'https://x.com/your-handle',
-    Icon: SocialIcons.Twitter,
-  },
+  // {
+  //   name: 'Twitter',
+  //   href: import.meta.env.VITE_TWITTER_URL,
+  //   Icon: SocialIcons.Twitter,
+  // },
   {
     name: 'LinkedIn',
     href: import.meta.env.VITE_LINKEDIN_URL,
@@ -205,14 +205,14 @@ const SOCIAL_LINKS = [
   },
   {
     name: 'Instagram',
-    href: 'https://instagram.com/your-handle',
+    href: import.meta.env.VITE_INSTAGRAM_URL,
     Icon: SocialIcons.Instagram,
   },
-  {
-    name: 'YouTube',
-    href: 'https://youtube.com/@your-handle',
-    Icon: SocialIcons.Youtube,
-  },
+  // {
+  //   name: 'YouTube',
+  //   href: import.meta.env.VITE_YOUTUBE_URL,
+  //   Icon: SocialIcons.Youtube,
+  // },
 ];
 
 const AccordionItem = ({ title, items, isOpen, onToggle }) => {
