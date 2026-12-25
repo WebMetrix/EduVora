@@ -7,6 +7,7 @@ import Header from '../dashboard/Header';
 import Footer from '../dashboard/Footer';
 import BottomNav from '../dashboard/BottomNav';
 import { fetchUserProfile } from '../../redux/slices/profileSlice';
+import { fetchPackages } from '../../redux/slices/dashboardSlice';
 
 export default function GlobalLayout({ 
   children, 
@@ -27,10 +28,11 @@ export default function GlobalLayout({
     }
   }, [location.pathname]);
 
-  // Fetch profile on layout mount if not super admin
+  // Fetch profile and active packages catalog on layout mount if not super admin
   useEffect(() => {
     if (!isSuperAdmin) {
       dispatch(fetchUserProfile());
+      dispatch(fetchPackages());
     }
   }, [dispatch, isSuperAdmin]);
 

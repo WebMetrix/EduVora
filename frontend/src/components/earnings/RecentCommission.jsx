@@ -50,7 +50,7 @@ export default function RecentCommission({ t, showPagination = false, loading, c
               recentCommissions.map((row) => (
                 <tr key={row.LedgerId} className="group border-b last:border-b-0 border-indigo-100/30 hover:bg-slate-50/50 hover:shadow-sm hover:-translate-y-0.5 relative transition-all duration-300 cursor-pointer">
                   <td className="px-3 2xl:px-4 py-4 text-[13px] font-extrabold text-[#1a1446] group-hover:text-[#4f3bf3] transition-colors whitespace-nowrap">
-                    {new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(row.Date))}, {new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(row.Date))}
+                    {new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(row.Date))}, {new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }).format(new Date(row.Date))}
                   </td>
                   <td className="px-3 2xl:px-4 py-4 text-[13px] font-bold text-slate-700 whitespace-nowrap">{row.Type}</td>
                   <td className="px-3 2xl:px-4 py-4 text-[12px] font-semibold text-slate-600 whitespace-nowrap">{row.Level}</td>
@@ -102,7 +102,7 @@ export default function RecentCommission({ t, showPagination = false, loading, c
               <div className="flex flex-col gap-1.5 mt-2 pt-3 border-t border-slate-200/60">
                 <div className="flex justify-between items-center">
                   <span className="text-[11px] font-semibold text-slate-500">{t('earnings.table.date')}</span>
-                  <span className="text-[12px] font-extrabold text-slate-700">{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(row.Date))}, {new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(row.Date))}</span>
+                  <span className="text-[12px] font-extrabold text-slate-700">{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(row.Date))}, {new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }).format(new Date(row.Date))}</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-[11px] font-semibold text-slate-500">{t('earnings.table.from')}</span>

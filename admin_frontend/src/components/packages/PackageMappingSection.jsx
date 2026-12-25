@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   Box,
   Boxes,
@@ -16,103 +17,36 @@ import {
   ChevronsRight,
 } from 'lucide-react';
 import CustomSelect from '../common/CustomSelect';
-import { PACKAGE_PILL_STYLES, PACKAGE_NAMES } from './mappingConfig';
+import { getPackagePillStyle } from './mappingConfig';
 import CreateMappingModal from './CreateMappingModal';
 import EditMappingModal from './EditMappingModal';
 import MappingDetailsModal from './MappingDetailsModal';
 import DeleteMappingModal from './DeleteMappingModal';
-
-const INITIAL_MAPPINGS = [
-  {
-    id: 'map-1',
-    packageName: 'Starter Package',
-    productType: 'eBook',
-    productTitle: 'AI for Beginners',
-    accessType: 'Full Access',
-    active: true,
-  },
-  {
-    id: 'map-2',
-    packageName: 'Starter Package',
-    productType: 'Audio Book',
-    productTitle: 'AI for Beginners (Audio)',
-    accessType: 'Full Access',
-    active: true,
-  },
-  {
-    id: 'map-3',
-    packageName: 'Pro Package',
-    productType: 'eBook',
-    productTitle: 'Advanced AI Tools',
-    accessType: 'Full Access',
-    active: true,
-  },
-  {
-    id: 'map-4',
-    packageName: 'Pro Package',
-    productType: 'Audio Book',
-    productTitle: 'Advanced AI Tools (Audio)',
-    accessType: 'Full Access',
-    active: true,
-  },
-  {
-    id: 'map-5',
-    packageName: 'Premium Package',
-    productType: 'eBook',
-    productTitle: 'Productivity with AI',
-    accessType: 'Full Access',
-    active: true,
-  },
-  {
-    id: 'map-6',
-    packageName: 'Premium Package',
-    productType: 'Audio Book',
-    productTitle: 'Productivity with AI (Audio)',
-    accessType: 'Full Access',
-    active: true,
-  },
-  {
-    id: 'map-7',
-    packageName: 'Elite Package',
-    productType: 'eBook',
-    productTitle: 'AI for Business Growth',
-    accessType: 'Full Access',
-    active: true,
-  },
-  {
-    id: 'map-8',
-    packageName: 'Elite Package',
-    productType: 'Audio Book',
-    productTitle: 'AI for Business Growth (Audio)',
-    accessType: 'Full Access',
-    active: true,
-  },
-  {
-    id: 'map-9',
-    packageName: 'Pro Package',
-    productType: 'eBook',
-    productTitle: 'Leadership & Team Playbook',
-    accessType: 'Full Access',
-    active: true,
-  },
-  {
-    id: 'map-10',
-    packageName: 'Elite Package',
-    productType: 'Audio Book',
-    productTitle: 'ScaleUp Audio Masterclass',
-    accessType: 'Full Access',
-    active: false,
-  },
-];
+import {
+  fetchPackageMappings,
+  savePackageMappings,
+  togglePackageMapping,
+  bulkTogglePackageMappings,
+  deletePackageMapping,
+} from '../../redux/slices/packageSlice';
 
 export default function PackageMappingSection({
   onToast,
   createOpen,
   onCloseCreate,
 }) {
-  const [mappings, setMappings] = useState(INITIAL_MAPPINGS);
+  const dispatch = useDispatch();
+  const {
+    mappings,
+    mappingStats,
+    mappingPagination,
+    mappingPackages,
+    mappingPairedProducts,
+    loading,
+  } = useSelector((state) => state.package);
+
   const [draftFilters, setDraftFilters] = useState({
-    packageName: 'all',
+    packageId: 'all',
     productType: 'all',
     status: 'all',
   });
@@ -125,59 +59,36 @@ export default function PackageMappingSection({
   const [viewingMapping, setViewingMapping] = useState(null);
   const [deletingMapping, setDeletingMapping] = useState(null);
 
-  const hasActiveFilters = useMemo(() => {
-    return (
-      appliedFilters.packageName !== 'all' ||
-      appliedFilters.productType !== 'all' ||
-      appliedFilters.status !== 'all'
+  const loadMappings = useCallback(() => {
+    dispatch(
+      fetchPackageMappings({
+        ...appliedFilters,
+        page,
+        limit: pageSize,
+      })
     );
-  }, [appliedFilters]);
+  }, [dispatch, appliedFilters, page, pageSize]);
 
-  const filteredMappings = useMemo(() => {
-    return mappings.filter((m) => {
-      if (appliedFilters.packageName !== 'all' && m.packageName !== appliedFilters.packageName) {
-        return false;
-      }
-      if (appliedFilters.productType !== 'all' && m.productType !== appliedFilters.productType) {
-        return false;
-      }
-      if (appliedFilters.status === 'active' && !m.active) return false;
-      if (appliedFilters.status === 'inactive' && m.active) return false;
-      return true;
-    });
-  }, [mappings, appliedFilters]);
+  useEffect(() => {
+    loadMappings();
+  }, [loadMappings]);
 
-  const addedDelta = mappings.length - INITIAL_MAPPINGS.length;
-  const totalCatalogCount = hasActiveFilters ? filteredMappings.length : 24 + addedDelta;
-
-  const totalPages = Math.max(1, Math.ceil(totalCatalogCount / pageSize));
+  const totalCatalogCount = mappingPagination?.total ?? mappings.length;
+  const totalPages = Math.max(1, mappingPagination?.totalPages || 1);
   const safePage = Math.min(page, totalPages);
 
-  const pagedMappings = useMemo(() => {
-    if (hasActiveFilters) {
-      return filteredMappings.slice((safePage - 1) * pageSize, safePage * pageSize);
-    }
-    const start = ((safePage - 1) * pageSize) % filteredMappings.length;
-    const out = [];
-    for (let i = 0; i < Math.min(pageSize, filteredMappings.length); i++) {
-      out.push(filteredMappings[(start + i) % filteredMappings.length]);
-    }
-    return out;
-  }, [filteredMappings, hasActiveFilters, safePage, pageSize]);
-
-  const showingFrom = filteredMappings.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
-  const showingTo =
-    filteredMappings.length === 0 ? 0 : Math.min(safePage * pageSize, totalCatalogCount);
+  const showingFrom = totalCatalogCount === 0 ? 0 : (safePage - 1) * pageSize + 1;
+  const showingTo = Math.min(safePage * pageSize, totalCatalogCount);
 
   const allPageSelected =
-    pagedMappings.length > 0 && pagedMappings.every((r) => selectedIds.includes(r.id));
+    mappings.length > 0 && mappings.every((r) => selectedIds.includes(r.id));
 
   const toggleSelectAll = () => {
     if (allPageSelected) {
-      const pageSet = new Set(pagedMappings.map((m) => m.id));
+      const pageSet = new Set(mappings.map((m) => m.id));
       setSelectedIds((prev) => prev.filter((id) => !pageSet.has(id)));
     } else {
-      setSelectedIds(Array.from(new Set([...selectedIds, ...pagedMappings.map((m) => m.id)])));
+      setSelectedIds(Array.from(new Set([...selectedIds, ...mappings.map((m) => m.id)])));
     }
   };
 
@@ -187,94 +98,64 @@ export default function PackageMappingSection({
     );
   };
 
-  const toggleStatus = (id) => {
-    setMappings((prev) =>
-      prev.map((m) => {
-        if (m.id !== id) return m;
-        const nextActive = !m.active;
-        onToast?.(
-          nextActive ? 'success' : 'info',
-          `Mapping "${m.productTitle}" (${m.packageName}) ${nextActive ? 'enabled' : 'disabled'}.`
-        );
-        return { ...m, active: nextActive };
-      })
-    );
-  };
-
-  const handleBulkToggle = (activeState) => {
-    if (selectedIds.length === 0) return;
-    const idSet = new Set(selectedIds);
-    setMappings((prev) =>
-      prev.map((m) => (idSet.has(m.id) ? { ...m, active: activeState } : m))
-    );
-    onToast?.(
-      'success',
-      `${activeState ? 'Enabled' : 'Disabled'} ${selectedIds.length} selected mapping(s).`
-    );
-    setSelectedIds([]);
-  };
-
-  const handleSaveModal = ({ packageName, selectedPairs, accessType }) => {
-    setMappings((prev) => {
-      const otherPackages = prev.filter((m) => m.packageName !== packageName);
-      const existingForPkg = prev.filter((m) => m.packageName === packageName);
-
-      const nextForPkg = [];
-      const ts = Date.now();
-
-      selectedPairs.forEach((pair, idx) => {
-        const existingEbook = existingForPkg.find(
-          (m) =>
-            m.productType === 'eBook' &&
-            m.productTitle.toLowerCase() === pair.ebookTitle.toLowerCase()
-        );
-        const existingAudio = existingForPkg.find(
-          (m) =>
-            m.productType === 'Audio Book' &&
-            m.productTitle.toLowerCase() === pair.audioTitle.toLowerCase()
-        );
-
-        nextForPkg.push({
-          ...(existingEbook || {}),
-          id: existingEbook?.id || `map-${ts}-ebk-${idx}`,
-          packageName,
-          productType: 'eBook',
-          productTitle: pair.ebookTitle,
-          accessType,
-          active: existingEbook ? existingEbook.active : true,
-        });
-
-        nextForPkg.push({
-          ...(existingAudio || {}),
-          id: existingAudio?.id || `map-${ts}-aud-${idx}`,
-          packageName,
-          productType: 'Audio Book',
-          productTitle: pair.audioTitle,
-          accessType,
-          active: existingAudio ? existingAudio.active : true,
-        });
-      });
-
-      return [...nextForPkg, ...otherPackages];
-    });
-
-    onToast?.(
-      'success',
-      `Updated ${packageName}: ${selectedPairs.length} eBook(s) & ${selectedPairs.length} Audio Book(s) mapped (${accessType}).`
-    );
-    if (editingMapping) {
-      setEditingMapping(null);
-    } else {
-      onCloseCreate?.();
+  const toggleStatus = async (row) => {
+    try {
+      await dispatch(togglePackageMapping(row.id)).unwrap();
+      const nextActive = !row.active;
+      onToast?.(
+        nextActive ? 'success' : 'info',
+        `Mapping "${row.productTitle}" (${row.packageName}) ${nextActive ? 'enabled' : 'disabled'}.`
+      );
+      loadMappings();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to toggle mapping status.');
     }
   };
 
-  const handleConfirmDelete = () => {
+  const handleBulkToggle = async (activeState) => {
+    if (selectedIds.length === 0) return;
+    try {
+      await dispatch(bulkTogglePackageMappings({ ids: selectedIds, active: activeState })).unwrap();
+      onToast?.(
+        'success',
+        `${activeState ? 'Enabled' : 'Disabled'} ${selectedIds.length} selected mapping(s).`
+      );
+      setSelectedIds([]);
+      loadMappings();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to update selected mappings.');
+    }
+  };
+
+  const handleSaveModal = async ({ packageId, packageName, ebookIds, chapterIds, accessType }) => {
+    try {
+      await dispatch(savePackageMappings({ packageId, ebookIds, chapterIds, accessType })).unwrap();
+      onToast?.(
+        'success',
+        `Updated ${packageName}: ${ebookIds.length} eBook(s) & ${chapterIds.length} Audio Book(s) mapped (${accessType}).`
+      );
+      if (editingMapping) {
+        setEditingMapping(null);
+      } else {
+        onCloseCreate?.();
+      }
+      loadMappings();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to save package mappings.');
+    }
+  };
+
+  const handleConfirmDelete = async () => {
     if (!deletingMapping) return;
-    setMappings((prev) => prev.filter((m) => m.id !== deletingMapping.id));
-    setSelectedIds((prev) => prev.filter((id) => id !== deletingMapping.id));
-    onToast?.('success', `Removed mapping for "${deletingMapping.productTitle}".`);
-    setDeletingMapping(null);
+    try {
+      await dispatch(deletePackageMapping(deletingMapping.id)).unwrap();
+      setSelectedIds((prev) => prev.filter((id) => id !== deletingMapping.id));
+      onToast?.('success', `Removed mapping for "${deletingMapping.productTitle}".`);
+      setDeletingMapping(null);
+      loadMappings();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to remove mapping.');
+    }
   };
 
   const handleSearch = (e) => {
@@ -285,7 +166,7 @@ export default function PackageMappingSection({
 
   const handleReset = () => {
     const reset = {
-      packageName: 'all',
+      packageId: 'all',
       productType: 'all',
       status: 'all',
     };
@@ -295,18 +176,11 @@ export default function PackageMappingSection({
     setPage(1);
   };
 
-  const ebooksDelta =
-    mappings.filter((m) => m.productType === 'eBook').length -
-    INITIAL_MAPPINGS.filter((m) => m.productType === 'eBook').length;
-  const audioDelta =
-    mappings.filter((m) => m.productType === 'Audio Book').length -
-    INITIAL_MAPPINGS.filter((m) => m.productType === 'Audio Book').length;
-
   const kpiCards = [
     {
       id: 'total-mappings',
       title: 'Total Mappings',
-      value: String(totalCatalogCount),
+      value: String(mappingStats.total || 0),
       icon: Box,
       iconBg: 'bg-indigo-100/80',
       iconColor: 'text-indigo-600',
@@ -315,7 +189,7 @@ export default function PackageMappingSection({
     {
       id: 'packages-count',
       title: 'Packages',
-      value: '4',
+      value: String(mappingStats.packages || 0),
       icon: Boxes,
       iconBg: 'bg-sky-100/80',
       iconColor: 'text-sky-600',
@@ -324,7 +198,7 @@ export default function PackageMappingSection({
     {
       id: 'ebooks-count',
       title: 'eBooks',
-      value: String(18 + ebooksDelta),
+      value: String(mappingStats.ebooks || 0),
       icon: BookOpen,
       iconBg: 'bg-emerald-100/80',
       iconColor: 'text-emerald-600',
@@ -333,7 +207,7 @@ export default function PackageMappingSection({
     {
       id: 'audiobooks-count',
       title: 'Audio Books',
-      value: String(18 + audioDelta),
+      value: String(mappingStats.audiobooks || 0),
       icon: Headphones,
       iconBg: 'bg-amber-100/80',
       iconColor: 'text-amber-600',
@@ -389,10 +263,10 @@ export default function PackageMappingSection({
           <CustomSelect
             options={[
               { label: 'All Packages', value: 'all' },
-              ...PACKAGE_NAMES.map((p) => ({ label: p, value: p })),
+              ...mappingPackages.map((p) => ({ label: p.name, value: String(p.packageId) })),
             ]}
-            value={draftFilters.packageName}
-            onChange={(val) => setDraftFilters((prev) => ({ ...prev, packageName: val }))}
+            value={draftFilters.packageId}
+            onChange={(val) => setDraftFilters((prev) => ({ ...prev, packageId: val }))}
             buttonClassName="w-full h-10 flex items-center justify-between gap-2 px-3 bg-white/85 hover:bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl shadow-2xs transition-all"
             textClassName="text-[12px] font-bold text-slate-700"
             iconClassName="w-3.5 h-3.5 text-slate-400"
@@ -452,7 +326,7 @@ export default function PackageMappingSection({
         </div>
       </form>
 
-      {/* Bulk Action Bar when rows selected */}
+      {/* Bulk Action Bar */}
       {selectedIds.length > 0 && (
         <div className="rounded-2xl bg-indigo-50/85 border border-indigo-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 animate-fade-in">
           <span className="text-[12.5px] font-bold text-indigo-900">
@@ -503,19 +377,23 @@ export default function PackageMappingSection({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-[12.5px]">
-              {pagedMappings.length === 0 ? (
+              {loading && mappings.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-12 text-center text-slate-400 font-semibold">
-                    No package product mappings match the selected filters.
+                    Loading mappings...
+                  </td>
+                </tr>
+              ) : mappings.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="py-12 text-center text-slate-400 font-semibold">
+                    No package product mappings found. Click "Create Mapping" to map EBooks &amp; Audio Books.
                   </td>
                 </tr>
               ) : (
-                pagedMappings.map((row, idx) => {
+                mappings.map((row, idx) => {
                   const rowNum = (safePage - 1) * pageSize + idx + 1;
                   const checked = selectedIds.includes(row.id);
-                  const pkgPill =
-                    PACKAGE_PILL_STYLES[row.packageName] ||
-                    PACKAGE_PILL_STYLES['Starter Package'];
+                  const pkgPill = getPackagePillStyle(row.packageName);
                   const isEbook = row.productType === 'eBook';
 
                   return (
@@ -576,7 +454,7 @@ export default function PackageMappingSection({
                       <td className="py-3 px-3 text-center whitespace-nowrap">
                         <button
                           type="button"
-                          onClick={() => toggleStatus(row.id)}
+                          onClick={() => toggleStatus(row)}
                           title="Toggle mapping status"
                           className="inline-flex items-center cursor-pointer"
                         >
@@ -632,7 +510,7 @@ export default function PackageMappingSection({
 
         {/* Mobile Stacked Cards (< lg) */}
         <div className="lg:hidden p-3.5 space-y-3">
-          {pagedMappings.length > 0 && (
+          {mappings.length > 0 && (
             <label className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/70 text-[12px] font-bold text-slate-700 cursor-pointer">
               <span className="flex items-center gap-2">
                 <input
@@ -641,7 +519,7 @@ export default function PackageMappingSection({
                   onChange={toggleSelectAll}
                   className="w-4 h-4 rounded border-slate-300 accent-indigo-600"
                 />
-                Select all on page ({pagedMappings.length})
+                Select all on page ({mappings.length})
               </span>
               {selectedIds.length > 0 && (
                 <span className="text-indigo-600">{selectedIds.length} selected</span>
@@ -649,17 +527,15 @@ export default function PackageMappingSection({
             </label>
           )}
 
-          {pagedMappings.length === 0 ? (
+          {mappings.length === 0 ? (
             <div className="py-8 text-center text-[12.5px] text-slate-400 font-semibold">
-              No package product mappings match the selected filters.
+              {loading ? 'Loading mappings...' : 'No package product mappings match the selected filters.'}
             </div>
           ) : (
-            pagedMappings.map((row, idx) => {
+            mappings.map((row, idx) => {
               const rowNum = (safePage - 1) * pageSize + idx + 1;
               const checked = selectedIds.includes(row.id);
-              const pkgPill =
-                PACKAGE_PILL_STYLES[row.packageName] ||
-                PACKAGE_PILL_STYLES['Starter Package'];
+              const pkgPill = getPackagePillStyle(row.packageName);
               const isEbook = row.productType === 'eBook';
 
               return (
@@ -696,7 +572,7 @@ export default function PackageMappingSection({
 
                     <button
                       type="button"
-                      onClick={() => toggleStatus(row.id)}
+                      onClick={() => toggleStatus(row)}
                       className="inline-flex items-center cursor-pointer shrink-0"
                     >
                       <span
@@ -721,11 +597,7 @@ export default function PackageMappingSection({
                           : 'bg-amber-50 text-amber-800 border-amber-200/70'
                       }`}
                     >
-                      {isEbook ? (
-                        <BookOpen className="w-3 h-3" />
-                      ) : (
-                        <Headphones className="w-3 h-3" />
-                      )}
+                      {isEbook ? <BookOpen className="w-3 h-3" /> : <Headphones className="w-3 h-3" />}
                       {row.productType}
                     </span>
 
@@ -845,6 +717,8 @@ export default function PackageMappingSection({
       <CreateMappingModal
         isOpen={Boolean(createOpen)}
         allMappings={mappings}
+        packages={mappingPackages}
+        pairedProducts={mappingPairedProducts}
         onClose={() => onCloseCreate?.()}
         onSave={handleSaveModal}
       />
@@ -853,6 +727,8 @@ export default function PackageMappingSection({
         mapping={editingMapping}
         isOpen={Boolean(editingMapping)}
         allMappings={mappings}
+        packages={mappingPackages}
+        pairedProducts={mappingPairedProducts}
         onClose={() => setEditingMapping(null)}
         onSave={handleSaveModal}
       />
@@ -860,6 +736,8 @@ export default function PackageMappingSection({
       <MappingDetailsModal
         mapping={viewingMapping}
         allMappings={mappings}
+        packages={mappingPackages}
+        pairedProducts={mappingPairedProducts}
         isOpen={Boolean(viewingMapping)}
         onClose={() => setViewingMapping(null)}
         onEdit={(m) => setEditingMapping(m)}

@@ -40,7 +40,7 @@ export default function UpiCollectTab({ sessionId, orderId, amount }) {
     if (!polling) return;
     pollRef.current = setInterval(async () => {
       try {
-        const res = await getPaymentStatus(orderId);
+        const res = await getPaymentStatus(orderId, 'checkout');
         if (res.status === 'TXN_SUCCESS' || res.status === 'TXN_FAILURE') {
           clearInterval(pollRef.current);
           navigate(`/status/${orderId}`);

@@ -53,20 +53,12 @@ export function PackageDetailsModal({ pkg, isOpen, onClose, onEdit, onToast }) {
     ? pkg.allTags
     : pkg.tags?.length
     ? pkg.tags
-    : ['AI', 'Productivity', 'Business Skills'];
+    : [];
   const categoryLabel = pkg.category || 'Skill Development';
   const levelLabel = pkg.difficulty || 'Intermediate';
-  const detailedDesc =
-    pkg.detailedDescription ||
-    `A comprehensive package designed for learners who want to build practical skills with ${pkg.name}. It includes a curated set of EBooks and corresponding audio content for deeper understanding and real-world application.`;
-  const ebooksList = CATALOG_EBOOKS.slice(
-    0,
-    Math.min(CATALOG_EBOOKS.length, Math.max(1, pkg.ebooksCount || 3))
-  );
-  const audioList = CATALOG_AUDIO.slice(
-    0,
-    Math.min(CATALOG_AUDIO.length, Math.max(1, pkg.audiobooksCount || 3))
-  );
+  const detailedDesc = pkg.detailedDescription || pkg.description || '-';
+  const ebooksList = Array.isArray(pkg.ebooks) ? pkg.ebooks : [];
+  const audioList = Array.isArray(pkg.audiobooks) ? pkg.audiobooks : [];
   const savingsAmt = Math.max(0, (pkg.mrp || 0) - (pkg.price || 0));
 
   const DETAIL_TABS = [
@@ -77,18 +69,15 @@ export function PackageDetailsModal({ pkg, isOpen, onClose, onEdit, onToast }) {
     { id: 'activity', label: 'Activity Log', Icon: History },
   ];
 
-  const activityEntries = [
-    {
-      date: '12 Oct 2026, 03:45 PM',
-      actor: 'Admin User',
-      action: `Updated pricing & verified ${totalProducts} bundled learning products`,
-    },
-    {
-      date: '10 Oct 2026, 11:20 AM',
-      actor: 'Admin User',
-      action: `Created package ${pkg.code} (${pkg.name}) and enabled storefront visibility`,
-    },
-  ];
+  const activityEntries = Array.isArray(pkg.activity) && pkg.activity.length > 0
+    ? pkg.activity
+    : [
+        {
+          date: '-',
+          actor: 'System',
+          action: `Package ${pkg.code} loaded with ${totalProducts} mapped product(s)`,
+        },
+      ];
 
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center p-0 md:p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity">
@@ -377,13 +366,15 @@ export function PackageDetailsModal({ pkg, isOpen, onClose, onEdit, onToast }) {
                   </span>
                 </div>
                 <div className="space-y-1.5">
-                  {ebooksList.map((item, idx) => (
+                  {ebooksList.length === 0 ? (
+                    <p className="text-[12px] text-slate-400 py-3 text-center">No EBooks mapped to this package yet.</p>
+                  ) : ebooksList.map((item, idx) => (
                     <div
-                      key={item}
+                      key={item.id || idx}
                       className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50/70 border border-slate-100 text-[12px]"
                     >
                       <span className="font-bold text-slate-800">
-                        {idx + 1}. {item}
+                        {idx + 1}. {item.title || item}
                       </span>
                       <span className="text-[10.5px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
                         Mapped
@@ -404,13 +395,15 @@ export function PackageDetailsModal({ pkg, isOpen, onClose, onEdit, onToast }) {
                   </span>
                 </div>
                 <div className="space-y-1.5">
-                  {audioList.map((item, idx) => (
+                  {audioList.length === 0 ? (
+                    <p className="text-[12px] text-slate-400 py-3 text-center">No Audio Books mapped to this package yet.</p>
+                  ) : audioList.map((item, idx) => (
                     <div
-                      key={item}
+                      key={item.id || idx}
                       className="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50/70 border border-slate-100 text-[12px]"
                     >
                       <span className="font-bold text-slate-800">
-                        {idx + 1}. {item}
+                        {idx + 1}. {item.title || item}
                       </span>
                       <span className="text-[10.5px] font-bold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full">
                         Mapped

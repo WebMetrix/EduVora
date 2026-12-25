@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   Layers,
   BookOpen,
@@ -17,71 +18,31 @@ import CreateAccessMappingModal from './CreateAccessMappingModal';
 import EditAccessMappingModal from './EditAccessMappingModal';
 import AccessMappingDetailsModal from './AccessMappingDetailsModal';
 import DeleteAccessMappingModal from './DeleteAccessMappingModal';
-
-const INITIAL_ACCESS_MAPPINGS = [
-  {
-    id: 'cam-1',
-    packageName: 'Starter Package',
-    ebooksMapped: 3,
-    audiobooksMapped: 3,
-    totalContent: 6,
-    active: true,
-    lastUpdated: '01 Nov 2026, 11:20 AM',
-  },
-  {
-    id: 'cam-2',
-    packageName: 'Growth Package',
-    ebooksMapped: 5,
-    audiobooksMapped: 5,
-    totalContent: 10,
-    active: true,
-    lastUpdated: '01 Nov 2026, 11:18 AM',
-  },
-  {
-    id: 'cam-3',
-    packageName: 'Pro Package',
-    ebooksMapped: 8,
-    audiobooksMapped: 8,
-    totalContent: 16,
-    active: true,
-    lastUpdated: '31 Oct 2026, 05:47 PM',
-  },
-  {
-    id: 'cam-4',
-    packageName: 'Elite Package',
-    ebooksMapped: 12,
-    audiobooksMapped: 12,
-    totalContent: 24,
-    active: true,
-    lastUpdated: '31 Oct 2026, 05:10 PM',
-  },
-];
-
-const INITIAL_EBOOK_PERMISSIONS = [
-  { id: 'ebk-1', code: 'EBK001', title: 'AI for Everyone', starter: true, growth: true, pro: true, elite: true, download: true },
-  { id: 'ebk-2', code: 'EBK002', title: 'Productivity Mastery', starter: true, growth: true, pro: true, elite: true, download: true },
-  { id: 'ebk-3', code: 'EBK003', title: 'Financial Freedom', starter: false, growth: true, pro: true, elite: true, download: true },
-  { id: 'ebk-4', code: 'EBK004', title: 'Mindset & Success', starter: false, growth: false, pro: true, elite: true, download: false },
-  { id: 'ebk-5', code: 'EBK005', title: 'Career Growth Toolkit', starter: false, growth: false, pro: false, elite: true, download: true },
-];
-
-const INITIAL_AUDIO_PERMISSIONS = [
-  { id: 'abk-1', code: 'ABK001', title: 'Productivity Mastery (Audio)', starter: true, growth: true, pro: true, elite: true, offline: true },
-  { id: 'abk-2', code: 'ABK002', title: 'AI for Everyone (Audio)', starter: true, growth: true, pro: true, elite: true, offline: true },
-  { id: 'abk-3', code: 'ABK003', title: 'Personal Finance Basics', starter: false, growth: true, pro: true, elite: true, offline: true },
-  { id: 'abk-4', code: 'ABK004', title: 'Mindfulness & Meditation', starter: false, growth: false, pro: true, elite: true, offline: false },
-  { id: 'abk-5', code: 'ABK005', title: 'Startup Fundamentals', starter: false, growth: false, pro: false, elite: true, offline: true },
-];
+import {
+  fetchContentAccess,
+  saveContentAccessMapping,
+  toggleContentAccessStatus,
+  deleteContentAccessMapping,
+  toggleAccessMatrixPermission,
+} from '../../redux/slices/packageSlice';
 
 export default function ContentAccessSection({
   onToast,
   createOpen,
   onCloseCreate,
 }) {
-  const [subTab, setSubTab] = useState('mapping'); // 'mapping' | 'ebook' | 'audio'
-  const [mappings, setMappings] = useState(INITIAL_ACCESS_MAPPINGS);
+  const dispatch = useDispatch();
+  const {
+    accessMappings,
+    ebookPermissions,
+    audioPermissions,
+    accessPackages,
+    loading,
+  } = useSelector((state) => state.package);
+
+  const [subTab, setSubTab] = useState('mapping');
   const [draftFilters, setDraftFilters] = useState({
-    packageName: 'all',
+    packageId: 'all',
     contentType: 'all',
     status: 'all',
   });
@@ -93,21 +54,26 @@ export default function ContentAccessSection({
   const [viewingMapping, setViewingMapping] = useState(null);
   const [deletingMapping, setDeletingMapping] = useState(null);
 
-  const [ebookPermissions, setEbookPermissions] = useState(INITIAL_EBOOK_PERMISSIONS);
-  const [audioPermissions, setAudioPermissions] = useState(INITIAL_AUDIO_PERMISSIONS);
+  const loadAccess = useCallback(() => {
+    dispatch(
+      fetchContentAccess({
+        packageId: appliedFilters.packageId,
+        status: appliedFilters.status,
+      })
+    );
+  }, [dispatch, appliedFilters]);
+
+  useEffect(() => {
+    loadAccess();
+  }, [loadAccess]);
 
   const filteredMappings = useMemo(() => {
-    return mappings.filter((row) => {
-      if (appliedFilters.packageName !== 'all' && row.packageName !== appliedFilters.packageName) {
-        return false;
-      }
+    return accessMappings.filter((row) => {
       if (appliedFilters.contentType === 'ebooks' && row.ebooksMapped <= 0) return false;
       if (appliedFilters.contentType === 'audio' && row.audiobooksMapped <= 0) return false;
-      if (appliedFilters.status === 'active' && !row.active) return false;
-      if (appliedFilters.status === 'inactive' && row.active) return false;
       return true;
     });
-  }, [mappings, appliedFilters]);
+  }, [accessMappings, appliedFilters.contentType]);
 
   const totalPages = Math.max(1, Math.ceil(filteredMappings.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -125,55 +91,77 @@ export default function ContentAccessSection({
     setPage(1);
   };
 
-  const toggleStatus = (id) => {
-    setMappings((prev) =>
-      prev.map((m) => {
-        if (m.id !== id) return m;
-        const nextActive = !m.active;
-        onToast?.(
-          nextActive ? 'success' : 'info',
-          `${m.packageName} content access ${nextActive ? 'activated' : 'paused'}.`
-        );
-        return { ...m, active: nextActive };
-      })
-    );
-  };
-
-  const handleSaveModal = (saved) => {
-    if (editingMapping) {
-      setMappings((prev) => prev.map((m) => (m.id === saved.id ? saved : m)));
-      onToast?.('success', `Updated content access mapping for ${saved.packageName}.`);
-      setEditingMapping(null);
-    } else {
-      setMappings((prev) => [...prev, saved]);
-      onToast?.('success', `Added content access mapping for ${saved.packageName}.`);
-      onCloseCreate?.();
+  const toggleStatus = async (row) => {
+    try {
+      await dispatch(toggleContentAccessStatus(row.packageId)).unwrap();
+      onToast?.(
+        !row.active ? 'success' : 'info',
+        `${row.packageName} content access ${!row.active ? 'activated' : 'paused'}.`
+      );
+      loadAccess();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to toggle content access.');
     }
   };
 
-  const handleConfirmDelete = () => {
+  const handleSaveModal = async (saved) => {
+    try {
+      await dispatch(saveContentAccessMapping(saved)).unwrap();
+      onToast?.('success', `Saved content access mapping for ${saved.packageName}.`);
+      if (editingMapping) {
+        setEditingMapping(null);
+      } else {
+        onCloseCreate?.();
+      }
+      loadAccess();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to save access mapping.');
+    }
+  };
+
+  const handleConfirmDelete = async () => {
     if (!deletingMapping) return;
-    setMappings((prev) => prev.filter((m) => m.id !== deletingMapping.id));
-    onToast?.('success', `Removed access mapping for ${deletingMapping.packageName}.`);
-    setDeletingMapping(null);
-  };
-
-  const toggleMatrixPermission = (kind, rowId, field) => {
-    const updater = (prev) =>
-      prev.map((r) => (r.id === rowId ? { ...r, [field]: !r[field] } : r));
-    if (kind === 'ebook') {
-      setEbookPermissions(updater);
-    } else {
-      setAudioPermissions(updater);
+    try {
+      await dispatch(deleteContentAccessMapping(deletingMapping.packageId)).unwrap();
+      onToast?.('success', `Reset & deactivated access mapping for ${deletingMapping.packageName}.`);
+      setDeletingMapping(null);
+      loadAccess();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to remove access mapping.');
     }
-    onToast?.('success', 'Content permission matrix updated.');
   };
 
-  const totalMappingsDisplay = Math.max(12, mappings.length * 3);
+  const toggleMatrixPermission = async (kind, item, field) => {
+    try {
+      if (field.type === 'flag') {
+        await dispatch(
+          toggleAccessMatrixPermission({
+            kind,
+            itemId: item.id,
+            allowFlag: !field.current,
+          })
+        ).unwrap();
+      } else {
+        await dispatch(
+          toggleAccessMatrixPermission({
+            kind,
+            itemId: item.id,
+            packageId: field.packageId,
+          })
+        ).unwrap();
+      }
+      onToast?.('success', 'Content permission matrix updated.');
+      loadAccess();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to update permission matrix.');
+    }
+  };
+
+  const totalMappingsDisplay = accessMappings.reduce((sum, m) => sum + (m.totalContent || 0), 0);
 
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
-      {/* Sub-Tabs Row: Access Mapping | eBook Access | Audio Book Access */}
+      {/* Sub-Tabs Row */}
       <div className="overflow-x-auto no-scrollbar py-1.5 -my-1 px-0.5 -mx-0.5">
         <div className="inline-flex items-center gap-2.5">
           <button
@@ -227,13 +215,13 @@ export default function ContentAccessSection({
           <CustomSelect
             options={[
               { label: 'All Packages', value: 'all' },
-              { label: 'Starter Package', value: 'Starter Package' },
-              { label: 'Growth Package', value: 'Growth Package' },
-              { label: 'Pro Package', value: 'Pro Package' },
-              { label: 'Elite Package', value: 'Elite Package' },
+              ...accessPackages.map((p) => ({
+                label: p.packageName,
+                value: String(p.packageId),
+              })),
             ]}
-            value={draftFilters.packageName}
-            onChange={(val) => setDraftFilters((prev) => ({ ...prev, packageName: val }))}
+            value={draftFilters.packageId}
+            onChange={(val) => setDraftFilters((prev) => ({ ...prev, packageId: val }))}
             buttonClassName="w-full h-10 flex items-center justify-between gap-2 px-3 bg-white/85 hover:bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl shadow-2xs transition-all"
             textClassName="text-[12px] font-bold text-slate-700"
             iconClassName="w-3.5 h-3.5 text-slate-400"
@@ -287,9 +275,7 @@ export default function ContentAccessSection({
       </form>
 
       {subTab === 'mapping' ? (
-        /* Sub-tab 1: Package Content Access Mapping */
         <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-white border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.08)] hover:border-indigo-300 transition-all duration-300">
-          {/* Card Header */}
           <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-indigo-100/60 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
@@ -301,12 +287,11 @@ export default function ContentAccessSection({
             </div>
 
             <span className="px-3.5 py-1.5 rounded-xl border border-indigo-200/80 bg-indigo-50/40 text-[12px] font-bold text-slate-800">
-              Total Mappings:{' '}
+              Total Mapped Items:{' '}
               <span className="text-indigo-700 font-black">{totalMappingsDisplay}</span>
             </span>
           </div>
 
-          {/* Desktop Table */}
           <div className="hidden lg:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
@@ -322,7 +307,13 @@ export default function ContentAccessSection({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-[12.5px]">
-                {pagedMappings.length === 0 ? (
+                {loading && pagedMappings.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="py-12 text-center text-slate-400 font-semibold">
+                      Loading access mappings...
+                    </td>
+                  </tr>
+                ) : pagedMappings.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="py-12 text-center text-slate-400 font-semibold">
                       No content access mappings match the selected filters.
@@ -365,7 +356,7 @@ export default function ContentAccessSection({
                         <td className="py-3.5 px-3 text-center whitespace-nowrap">
                           <button
                             type="button"
-                            onClick={() => toggleStatus(row.id)}
+                            onClick={() => toggleStatus(row)}
                             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${
                               row.active
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80 hover:bg-emerald-100/70'
@@ -406,7 +397,7 @@ export default function ContentAccessSection({
                             <button
                               type="button"
                               onClick={() => setDeletingMapping(row)}
-                              title="Delete Access Mapping"
+                              title="Reset Access Mapping"
                               className="w-8 h-8 rounded-lg border border-rose-200/80 bg-white hover:bg-rose-50 text-rose-500 inline-flex items-center justify-center shadow-2xs cursor-pointer transition-colors"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -421,7 +412,6 @@ export default function ContentAccessSection({
             </table>
           </div>
 
-          {/* Mobile Stacked Cards (< lg) */}
           <div className="lg:hidden p-3.5 space-y-3">
             {pagedMappings.length === 0 ? (
               <div className="py-8 text-center text-[12.5px] text-slate-400 font-semibold">
@@ -449,7 +439,7 @@ export default function ContentAccessSection({
 
                       <button
                         type="button"
-                        onClick={() => toggleStatus(row.id)}
+                        onClick={() => toggleStatus(row)}
                         className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border shrink-0 cursor-pointer ${
                           row.active
                             ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
@@ -504,7 +494,7 @@ export default function ContentAccessSection({
                         onClick={() => setDeletingMapping(row)}
                         className="py-2 rounded-xl border border-rose-200 bg-rose-50/70 text-rose-600 text-[11.5px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
                       >
-                        <Trash2 className="w-3.5 h-3.5" /> Delete
+                        <Trash2 className="w-3.5 h-3.5" /> Reset
                       </button>
                     </div>
                   </div>
@@ -513,7 +503,6 @@ export default function ContentAccessSection({
             )}
           </div>
 
-          {/* Pagination Footer */}
           <div className="px-4 sm:px-5 py-3 border-t border-slate-100 bg-slate-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <span className="text-[11.5px] text-slate-500 font-medium">
               Showing {showingFrom} to {showingTo} of {filteredMappings.length} entries
@@ -578,7 +567,7 @@ export default function ContentAccessSection({
           </div>
         </div>
       ) : (
-        /* Sub-tabs 2 & 3: eBook Access / Audio Book Access Matrix */
+        /* Sub-tabs 2 & 3: Dynamic Permission Matrix */
         <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.03)] overflow-hidden">
           <div className="px-4 sm:px-5 py-4 border-b border-indigo-100/60 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
@@ -606,50 +595,82 @@ export default function ContentAccessSection({
                 <tr className="border-b border-indigo-100/70 bg-slate-50/80 text-[11.5px] font-bold text-slate-700">
                   <th className="py-3 px-4">Code</th>
                   <th className="py-3 px-4">Title</th>
-                  <th className="py-3 px-3 text-center">Starter</th>
-                  <th className="py-3 px-3 text-center">Growth</th>
-                  <th className="py-3 px-3 text-center">Pro</th>
-                  <th className="py-3 px-3 text-center">Elite</th>
-                  <th className="py-3 px-4 text-center">
+                  {accessPackages.map((pkg) => (
+                    <th key={pkg.packageId} className="py-3 px-3 text-center whitespace-nowrap">
+                      {pkg.shortName || pkg.packageName}
+                    </th>
+                  ))}
+                  <th className="py-3 px-4 text-center whitespace-nowrap">
                     {subTab === 'ebook' ? 'PDF Download' : 'Offline Stream'}
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-[12.5px]">
-                {(subTab === 'ebook' ? ebookPermissions : audioPermissions).map((item) => {
-                  const extraKey = subTab === 'ebook' ? 'download' : 'offline';
-                  return (
-                    <tr key={item.id} className="hover:bg-indigo-50/30 transition-colors">
-                      <td className="py-3 px-4 font-bold text-indigo-600">{item.code}</td>
-                      <td className="py-3 px-4 font-bold text-slate-900">{item.title}</td>
-                      {['starter', 'growth', 'pro', 'elite', extraKey].map((tierKey) => {
-                        const enabled = Boolean(item[tierKey]);
-                        return (
-                          <td key={tierKey} className="py-3 px-3 text-center">
-                            <button
-                              type="button"
-                              onClick={() => toggleMatrixPermission(subTab, item.id, tierKey)}
-                              className={`w-7 h-7 rounded-lg border inline-flex items-center justify-center cursor-pointer transition-colors ${
-                                enabled
-                                  ? 'bg-emerald-50 border-emerald-200 text-emerald-600'
-                                  : 'bg-slate-50 border-slate-200 text-slate-300'
-                              }`}
-                            >
-                              <Check className="w-3.5 h-3.5" />
-                            </button>
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  );
-                })}
+                {(subTab === 'ebook' ? ebookPermissions : audioPermissions).length === 0 ? (
+                  <tr>
+                    <td colSpan={accessPackages.length + 3} className="py-10 text-center text-slate-400 font-semibold">
+                      No {subTab === 'ebook' ? 'EBooks' : 'Audio Books'} available yet.
+                    </td>
+                  </tr>
+                ) : (
+                  (subTab === 'ebook' ? ebookPermissions : audioPermissions).map((item) => {
+                    const extraEnabled = Boolean(subTab === 'ebook' ? item.download : item.offline);
+                    return (
+                      <tr key={item.id} className="hover:bg-indigo-50/30 transition-colors">
+                        <td className="py-3 px-4 font-bold text-indigo-600 whitespace-nowrap">{item.code}</td>
+                        <td className="py-3 px-4 font-bold text-slate-900">{item.title}</td>
+                        {accessPackages.map((pkg) => {
+                          const enabled = (item.packageIds || []).includes(pkg.packageId);
+                          return (
+                            <td key={pkg.packageId} className="py-3 px-3 text-center">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  toggleMatrixPermission(subTab, item, {
+                                    type: 'tier',
+                                    packageId: pkg.packageId,
+                                  })
+                                }
+                                className={`w-7 h-7 rounded-lg border inline-flex items-center justify-center cursor-pointer transition-colors ${
+                                  enabled
+                                    ? 'bg-emerald-50 border-emerald-200 text-emerald-600'
+                                    : 'bg-slate-50 border-slate-200 text-slate-300'
+                                }`}
+                              >
+                                <Check className="w-3.5 h-3.5" />
+                              </button>
+                            </td>
+                          );
+                        })}
+                        <td className="py-3 px-3 text-center">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              toggleMatrixPermission(subTab, item, {
+                                type: 'flag',
+                                current: extraEnabled,
+                              })
+                            }
+                            className={`w-7 h-7 rounded-lg border inline-flex items-center justify-center cursor-pointer transition-colors ${
+                              extraEnabled
+                                ? 'bg-emerald-50 border-emerald-200 text-emerald-600'
+                                : 'bg-slate-50 border-slate-200 text-slate-300'
+                            }`}
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>
 
           <div className="md:hidden divide-y divide-slate-100 p-3.5 space-y-3">
             {(subTab === 'ebook' ? ebookPermissions : audioPermissions).map((item) => {
-              const extraKey = subTab === 'ebook' ? 'download' : 'offline';
+              const extraEnabled = Boolean(subTab === 'ebook' ? item.download : item.offline);
               return (
                 <div
                   key={item.id}
@@ -660,19 +681,18 @@ export default function ContentAccessSection({
                     <h4 className="text-[13.5px] font-black text-slate-900">{item.title}</h4>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {[
-                      { k: 'starter', l: 'Starter' },
-                      { k: 'growth', l: 'Growth' },
-                      { k: 'pro', l: 'Pro' },
-                      { k: 'elite', l: 'Elite' },
-                      { k: extraKey, l: subTab === 'ebook' ? 'PDF Download' : 'Offline Audio' },
-                    ].map((opt) => {
-                      const enabled = Boolean(item[opt.k]);
+                    {accessPackages.map((pkg) => {
+                      const enabled = (item.packageIds || []).includes(pkg.packageId);
                       return (
                         <button
-                          key={opt.k}
+                          key={pkg.packageId}
                           type="button"
-                          onClick={() => toggleMatrixPermission(subTab, item.id, opt.k)}
+                          onClick={() =>
+                            toggleMatrixPermission(subTab, item, {
+                              type: 'tier',
+                              packageId: pkg.packageId,
+                            })
+                          }
                           className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer ${
                             enabled
                               ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
@@ -680,10 +700,27 @@ export default function ContentAccessSection({
                           }`}
                         >
                           {enabled ? '✓ ' : ''}
-                          {opt.l}
+                          {pkg.shortName || pkg.packageName}
                         </button>
                       );
                     })}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        toggleMatrixPermission(subTab, item, {
+                          type: 'flag',
+                          current: extraEnabled,
+                        })
+                      }
+                      className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer ${
+                        extraEnabled
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                          : 'bg-white border-slate-200 text-slate-400'
+                      }`}
+                    >
+                      {extraEnabled ? '✓ ' : ''}
+                      {subTab === 'ebook' ? 'PDF Download' : 'Offline Audio'}
+                    </button>
                   </div>
                 </div>
               );
@@ -695,12 +732,14 @@ export default function ContentAccessSection({
       {/* Modals */}
       <CreateAccessMappingModal
         isOpen={Boolean(createOpen)}
+        packages={accessPackages}
         onClose={() => onCloseCreate?.()}
         onSave={handleSaveModal}
       />
 
       <EditAccessMappingModal
         mapping={editingMapping}
+        packages={accessPackages}
         isOpen={Boolean(editingMapping)}
         onClose={() => setEditingMapping(null)}
         onSave={handleSaveModal}

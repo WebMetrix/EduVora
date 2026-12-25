@@ -58,7 +58,7 @@ export default function WalletTransactions({ t, loading, transactions }) {
   const handleExport = () => {
     const columns = [
       { header: t('earnings.wallet.transactions.exportColumns.transactionId'), key: 'TransactionId', width: 15 },
-      { header: t('earnings.wallet.transactions.exportColumns.date'), key: 'Date', width: 25, format: (item) => new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(item.Date)) },
+      { header: t('earnings.wallet.transactions.exportColumns.date'), key: 'Date', width: 25, format: (item) => new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }).format(new Date(item.Date)) },
       { header: t('earnings.wallet.transactions.exportColumns.type'), key: 'Type', width: 20 },
       { header: t('earnings.wallet.transactions.exportColumns.description'), key: 'Description', width: 40 },
       { header: t('earnings.wallet.transactions.exportColumns.amount'), key: 'Amount', width: 15, format: (item) => `Rs. ${item.Amount}` },
@@ -147,14 +147,14 @@ export default function WalletTransactions({ t, loading, transactions }) {
   };
 
   return (
-    <div id="recent-transactions" className="relative overflow-hidden bg-white border border-slate-200 rounded-3xl shadow-sm flex flex-col h-full 2xl:col-span-2 group/card transition-all duration-300 hover:-translate-y-1 hover:shadow-md hover:border-indigo-200">
+    <div id="recent-transactions" className="relative overflow-hidden bg-white border border-slate-200 rounded-3xl shadow-sm flex flex-col h-full 2xl:col-span-2 group/card transition-shadow duration-300 hover:shadow-md hover:border-indigo-200">
       <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-400/10 rounded-full blur-[80px] -translate-y-1/2 translate-x-1/3 pointer-events-none group-hover/card:bg-indigo-400/20 transition-colors duration-700" />
 
       <div className="p-5 pb-0 mb-5">
         <h2 className="text-[18px] font-extrabold text-[#1a1446] mb-5 relative z-10">{t('earnings.wallet.transactions.title')}</h2>
 
         {/* Filters */}
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 relative z-50">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 relative z-20">
           <div className="flex flex-col sm:flex-row items-center gap-4 w-full xl:w-auto">
             {/* Time Filters (Pill Style) */}
             <div className="flex items-center p-1.5 bg-white/60 backdrop-blur-md border border-slate-200 rounded-xl w-full lg:w-auto overflow-x-auto shrink-0 shadow-sm [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] scrollbar-none">
@@ -197,7 +197,7 @@ export default function WalletTransactions({ t, loading, transactions }) {
             <button
               onClick={handleExport}
               disabled={loading || filteredTransactions.length === 0}
-              className="flex items-center gap-2 px-4 py-2 text-[13px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-lg hover:bg-indigo-100 hover:shadow-md hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:-translate-y-0"
+              className="flex items-center gap-2 px-4 py-2 text-[13px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-lg hover:bg-indigo-100 hover:shadow-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Download className="w-4 h-4" />
               {t('earnings.history.filters.export')}
@@ -233,8 +233,8 @@ export default function WalletTransactions({ t, loading, transactions }) {
                 <tr key={row.TransactionId || idx} className="group border-b last:border-b-0 border-indigo-100/30 hover:bg-slate-50/50 hover:shadow-sm hover:-translate-y-0.5 relative transition-all duration-300 cursor-pointer">
                   <td className="px-3 2xl:px-4 py-4 whitespace-nowrap">
                     <div className="flex flex-col">
-                      <span className="text-[13px] font-extrabold text-[#1a1446] group-hover:text-[#4f3bf3] transition-colors">{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(row.Date))}</span>
-                      <span className="text-[12px] font-semibold text-slate-500">{new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(row.Date))}</span>
+                      <span className="text-[13px] font-extrabold text-[#1a1446] group-hover:text-[#4f3bf3] transition-colors">{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(row.Date))}</span>
+                      <span className="text-[12px] font-semibold text-slate-500">{new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }).format(new Date(row.Date))}</span>
                     </div>
                   </td>
                   <td className="px-3 2xl:px-4 py-4 whitespace-nowrap">
@@ -310,7 +310,7 @@ export default function WalletTransactions({ t, loading, transactions }) {
                 )}
                 <div className="flex justify-between items-center">
                   <span className="text-[12px] font-semibold text-slate-500">{t('earnings.wallet.transactions.table.dateTime')}</span>
-                  <span className="text-[12px] font-extrabold text-[#1a1446]">{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(row.Date))}, {new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(row.Date))}</span>
+                  <span className="text-[12px] font-extrabold text-[#1a1446]">{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(row.Date))}, {new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }).format(new Date(row.Date))}</span>
                 </div>
                 {/* View Details hidden for now
                 <div className="flex justify-center mt-2">

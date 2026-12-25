@@ -454,7 +454,7 @@ const initialState = {
       lastUpdated: '18 Nov 2026, 03:30 PM',
       createdOn: '07 Oct 2026, 02:15 PM',
       author: 'Admin User',
-      answer: 'We support instant UPI (GPay, PhonePe, Paytm), Debit/Credit Cards (Visa, Mastercard, RuPay), and major Indian Net Banking options powered by Cashfree.',
+      answer: 'We support instant UPI (GPay, PhonePe, Paytm), Debit/Credit Cards (Visa, Mastercard, RuPay), and major Indian Net Banking options powered by Razorpay.',
     },
     // Referrals (4)
     {

@@ -1,16 +1,63 @@
-import React, { useState, useEffect } from 'react';
-import { Headphones, Eye, EyeOff, Star, Clock, Play, Pause } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Headphones, Eye, EyeOff, Star, Clock, Play, Pause, Sparkles } from 'lucide-react';
 import PackageModalShell from './PackageModalShell';
 import { AudioBookCoverTile } from './audioBookConfig';
+import api from '../../https/axios';
 
-export function AudioBookDetailsModal({ book, isOpen, onClose, onEdit }) {
+export function AudioBookDetailsModal({ book, isOpen, onClose, onEdit, onConvertAudio, onToast }) {
   const [playingPreview, setPlayingPreview] = useState(false);
+  const [audioBlobUrl, setAudioBlobUrl] = useState('');
+  const audioElRef = useRef(null);
 
   useEffect(() => {
     setPlayingPreview(false);
+    setAudioBlobUrl((prev) => {
+      if (prev) window.URL.revokeObjectURL(prev);
+      return '';
+    });
   }, [book?.id, isOpen]);
 
+  useEffect(() => {
+    return () => {
+      if (audioBlobUrl) window.URL.revokeObjectURL(audioBlobUrl);
+    };
+  }, [audioBlobUrl]);
+
   if (!book) return null;
+
+  const handleTogglePlay = async () => {
+    if (playingPreview) {
+      audioElRef.current?.pause();
+      setPlayingPreview(false);
+      return;
+    }
+
+    if (!book.audioUrlPath) {
+      onToast?.('info', 'No synthesized or uploaded audio file exists yet. Use Generate AI Audio first.');
+      return;
+    }
+
+    try {
+      let src = audioBlobUrl;
+      if (!src) {
+        const resp = await api.get(`/admin/packages/media/audio/${book.id}`, {
+          responseType: 'blob',
+        });
+        src = window.URL.createObjectURL(new Blob([resp.data], { type: 'audio/mpeg' }));
+        setAudioBlobUrl(src);
+      }
+      setTimeout(() => {
+        if (audioElRef.current) {
+          audioElRef.current.src = src;
+          audioElRef.current.play().then(() => setPlayingPreview(true)).catch(() => {
+            onToast?.('error', 'Audio playback failed.');
+          });
+        }
+      }, 20);
+    } catch {
+      onToast?.('error', 'Audio file not found on storage.');
+    }
+  };
 
   return (
     <PackageModalShell
@@ -54,6 +101,15 @@ export function AudioBookDetailsModal({ book, isOpen, onClose, onEdit }) {
           </div>
 
           <div className="flex items-center gap-2">
+            {book.pdfFilePath && onConvertAudio && (
+              <button
+                type="button"
+                onClick={() => onConvertAudio(book)}
+                className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[12px] font-bold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5" /> Re-generate AI Audio
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -89,7 +145,7 @@ export function AudioBookDetailsModal({ book, isOpen, onClose, onEdit }) {
           </div>
         </div>
 
-        <p className="text-slate-600 leading-relaxed">{book.description}</p>
+        <p className="text-slate-600 leading-relaxed">{book.description || '-'}</p>
 
         <div className="grid grid-cols-3 gap-2.5 bg-white rounded-xl p-3.5 border border-slate-200/80 shadow-2xs">
           <div>
@@ -103,8 +159,8 @@ export function AudioBookDetailsModal({ book, isOpen, onClose, onEdit }) {
             <span className="font-black text-slate-900 block mt-0.5">{book.fileSize}</span>
           </div>
           <div>
-            <span className="text-[11px] text-slate-400 font-medium block">Language</span>
-            <span className="font-bold text-slate-800 block mt-0.5">{book.language}</span>
+            <span className="text-[11px] text-slate-400 font-medium block">Worker Status</span>
+            <span className="font-bold text-indigo-700 block mt-0.5">{book.conversionStatus || book.language}</span>
           </div>
         </div>
 
@@ -112,17 +168,17 @@ export function AudioBookDetailsModal({ book, isOpen, onClose, onEdit }) {
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
-              onClick={() => setPlayingPreview((p) => !p)}
+              onClick={handleTogglePlay}
               className="w-9 h-9 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center shrink-0 cursor-pointer transition-colors"
             >
               {playingPreview ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
             </button>
             <div className="min-w-0">
               <p className="font-bold text-slate-900 truncate">
-                {book.fileName || `${book.code.toLowerCase()}.mp3`}
+                {book.fileName || 'Pending audio file'}
               </p>
               <p className="text-[11px] text-indigo-700 font-semibold">
-                {playingPreview ? 'Playing sample preview...' : 'Tap play to preview audio sample'}
+                {playingPreview ? 'Playing live audio stream...' : 'Tap play to preview audio file'}
               </p>
             </div>
           </div>
@@ -130,6 +186,8 @@ export function AudioBookDetailsModal({ book, isOpen, onClose, onEdit }) {
             {book.duration}
           </span>
         </div>
+
+        <audio ref={audioElRef} onEnded={() => setPlayingPreview(false)} className="hidden" />
       </div>
     </PackageModalShell>
   );

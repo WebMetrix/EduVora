@@ -361,7 +361,7 @@ export default function UpiQrTab({ sessionId, orderId, amount }) {
 
     pollRef.current = setInterval(async () => {
       try {
-        const res = await getPaymentStatus(orderId);
+        const res = await getPaymentStatus(orderId, 'checkout');
         if (res.status === 'TXN_SUCCESS' || res.status === 'TXN_FAILURE') {
           clearInterval(pollRef.current);
           navigate(`/status/${orderId}`);
@@ -377,7 +377,7 @@ export default function UpiQrTab({ sessionId, orderId, amount }) {
   const handleManualCheck = async () => {
     setChecking(true);
     try {
-      const res = await getPaymentStatus(orderId);
+      const res = await getPaymentStatus(orderId, 'checkout');
       if (res.status === 'TXN_SUCCESS' || res.status === 'TXN_FAILURE') {
         clearInterval(pollRef.current);
         navigate(`/status/${orderId}`);

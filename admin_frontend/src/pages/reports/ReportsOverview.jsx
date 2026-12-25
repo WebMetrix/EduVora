@@ -1,0 +1,400 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import { Calendar, CheckCircle2, Info, X } from 'lucide-react';
+import ExcelJS from 'exceljs';
+import CustomSelect from '../../components/common/CustomSelect';
+import ReportStatsCards from '../../components/reports/ReportStatsCards';
+import PlatformOverviewChart from '../../components/reports/PlatformOverviewChart';
+import UserDistributionCard from '../../components/reports/UserDistributionCard';
+import ReportDirectoryGrid from '../../components/reports/ReportDirectoryGrid';
+import RecentReportExportsCard from '../../components/reports/RecentReportExportsCard';
+import UserDistributionReportModal from '../../components/reports/UserDistributionReportModal';
+import ReportExportHistoryModal from '../../components/reports/ReportExportHistoryModal';
+import UserGrowthReportsView from '../../components/reports/UserGrowthReportsView';
+import SalesRevenueReportsView from '../../components/reports/SalesRevenueReportsView';
+import NetworkReferralReportsView from '../../components/reports/NetworkReferralReportsView';
+import CommissionReportsView from '../../components/reports/CommissionReportsView';
+import WalletPayoutReportsView from '../../components/reports/WalletPayoutReportsView';
+import PaymentRefundReportsView from '../../components/reports/PaymentRefundReportsView';
+import KycComplianceReportsView from '../../components/reports/KycComplianceReportsView';
+import ProductEngagementReportsView from '../../components/reports/ProductEngagementReportsView';
+import RankAchievementReportsView from '../../components/reports/RankAchievementReportsView';
+import ReportsExportHistoryView from '../../components/reports/ReportsExportHistoryView';
+import ReportSectionPlaceholder from './ReportSectionPlaceholder';
+
+const SUB_PAGE_META = {
+  users: {
+    title: 'User & Growth Reports',
+    subtitle: 'Analyze user registrations, KYC onboarding funnel, retention, and monthly growth.',
+  },
+  sales: {
+    title: 'Sales & Revenue Reports',
+    subtitle: 'Inspect package sales, GST collections, gross revenue, and top-performing plans.',
+  },
+  network: {
+    title: 'Network & Referral Reports',
+    subtitle: 'Track referral velocity, multi-level tree expansion, and active leg contributions.',
+  },
+  commissions: {
+    title: 'Commission Reports',
+    subtitle: 'Review earned direct and level-wise commissions, approvals, and payout settlements.',
+  },
+  wallet: {
+    title: 'Wallet & Payout Reports',
+    subtitle: 'Monitor member wallet inflows, withdrawal requests, holds, and disbursements.',
+  },
+  payments: {
+    title: 'Payment & Refund Reports',
+    subtitle: 'Audit payment gateway status, settlements, failed attempts, and issued refunds.',
+  },
+  kyc: {
+    title: 'KYC & Compliance Reports',
+    subtitle: 'View verification queues, rejection causes, and compliance audit readiness.',
+  },
+  ranks: {
+    title: 'Rank & Achievement Reports',
+    subtitle: 'Explore member rank progression, achievement unlocks, and milestone rewards.',
+  },
+  products: {
+    title: 'Product & Engagement Reports',
+    subtitle: 'Measure package adoption, eBook downloads, and audiobook engagement trends.',
+  },
+  custom: {
+    title: 'Custom Reports',
+    subtitle: 'Build and schedule custom multi-module reports with tailored filters.',
+  },
+  future: {
+    title: 'Future',
+    subtitle: 'Reserved workspace for upcoming predictive analytics and forecasting modules.',
+  },
+  exports: {
+    title: 'Report Export History',
+    subtitle: 'Browse and re-download previously generated Excel, CSV, and PDF report exports.',
+  },
+};
+
+const PERIOD_OPTIONS = [
+  { label: 'Last 30 Days (13 Nov – 12 Dec 2026)', value: 'last_30_days' },
+  { label: 'Last 7 Days (06 Dec – 12 Dec 2026)', value: 'last_7_days' },
+  { label: 'Last 90 Days (14 Sep – 12 Dec 2026)', value: 'last_90_days' },
+];
+
+export default function ReportsOverview({ defaultTab = 'overview' }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const {
+    periodDatasets,
+    userDistribution,
+    recentExports,
+    exportHistory,
+    exportHistorySummary,
+    userGrowthReport,
+    salesRevenueReport,
+    networkReferralReport,
+    commissionReport,
+    walletPayoutReport,
+    paymentRefundReport,
+    kycComplianceReport,
+    productEngagementReport,
+    rankAchievementReport,
+    exportHistoryPage,
+  } = useSelector((state) => state.report);
+
+  const resolveTabFromPath = (pathname) => {
+    if (pathname.includes('/users')) return 'users';
+    if (pathname.includes('/sales')) return 'sales';
+    if (pathname.includes('/network')) return 'network';
+    if (pathname.includes('/commissions')) return 'commissions';
+    if (pathname.includes('/wallet')) return 'wallet';
+    if (pathname.includes('/payments')) return 'payments';
+    if (pathname.includes('/kyc')) return 'kyc';
+    if (pathname.includes('/ranks')) return 'ranks';
+    if (pathname.includes('/products')) return 'products';
+    if (pathname.includes('/custom')) return 'custom';
+    if (pathname.includes('/future')) return 'future';
+    if (pathname.includes('/exports')) return 'exports';
+    return defaultTab;
+  };
+
+  const [activeTab, setActiveTab] = useState(() => resolveTabFromPath(location.pathname));
+  const [selectedPeriod, setSelectedPeriod] = useState('last_30_days');
+  const [isUserDistModalOpen, setIsUserDistModalOpen] = useState(false);
+  const [isExportHistoryModalOpen, setIsExportHistoryModalOpen] = useState(false);
+  const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
+
+  useEffect(() => {
+    setActiveTab(resolveTabFromPath(location.pathname));
+  }, [location.pathname, defaultTab]);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  const showToast = (type, message) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToast({ type, message });
+    toastTimerRef.current = setTimeout(() => setToast(null), 3500);
+  };
+
+  const handleDownloadExport = async (row) => {
+    try {
+      const safeName = String(row.reportName || 'Report')
+        .replace(/[^a-z0-9]+/gi, '_')
+        .replace(/^_|_$/g, '');
+
+      if (row.format === 'Excel') {
+        const wb = new ExcelJS.Workbook();
+        const ws = wb.addWorksheet('Report Summary');
+        ws.columns = [
+          { header: 'Report Name', key: 'reportName', width: 28 },
+          { header: 'Filters Applied', key: 'filtersApplied', width: 32 },
+          { header: 'Date Range', key: 'dateRange', width: 24 },
+          { header: 'Exported On', key: 'exportedOn', width: 22 },
+          { header: 'Exported By', key: 'exportedBy', width: 16 },
+          { header: 'Status', key: 'status', width: 14 },
+        ];
+        ws.getRow(1).font = { bold: true };
+        ws.addRow(row);
+        const buf = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buf], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${safeName}.xlsx`;
+        a.click();
+        URL.revokeObjectURL(url);
+      } else {
+        const csv = [
+          'Report Name,Filters Applied,Date Range,Exported On,Exported By,Status',
+          `"${row.reportName}","${row.filtersApplied}","${row.dateRange}","${row.exportedOn}","${row.exportedBy}","${row.status}"`,
+        ].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${safeName}.${row.format === 'PDF' ? 'csv' : 'csv'}`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+      showToast('success', `Downloaded ${row.reportName} (${row.format}).`);
+    } catch {
+      showToast('info', `Prepared ${row.reportName} export.`);
+    }
+  };
+
+  const toastPortal =
+    toast &&
+    typeof document !== 'undefined' &&
+    createPortal(
+      <div
+        className={`fixed top-16 sm:top-[68px] left-4 right-4 sm:left-auto sm:right-5 z-[10050] flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-xl border max-w-md ${toast.type === 'success'
+            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+            : 'bg-indigo-50 border-indigo-200 text-indigo-800'
+          }`}
+      >
+        <div className="flex items-center gap-2 text-[12px] font-bold">
+          {toast.type === 'success' ? (
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          ) : (
+            <Info className="w-4 h-4 text-indigo-600 shrink-0" />
+          )}
+          <span>{toast.message}</span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setToast(null)}
+          className="p-0.5 rounded-md hover:bg-black/5 cursor-pointer"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+      </div>,
+      document.body
+    );
+
+  if (activeTab === 'users') {
+    return (
+      <>
+        {toastPortal}
+        <UserGrowthReportsView data={userGrowthReport} onToast={showToast} />
+      </>
+    );
+  }
+
+  if (activeTab === 'sales') {
+    return (
+      <>
+        {toastPortal}
+        <SalesRevenueReportsView data={salesRevenueReport} onToast={showToast} />
+      </>
+    );
+  }
+
+  if (activeTab === 'network') {
+    return (
+      <>
+        {toastPortal}
+        <NetworkReferralReportsView data={networkReferralReport} onToast={showToast} />
+      </>
+    );
+  }
+
+  if (activeTab === 'commissions') {
+    return (
+      <>
+        {toastPortal}
+        <CommissionReportsView data={commissionReport} onToast={showToast} />
+      </>
+    );
+  }
+
+  if (activeTab === 'wallet') {
+    return (
+      <>
+        {toastPortal}
+        <WalletPayoutReportsView data={walletPayoutReport} onToast={showToast} />
+      </>
+    );
+  }
+
+  if (activeTab === 'payments') {
+    return (
+      <>
+        {toastPortal}
+        <PaymentRefundReportsView data={paymentRefundReport} onToast={showToast} />
+      </>
+    );
+  }
+
+  if (activeTab === 'kyc') {
+    return (
+      <>
+        {toastPortal}
+        <KycComplianceReportsView data={kycComplianceReport} onToast={showToast} />
+      </>
+    );
+  }
+
+  if (activeTab === 'products') {
+    return (
+      <>
+        {toastPortal}
+        <ProductEngagementReportsView data={productEngagementReport} onToast={showToast} />
+      </>
+    );
+  }
+
+  if (activeTab === 'ranks') {
+    return (
+      <>
+        {toastPortal}
+        <RankAchievementReportsView data={rankAchievementReport} onToast={showToast} />
+      </>
+    );
+  }
+
+  if (activeTab === 'exports') {
+    return (
+      <>
+        {toastPortal}
+        <ReportsExportHistoryView
+          data={exportHistoryPage}
+          onDownloadExport={handleDownloadExport}
+          onToast={showToast}
+        />
+      </>
+    );
+  }
+
+  if (activeTab !== 'overview') {
+    const meta = SUB_PAGE_META[activeTab] || SUB_PAGE_META.users;
+    return <ReportSectionPlaceholder title={meta.title} subtitle={meta.subtitle} />;
+  }
+
+  const dataset = periodDatasets?.[selectedPeriod] || periodDatasets?.last_30_days || {};
+
+  return (
+    <div className="flex flex-col gap-4 sm:gap-5 animate-fade-in relative pb-1 sm:pb-2">
+      {toastPortal}
+
+      {/* Header + Date Period Filter */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-[20px] sm:text-[26px] lg:text-[28px] font-black text-slate-900 tracking-tight leading-tight">
+            Reports &amp; Analytics
+          </h1>
+          <p className="text-[12px] sm:text-[13.5px] text-slate-500 font-medium mt-0.5">
+            Monitor platform performance, track growth and generate detailed reports.
+          </p>
+        </div>
+
+        <div className="w-full sm:w-[300px] shrink-0">
+          <CustomSelect
+            options={PERIOD_OPTIONS}
+            value={selectedPeriod}
+            onChange={setSelectedPeriod}
+            leftIcon={<Calendar className="w-4 h-4 text-indigo-600 shrink-0" />}
+            align="right"
+            buttonClassName="w-full h-[40px] flex items-center justify-between gap-2 px-3.5 rounded-xl border border-slate-200/90 bg-white/95 hover:border-indigo-300 shadow-2xs text-[12px] font-bold text-slate-800 cursor-pointer"
+          />
+        </div>
+      </div>
+
+      {/* Row 1: 4 Summary KPI Cards */}
+      <ReportStatsCards kpis={dataset.kpis} />
+
+      {/* Row 2: Platform Overview Multi-Line Area Chart + User Distribution Donut */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+        <div className="lg:col-span-8 flex">
+          <PlatformOverviewChart data={dataset.trendSeries} />
+        </div>
+
+        <div className="lg:col-span-4 flex">
+          <UserDistributionCard
+            distribution={userDistribution}
+            onViewReport={() => setIsUserDistModalOpen(true)}
+          />
+        </div>
+      </div>
+
+      {/* Row 3: 12-Tile Reports Navigation Directory */}
+      <ReportDirectoryGrid
+        onNavigate={(targetPath, tabId) => {
+          setActiveTab(tabId);
+          navigate(targetPath);
+        }}
+      />
+
+      {/* Row 4: Recent Report Exports Table / Mobile Cards */}
+      <RecentReportExportsCard
+        exportsList={recentExports}
+        onViewHistory={() => setIsExportHistoryModalOpen(true)}
+        onDownloadExport={handleDownloadExport}
+      />
+
+      {/* User Distribution Report Dialog */}
+      <UserDistributionReportModal
+        isOpen={isUserDistModalOpen}
+        onClose={() => setIsUserDistModalOpen(false)}
+        distribution={userDistribution}
+        onToast={showToast}
+      />
+
+      {/* Report Export History Dialog */}
+      <ReportExportHistoryModal
+        isOpen={isExportHistoryModalOpen}
+        onClose={() => setIsExportHistoryModalOpen(false)}
+        exportsHistory={exportHistory}
+        summary={exportHistorySummary}
+        onDownloadExport={handleDownloadExport}
+        onToast={showToast}
+      />
+    </div>
+  );
+}

@@ -325,11 +325,13 @@ export default function PaymentOrderDetailsModal({
               </div>
               <div className="flex justify-between gap-2">
                 <span className="text-slate-500">Gateway</span>
-                <span className="font-bold text-slate-800">{order.gateway || 'Cashfree'}</span>
+                <span className="font-bold text-slate-800">{order.gateway || 'Razorpay'}</span>
               </div>
               <div className="flex justify-between gap-2">
                 <span className="text-slate-500">Txn ID</span>
-                <span className="font-bold text-slate-800 truncate max-w-[115px]">{order.txnId || 'null'}</span>
+                <span className="font-bold text-slate-800 truncate max-w-[135px]">
+                  {order.txnId || <span className="italic text-slate-400 font-semibold">Not generated yet</span>}
+                </span>
               </div>
               <div className="flex justify-between gap-2">
                 <span className="text-slate-500">SubTotal</span>

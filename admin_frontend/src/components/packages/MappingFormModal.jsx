@@ -14,11 +14,10 @@ import {
 } from 'lucide-react';
 import PackageModalShell from './PackageModalShell';
 import {
-  PACKAGE_PILL_STYLES,
-  PACKAGE_CATALOG,
-  PACKAGE_NAMES,
+  getPackagePillStyle,
+  getPackageVisual,
+  getPairCoverGradient,
   ACCESS_TYPES,
-  PAIRED_PRODUCTS,
   getMappedPairIdsForPackage,
   getPackageAccessType,
 } from './mappingConfig';
@@ -28,10 +27,12 @@ export function MappingFormModal({
   onClose,
   initialMapping,
   allMappings = [],
+  packages = [],
+  pairedProducts = [],
   onSave,
 }) {
   const isEditing = Boolean(initialMapping);
-  const [selectedPackage, setSelectedPackage] = useState(PACKAGE_NAMES[0]);
+  const [selectedPackageId, setSelectedPackageId] = useState(null);
   const [selectedPairIds, setSelectedPairIds] = useState([]);
   const [accessType, setAccessType] = useState('Full Access');
   const [packageSearch, setPackageSearch] = useState('');
@@ -44,21 +45,26 @@ export function MappingFormModal({
     setPackageSearch('');
     setProductSearch('');
 
-    const targetPkg = initialMapping?.packageName || PACKAGE_NAMES[0];
-    setSelectedPackage(targetPkg);
-    setSelectedPairIds(getMappedPairIdsForPackage(targetPkg, allMappings));
-    setAccessType(
-      initialMapping?.accessType && ACCESS_TYPES.includes(initialMapping.accessType)
-        ? initialMapping.accessType
-        : getPackageAccessType(targetPkg, allMappings, 'Full Access')
-    );
-  }, [isOpen, initialMapping]);
+    const defaultPkgId = initialMapping?.packageId || packages[0]?.packageId || null;
+    setSelectedPackageId(defaultPkgId);
+    if (defaultPkgId) {
+      setSelectedPairIds(getMappedPairIdsForPackage(defaultPkgId, allMappings, pairedProducts));
+      setAccessType(
+        initialMapping?.accessType && ACCESS_TYPES.includes(initialMapping.accessType)
+          ? initialMapping.accessType
+          : getPackageAccessType(defaultPkgId, allMappings, 'Full Access')
+      );
+    } else {
+      setSelectedPairIds([]);
+      setAccessType('Full Access');
+    }
+  }, [isOpen, initialMapping, packages, allMappings, pairedProducts]);
 
-  const handleSelectPackage = (pkgName) => {
+  const handleSelectPackage = (pkgId) => {
     setError('');
-    setSelectedPackage(pkgName);
-    setSelectedPairIds(getMappedPairIdsForPackage(pkgName, allMappings));
-    setAccessType(getPackageAccessType(pkgName, allMappings, 'Full Access'));
+    setSelectedPackageId(pkgId);
+    setSelectedPairIds(getMappedPairIdsForPackage(pkgId, allMappings, pairedProducts));
+    setAccessType(getPackageAccessType(pkgId, allMappings, 'Full Access'));
   };
 
   const toggleProductPair = (pairId) => {
@@ -68,34 +74,40 @@ export function MappingFormModal({
     );
   };
 
+  const selectedPkgObj = useMemo(
+    () => packages.find((p) => Number(p.packageId) === Number(selectedPackageId)) || packages[0] || null,
+    [packages, selectedPackageId]
+  );
+
   const packageCounts = useMemo(() => {
     const counts = {};
-    PACKAGE_NAMES.forEach((name) => {
-      counts[name] = getMappedPairIdsForPackage(name, allMappings).length;
+    packages.forEach((p) => {
+      counts[p.packageId] = getMappedPairIdsForPackage(p.packageId, allMappings, pairedProducts).length;
     });
     return counts;
-  }, [allMappings]);
+  }, [packages, allMappings, pairedProducts]);
 
   const filteredPackages = useMemo(() => {
     const q = packageSearch.trim().toLowerCase();
-    if (!q) return PACKAGE_CATALOG;
-    return PACKAGE_CATALOG.filter(
+    const list = packages.map(getPackageVisual);
+    if (!q) return list;
+    return list.filter(
       (p) =>
         p.name.toLowerCase().includes(q) ||
         p.code.toLowerCase().includes(q) ||
-        p.subtitle.toLowerCase().includes(q)
+        (p.subtitle || '').toLowerCase().includes(q)
     );
-  }, [packageSearch]);
+  }, [packages, packageSearch]);
 
   const filteredProducts = useMemo(() => {
     const q = productSearch.trim().toLowerCase();
-    if (!q) return PAIRED_PRODUCTS;
-    return PAIRED_PRODUCTS.filter(
+    if (!q) return pairedProducts;
+    return pairedProducts.filter(
       (item) =>
         item.ebookTitle.toLowerCase().includes(q) ||
         item.audioTitle.toLowerCase().includes(q)
     );
-  }, [productSearch]);
+  }, [pairedProducts, productSearch]);
 
   const allFilteredSelected =
     filteredProducts.length > 0 &&
@@ -115,18 +127,20 @@ export function MappingFormModal({
 
   if (!isOpen) return null;
 
-  const selectedPairs = PAIRED_PRODUCTS.filter((p) => selectedPairIds.includes(p.id));
+  const selectedPairs = pairedProducts.filter((p) => selectedPairIds.includes(p.id));
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!selectedPackage) {
+    if (!selectedPackageId) {
       setError('Please select a package on the left panel.');
       return;
     }
 
     onSave({
-      packageName: selectedPackage,
-      selectedPairs,
+      packageId: selectedPackageId,
+      packageName: selectedPkgObj?.name || 'Package',
+      ebookIds: selectedPairs.map((p) => p.ebookId).filter(Boolean),
+      chapterIds: selectedPairs.map((p) => p.chapterId).filter(Boolean),
       accessType,
     });
   };
@@ -180,12 +194,12 @@ export function MappingFormModal({
             </span>
             <div className="flex items-center gap-2 mt-0.5 flex-wrap">
               <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-extrabold border ${
-                  PACKAGE_PILL_STYLES[selectedPackage] || PACKAGE_PILL_STYLES['Starter Package']
-                }`}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11.5px] font-extrabold border ${getPackagePillStyle(
+                  selectedPkgObj?.name
+                )}`}
               >
                 <Box className="w-3 h-3" />
-                {selectedPackage}
+                {selectedPkgObj?.name || 'Select Package'}
               </span>
               <span className="text-[11px] font-medium text-slate-500">
                 • Click any package below to auto-load its mapped eBooks
@@ -264,17 +278,17 @@ export function MappingFormModal({
                 </div>
               ) : (
                 filteredPackages.map((pkg) => {
-                  const isSelected = selectedPackage === pkg.name;
+                  const isSelected = Number(selectedPackageId) === Number(pkg.packageId);
                   const liveCount = isSelected
                     ? selectedPairIds.length
-                    : packageCounts[pkg.name] ?? 0;
+                    : packageCounts[pkg.packageId] ?? 0;
                   const PkgIcon = pkg.Icon;
 
                   return (
                     <button
-                      key={pkg.name}
+                      key={pkg.packageId}
                       type="button"
-                      onClick={() => handleSelectPackage(pkg.name)}
+                      onClick={() => handleSelectPackage(pkg.packageId)}
                       className={`w-full text-left flex items-center gap-2.5 p-2.5 rounded-xl border transition-all duration-200 cursor-pointer group ${
                         isSelected
                           ? 'bg-indigo-50/75 border-indigo-400 shadow-[0_4px_14px_rgb(99,102,241,0.12)]'
@@ -379,11 +393,14 @@ export function MappingFormModal({
             <div className="p-2.5 space-y-2 lg:overflow-y-auto lg:h-[244px] lg:max-h-[244px] custom-scrollbar">
               {filteredProducts.length === 0 ? (
                 <div className="py-8 text-center text-[12px] font-medium text-slate-400">
-                  No eBooks match "{productSearch}"
+                  {pairedProducts.length === 0
+                    ? 'No eBooks created yet. Upload an EBook first.'
+                    : `No eBooks match "${productSearch}"`}
                 </div>
               ) : (
                 filteredProducts.map((pair) => {
                   const isChecked = selectedPairIds.includes(pair.id);
+                  const grad = getPairCoverGradient(pair.coverTheme);
 
                   return (
                     <button
@@ -407,7 +424,7 @@ export function MappingFormModal({
                       </span>
 
                       <div
-                        className={`w-10 h-10 rounded-xl bg-linear-to-br ${pair.coverGradient} flex flex-col items-center justify-center shrink-0 shadow-xs border border-white/15`}
+                        className={`w-10 h-10 rounded-xl bg-linear-to-br ${grad} flex flex-col items-center justify-center shrink-0 shadow-xs border border-white/15`}
                       >
                         <BookOpen className="w-3.5 h-3.5 text-white/95" />
                         <span className="text-[7.5px] font-black text-indigo-100 tracking-wider mt-0.5">
@@ -430,7 +447,7 @@ export function MappingFormModal({
                         <div className="flex items-center gap-2 flex-wrap mt-1">
                           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200/70 text-[10px] font-semibold">
                             <BookOpen className="w-2.5 h-2.5" />
-                            eBook ({pair.ebookMeta})
+                            {pair.ebookMeta}
                           </span>
                           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200/70 text-[10px] font-semibold">
                             <Headphones className="w-2.5 h-2.5" />
@@ -458,7 +475,7 @@ export function MappingFormModal({
             <div>
               <span className="block text-[10.5px] font-semibold text-slate-400">Package</span>
               <span className="text-[12.5px] font-extrabold text-slate-900 truncate block">
-                {selectedPackage}
+                {selectedPkgObj?.name || '-'}
               </span>
             </div>
             <div>

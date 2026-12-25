@@ -242,16 +242,17 @@ export const initiateCardPayment = async (sessionId, cardPayload) => {
   return data;
 };
 
-export const verifyPayment = async (orderId, paymentStatus) => {
+export const verifyPayment = async (orderIdOrPayload, paymentStatus) => {
   if (getMockSession()) return { status: 'TXN_SUCCESS' };
-  const { data } = await api.post('/api/eduvora-pay/verify', {
-    orderId,
-    paymentStatus,
-  });
+  const payload =
+    orderIdOrPayload && typeof orderIdOrPayload === 'object'
+      ? orderIdOrPayload
+      : { orderId: orderIdOrPayload, paymentStatus };
+  const { data } = await api.post('/api/eduvora-pay/verify', payload);
   return data;
 };
 
-export const getPaymentStatus = async (orderId) => {
+export const getPaymentStatus = async (orderId, context = 'status') => {
   if (getMockSession()) {
     const mockStatus =
       sessionStorage.getItem('eduvora_mock_status') || 'PENDING';
@@ -266,7 +267,8 @@ export const getPaymentStatus = async (orderId) => {
       returnUrl: `${import.meta.env.VITE_MAIN_APP_URL}/dashboard`,
     };
   }
-  const { data } = await api.get(`/api/eduvora-pay/status/${orderId}`);
+  const params = context ? `?context=${encodeURIComponent(context)}` : '';
+  const { data } = await api.get(`/api/eduvora-pay/status/${encodeURIComponent(orderId)}${params}`);
   return data;
 };
 

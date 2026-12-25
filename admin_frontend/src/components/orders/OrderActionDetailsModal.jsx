@@ -74,7 +74,7 @@ export default function OrderActionDetailsModal({
       ? Clock
       : CreditCard;
 
-  const paymentGateway = order.gateway || 'Cashfree';
+  const paymentGateway = order.gateway || 'Razorpay';
   const dob = order.dob || '-';
   const location = order.location || '-';
   const amountFormatted = `₹${order.amount}`;
@@ -360,7 +360,7 @@ export default function OrderActionDetailsModal({
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-slate-500 font-medium">Transaction ID</span>
                     <span className="font-bold text-slate-800 text-right truncate max-w-[140px]">
-                      {order.txnId || <span className="italic text-slate-400 font-semibold">null</span>}
+                      {order.txnId || <span className="italic text-slate-400 font-semibold">Not generated yet</span>}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">

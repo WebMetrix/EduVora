@@ -6,6 +6,8 @@ export function EditMappingModal({
   isOpen,
   onClose,
   allMappings = [],
+  packages = [],
+  pairedProducts = [],
   onSave,
 }) {
   return (
@@ -14,6 +16,8 @@ export function EditMappingModal({
       onClose={onClose}
       initialMapping={mapping}
       allMappings={allMappings}
+      packages={packages}
+      pairedProducts={pairedProducts}
       onSave={onSave}
     />
   );

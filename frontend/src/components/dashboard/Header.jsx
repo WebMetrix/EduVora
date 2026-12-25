@@ -121,7 +121,7 @@ export default function Header({ toggleSidebar, isSuperAdmin }) {
 
   return (
     <header
-      className="sticky top-0 z-30 flex items-center justify-between px-6 lg:px-8 h-14 bg-white/70 backdrop-blur-xl border-b border-slate-200/60 shadow-sm"
+      className="sticky top-0 z-30 lg:z-50 flex items-center justify-between px-6 lg:px-8 h-14 bg-white/70 backdrop-blur-xl border-b border-slate-200/60 shadow-sm"
     >
       <div className="flex items-center">
         {/* Hamburger - only visible on mobile/tablet */}

@@ -317,7 +317,7 @@ export default function PackageDetailsModal({ packageData, onClose }) {
         customerPhone,
       };
 
-      // 1. Create order + session in EduVora backend (Cashfree S2S + SQL Server SP)
+      // 1. Create order + session in EduVora backend (Razorpay S2S + SQL Server SP)
       const resultAction = await dispatch(createPaymentOrder(orderData)).unwrap();
 
       if (!resultAction?.checkoutUrl) {

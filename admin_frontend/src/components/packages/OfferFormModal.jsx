@@ -4,7 +4,7 @@ import CustomSelect from '../common/CustomSelect';
 import PackageModalShell from './PackageModalShell';
 import { OFFER_THEMES } from './pricingConfig';
 
-export function OfferFormModal({ isOpen, onClose, initialOffer, onSave }) {
+export function OfferFormModal({ isOpen, onClose, initialOffer, packages = [], onSave }) {
   const isEditing = Boolean(initialOffer);
   const [form, setForm] = useState({
     title: '',
@@ -62,17 +62,11 @@ export function OfferFormModal({ isOpen, onClose, initialOffer, onSave }) {
       return;
     }
 
-    const formattedDiscount =
-      form.offerType === 'Percentage'
-        ? `${valNum}%`
-        : `₹${valNum.toLocaleString('en-IN')}`;
-
     onSave({
-      ...(initialOffer || {}),
-      id: initialOffer?.id || `off-${Date.now()}`,
+      offerId: initialOffer?.offerId || initialOffer?.id || null,
       title: form.title.trim(),
       offerType: form.offerType,
-      discount: formattedDiscount,
+      discountValue: valNum,
       applicablePackages: form.applicablePackages.trim() || 'All Packages',
       validityPeriod: form.validityPeriod.trim() || '-',
       themeId: form.themeId,
@@ -175,10 +169,10 @@ export function OfferFormModal({ isOpen, onClose, initialOffer, onSave }) {
               onChange={(val) => setForm({ ...form, applicablePackages: val })}
               options={[
                 { label: 'All Packages', value: 'All Packages' },
-                { label: 'Growth, Pro', value: 'Growth, Pro' },
-                { label: 'Pro, Elite', value: 'Pro, Elite' },
-                { label: 'Starter Package', value: 'Starter Package' },
-                { label: 'Elite Package', value: 'Elite Package' },
+                ...packages.map((p) => ({
+                  label: p.packageName,
+                  value: p.packageName,
+                })),
               ]}
               buttonClassName="w-full h-10 flex items-center justify-between gap-2 px-3 bg-white border border-slate-200 rounded-xl"
               textClassName="text-[12.5px] font-bold text-slate-700"

@@ -144,7 +144,7 @@ export default function PayoutStats({ stats, type = 'history', requestStats }) {
 
               {/* Interactive Info Button & Floating Tooltip */}
               <div
-                className="absolute top-3 right-3 z-30"
+                className="absolute top-3 right-3 z-20"
                 onMouseEnter={() => setActiveTooltip(card.id)}
                 onMouseLeave={() => setActiveTooltip(null)}
               >
@@ -168,7 +168,7 @@ export default function PayoutStats({ stats, type = 'history', requestStats }) {
                 {/* Floating Tooltip Popover */}
                 {isTooltipOpen && (
                   <div
-                    className="absolute right-0 top-full mt-2 z-50 w-56 sm:w-60 p-3 bg-slate-900/95 backdrop-blur-md text-white text-[11.5px] rounded-xl shadow-2xl border border-slate-700/60 leading-relaxed font-medium pointer-events-none animate-in fade-in zoom-in-95 duration-150 text-left"
+                    className="absolute right-0 top-full mt-2 z-40 w-56 sm:w-60 p-3 bg-slate-900/95 backdrop-blur-md text-white text-[11.5px] rounded-xl shadow-2xl border border-slate-700/60 leading-relaxed font-medium pointer-events-none animate-in fade-in zoom-in-95 duration-150 text-left"
                     style={{ filter: 'drop-shadow(0 12px 24px rgba(0,0,0,0.35))' }}
                   >
                     <div className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-300 mb-1">

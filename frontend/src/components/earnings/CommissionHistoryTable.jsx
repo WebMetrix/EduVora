@@ -53,7 +53,7 @@ export default function CommissionHistoryTable({ t, loading, commissions }) {
   const handleExport = () => {
     const columns = [
       { header: t('earnings.history.table.exportColumns.ledgerId'), key: 'LedgerId', width: 15 },
-      { header: t('earnings.history.table.exportColumns.date'), key: 'Date', width: 25, format: (item) => new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(item.Date)) },
+      { header: t('earnings.history.table.exportColumns.date'), key: 'Date', width: 25, format: (item) => new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }).format(new Date(item.Date)) },
       { header: t('earnings.history.table.exportColumns.fromUserId'), key: 'FromUserId', width: 20 },
       { header: t('earnings.history.table.exportColumns.fromUserName'), key: 'FromUserName', width: 25 },
       { header: t('earnings.history.table.exportColumns.level'), key: 'Level', width: 15 },
@@ -110,11 +110,11 @@ export default function CommissionHistoryTable({ t, loading, commissions }) {
   };
 
   return (
-    <div className="relative overflow-hidden bg-white border border-slate-200 rounded-3xl shadow-sm flex flex-col h-full mt-6 group/card transition-all duration-300 hover:-translate-y-1 hover:shadow-md hover:border-indigo-200">
+    <div className="relative overflow-hidden bg-white border border-slate-200 rounded-3xl shadow-sm flex flex-col h-full mt-6 group/card transition-shadow duration-300 hover:shadow-md hover:border-indigo-200">
       <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-400/10 rounded-full blur-[80px] -translate-y-1/2 translate-x-1/3 pointer-events-none group-hover/card:bg-indigo-400/20 transition-colors duration-700" />
       
       {/* Filters UI */}
-      <div className="p-5 pb-0 mb-5 border-b border-slate-100 relative z-50">
+      <div className="p-5 pb-0 mb-5 border-b border-slate-100 relative z-20">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 mb-5">
           <div className="flex flex-col sm:flex-row items-center gap-4 w-full xl:w-auto">
             {/* Time Filters (Pill Style) */}
@@ -178,7 +178,7 @@ export default function CommissionHistoryTable({ t, loading, commissions }) {
             <button 
               onClick={handleExport}
               disabled={loading || filteredCommissions.length === 0}
-              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-white border border-indigo-200 text-indigo-600 rounded-xl text-[13px] font-bold hover:bg-indigo-50 hover:shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-white border border-indigo-200 text-indigo-600 rounded-xl text-[13px] font-bold hover:bg-indigo-50 hover:shadow-sm transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Download className="w-4 h-4" />
               {t('earnings.history.filters.export')}
@@ -215,8 +215,8 @@ export default function CommissionHistoryTable({ t, loading, commissions }) {
                 <tr key={row.LedgerId} className="group border-b last:border-b-0 border-indigo-100/30 hover:bg-slate-50/50 hover:shadow-sm hover:-translate-y-0.5 relative transition-all duration-300 cursor-pointer">
                   <td className="px-3 2xl:px-4 py-4 whitespace-nowrap">
                     <div className="flex flex-col">
-                      <span className="text-[13px] font-extrabold text-[#1a1446] group-hover:text-[#4f3bf3] transition-colors">{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(row.Date))}</span>
-                      <span className="text-[12px] font-semibold text-slate-500">{new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(row.Date))}</span>
+                      <span className="text-[13px] font-extrabold text-[#1a1446] group-hover:text-[#4f3bf3] transition-colors">{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(row.Date))}</span>
+                      <span className="text-[12px] font-semibold text-slate-500">{new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }).format(new Date(row.Date))}</span>
                     </div>
                   </td>
                   <td className="px-3 2xl:px-4 py-4 whitespace-nowrap">
@@ -311,7 +311,7 @@ export default function CommissionHistoryTable({ t, loading, commissions }) {
                 </div>
                 <div className="flex justify-between items-center mt-1">
                   <span className="text-[12px] font-semibold text-slate-500">{t('earnings.history.table.dateTime')}</span>
-                  <span className="text-[12px] font-extrabold text-[#1a1446]">{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(row.Date))}, {new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(row.Date))}</span>
+                  <span className="text-[12px] font-extrabold text-[#1a1446]">{new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(row.Date))}, {new Intl.DateTimeFormat('en-US', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }).format(new Date(row.Date))}</span>
                 </div>
               </div>
             </div>

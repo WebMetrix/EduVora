@@ -54,35 +54,80 @@ export default function Sidebar({ isOpen, setIsOpen, isSuperAdmin }) {
   const dispatch = useDispatch();
   const [isUserManagementOpen, setIsUserManagementOpen] = useState(true);
   const [mobileTab, setMobileTab] = useState('pages'); // 'pages' or 'user'
-  const { profileData } = useSelector((state) => state.profile);
+  const { data: profileData, loading: profileLoading } = useSelector((state) => state.profile || {});
+  const { packages: dbPackages, packagesLoading } = useSelector((state) => state.dashboard || {});
 
-  // Logic to determine the next package
-  const getNextPackageInfo = (currentPackage) => {
-    const packageLevels = [
-      { name: 'Bronze', icon: BronzeIcon },
-      { name: 'Silver', icon: SilverIcon },
-      { name: 'Gold', icon: GoldIcon },
-      { name: 'Diamond', icon: DiamondIcon }
-    ];
-
-    if (!currentPackage) return packageLevels[0]; // Default to Bronze
-
-    const currentIndex = packageLevels.findIndex(p =>
-      currentPackage.toLowerCase().includes(p.name.toLowerCase())
-    );
-
-    if (currentIndex !== -1 && currentIndex < packageLevels.length - 1) {
-      return packageLevels[currentIndex + 1];
-    }
-
-    if (currentIndex === packageLevels.length - 1) {
-      return null; // Highest package reached
-    }
-
-    return packageLevels[0]; // Fallback
+  const getPackageIcon = (packageName, packageId) => {
+    const name = (packageName || '').toLowerCase();
+    if (name.includes('diamond') || Number(packageId) === 4) return DiamondIcon;
+    if (name.includes('gold') || Number(packageId) === 3) return GoldIcon;
+    if (name.includes('silver') || Number(packageId) === 2) return SilverIcon;
+    return BronzeIcon;
   };
 
-  const nextPackageInfo = getNextPackageInfo(profileData?.ActivePackageName);
+  // Resolve next higher package tier dynamically from DB packages & user's highest active package
+  const getNextPackageInfo = () => {
+    // Wait until initial profile/packages load finishes so top-tier users never see a brief "Go Bronze" flash
+    if ((!profileData && profileLoading) || (!dbPackages?.length && packagesLoading)) {
+      return null;
+    }
+
+    const activePkgId = Number(profileData?.ActivePackageId) || null;
+    const activePkgName = (profileData?.ActivePackageName || '').trim().toLowerCase();
+
+    if (Array.isArray(dbPackages) && dbPackages.length > 0) {
+      const sortedPkgs = [...dbPackages].sort(
+        (a, b) => (Number(a.Price) - Number(b.Price)) || (a.PackageId - b.PackageId)
+      );
+
+      let currentIndex = -1;
+      if (activePkgId || activePkgName) {
+        currentIndex = sortedPkgs.findIndex((p) => {
+          if (activePkgId && Number(p.PackageId) === activePkgId) return true;
+          const pName = (p.PackageName || '').toLowerCase();
+          return Boolean(activePkgName && (pName === activePkgName || pName.includes(activePkgName) || activePkgName.includes(pName)));
+        });
+      }
+
+      // Highest tier reached -> display nothing
+      if (currentIndex >= 0 && currentIndex === sortedPkgs.length - 1) {
+        return null;
+      }
+
+      // None owned -> first/lowest tier (Bronze); owned -> next tier above current
+      const nextPkg = currentIndex >= 0 ? sortedPkgs[currentIndex + 1] : sortedPkgs[0];
+      if (!nextPkg) return null;
+
+      const shortTierName = (nextPkg.PackageName || '').replace(/\s*package\s*$/i, '').trim() || nextPkg.PackageName;
+      return {
+        id: nextPkg.PackageId,
+        fullName: nextPkg.PackageName,
+        name: shortTierName,
+        icon: getPackageIcon(nextPkg.PackageName, nextPkg.PackageId)
+      };
+    }
+
+    // Fallback tier ladder if packages catalog is unavailable
+    const packageLevels = [
+      { id: 1, name: t('dashboard.upgrade.tiers.bronze'), icon: BronzeIcon },
+      { id: 2, name: t('dashboard.upgrade.tiers.silver'), icon: SilverIcon },
+      { id: 3, name: t('dashboard.upgrade.tiers.gold'), icon: GoldIcon },
+      { id: 4, name: t('dashboard.upgrade.tiers.diamond'), icon: DiamondIcon }
+    ];
+
+    if (!activePkgId && !activePkgName) return packageLevels[0];
+
+    const currentIndex = packageLevels.findIndex((p) =>
+      (activePkgId && p.id === activePkgId) || activePkgName.includes(p.name.toLowerCase())
+    );
+
+    if (currentIndex === packageLevels.length - 1) return null;
+    if (currentIndex >= 0) return packageLevels[currentIndex + 1];
+
+    return packageLevels[0];
+  };
+
+  const nextPackageInfo = getNextPackageInfo();
 
   return (
     <>

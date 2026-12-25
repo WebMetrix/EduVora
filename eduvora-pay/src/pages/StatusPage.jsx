@@ -7,16 +7,28 @@ import { t } from '../utils/i18n';
 
 const MAIN_APP_URL = (import.meta.env.VITE_MAIN_APP_URL || '').replace(/\/+$/, '');
 const POLL_INTERVAL_MS = 3000;
-const MAX_POLL_ATTEMPTS = 10;
+const MAX_POLL_ATTEMPTS = 8;
+
+function resolveDestination(status, orderId, res) {
+  if (res?.returnUrl) return res.returnUrl;
+  const baseUrl = (res?.mainAppUrl || MAIN_APP_URL || '').replace(/\/+$/, '');
+  const safeOrder = encodeURIComponent(String(orderId || ''));
+  if (!baseUrl) return '/';
+  if (status === 'TXN_SUCCESS') return `${baseUrl}/payment/success?orderId=${safeOrder}`;
+  if (status === 'TXN_FAILURE') return `${baseUrl}/payment/failed?orderId=${safeOrder}`;
+  return `${baseUrl}/orders?pendingOrder=${safeOrder}`;
+}
 
 export default function StatusPage() {
   const { orderId } = useParams();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [pollFinished, setPollFinished] = useState(false);
 
   useEffect(() => {
     let active = true;
     let timerId = null;
+    let redirectTimerId = null;
     let attempts = 0;
 
     const checkStatus = async () => {
@@ -27,26 +39,56 @@ export default function StatusPage() {
         setData(res);
         setLoading(false);
 
+        if (res?.status === 'TXN_SUCCESS' || res?.status === 'TXN_FAILURE') {
+          setPollFinished(true);
+          const targetUrl = resolveDestination(res.status, orderId, res);
+          redirectTimerId = setTimeout(() => {
+            if (active && targetUrl) {
+              window.location.replace(targetUrl);
+            }
+          }, 1500);
+          return;
+        }
+
         if (res?.status === 'PENDING' && attempts < MAX_POLL_ATTEMPTS) {
           attempts += 1;
           timerId = setTimeout(checkStatus, POLL_INTERVAL_MS);
+        } else {
+          // Pending polling finished without confirmation -> redirect to Orders page
+          setPollFinished(true);
+          const ordersUrl = resolveDestination('PENDING', orderId, res);
+          redirectTimerId = setTimeout(() => {
+            if (active && ordersUrl) {
+              window.location.replace(ordersUrl);
+            }
+          }, 1800);
         }
       } catch {
         if (!active) return;
-        setData({
+        const fallbackRes = {
           status: 'TXN_FAILURE',
           message: t('status.verifyError'),
-        });
+        };
+        setData(fallbackRes);
         setLoading(false);
+        setPollFinished(true);
+        const failUrl = resolveDestination('TXN_FAILURE', orderId, fallbackRes);
+        redirectTimerId = setTimeout(() => {
+          if (active && failUrl) {
+            window.location.replace(failUrl);
+          }
+        }, 2000);
       }
     };
 
     setLoading(true);
+    setPollFinished(false);
     checkStatus();
 
     return () => {
       active = false;
       if (timerId) clearTimeout(timerId);
+      if (redirectTimerId) clearTimeout(redirectTimerId);
     };
   }, [orderId]);
 
@@ -63,8 +105,7 @@ export default function StatusPage() {
 
   const isSuccess = data?.status === 'TXN_SUCCESS';
   const isPending = data?.status === 'PENDING';
-  const returnHref =
-    data?.returnUrl || (MAIN_APP_URL ? `${MAIN_APP_URL}/dashboard` : '/');
+  const returnHref = resolveDestination(data?.status, orderId, data);
 
   return (
     <div className="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col items-center justify-center p-4">
@@ -139,11 +180,21 @@ export default function StatusPage() {
             href={returnHref}
             className="mt-5 inline-block w-full py-3 px-4 bg-[#5B1FF6] hover:bg-[#4A14D9] text-white font-semibold text-sm rounded-xl transition"
           >
-            {t('status.returnButton')}
+            {isPending ? t('status.viewOrdersButton') : t('status.returnButton')}
           </a>
 
+          {pollFinished && (
+            <p className="text-[11px] text-[#64748B] mt-2.5">
+              {isSuccess
+                ? t('status.redirectingSuccess')
+                : isPending
+                  ? t('status.redirectingOrders')
+                  : t('status.redirectingFailed')}
+            </p>
+          )}
+
           {!isSuccess && (
-            <p className="text-[11px] text-[#94A3B8] mt-3.5 leading-relaxed">
+            <p className="text-[11px] text-[#94A3B8] mt-2 leading-relaxed">
               {t('status.retryNote')}
             </p>
           )}

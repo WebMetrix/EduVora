@@ -2,18 +2,26 @@ import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { X, Copy, Calendar, Download, CheckCircle2, Clock, XCircle, BookOpen, Play, RotateCcw } from 'lucide-react';
+import { X, Copy, Calendar, Download, CheckCircle2, Clock, XCircle, BookOpen, Play, Loader2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useTranslation } from '../../hooks/useTranslation';
 import { getPackageUI, formatCurrency, formatOrderDateTime } from '../../utils/orderHelper';
 import { downloadOrderInvoice } from '../../redux/slices/orderSlice';
+import { resumePaymentOrder, setPaymentData } from '../../redux/slices/paymentSlice';
 
-export default function OrderDetailsModal({ order, onClose }) {
+export default function OrderDetailsModal({
+  order,
+  onClose,
+  onPayNow = null,
+  resumingOrderNumber: propResumingOrderNumber = null
+}) {
   const { t } = useTranslation();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const isOpen = !!order;
   const { downloadingInvoice } = useSelector((state) => state.order);
+  const { resumingOrderNumber: sliceResumingOrderNumber } = useSelector((state) => state.payment);
+  const resumingOrderNumber = propResumingOrderNumber || sliceResumingOrderNumber;
 
   // Prevent background scrolling when modal is open
   useEffect(() => {
@@ -77,6 +85,39 @@ export default function OrderDetailsModal({ order, onClose }) {
     navigate('/courses');
   };
 
+  const handlePayNow = async () => {
+    if (status === 'pending' && onPayNow) {
+      await onPayNow(order);
+      return;
+    }
+
+    if (!orderNumber || resumingOrderNumber) return;
+    try {
+      const resultAction = await dispatch(resumePaymentOrder(orderNumber)).unwrap();
+      if (resultAction?.alreadyCompleted && resultAction?.redirectUrl) {
+        window.location.href = resultAction.redirectUrl;
+        return;
+      }
+      if (resultAction?.checkoutUrl) {
+        const formattedPrice = formatCurrency(totalAmount);
+        const paymentContext = {
+          orderId: resultAction.orderId || orderNumber,
+          sessionId: resultAction.sessionId,
+          amount: formattedPrice,
+          packageName: packageName || '',
+          packagePrice: formattedPrice,
+        };
+        dispatch(setPaymentData(paymentContext));
+        sessionStorage.setItem('eduvora_last_payment', JSON.stringify(paymentContext));
+        window.location.href = resultAction.checkoutUrl;
+      }
+    } catch {
+      // Toast handled in slice
+    }
+  };
+
+  const isResuming = Boolean(resumingOrderNumber && orderNumber && resumingOrderNumber === orderNumber);
+
   const renderActionButton = (isMobile = false) => {
     if (status === 'completed') {
       return (
@@ -95,29 +136,24 @@ export default function OrderDetailsModal({ order, onClose }) {
     if (status === 'pending') {
       return (
         <button
-          onClick={handleActionClick}
+          onClick={handlePayNow}
+          disabled={isResuming}
           className={`${
             isMobile
-              ? 'px-5 py-2.5 bg-[#4f3bf3] border border-[#4f3bf3] rounded-[6px] text-[11px] font-bold text-white shadow-md shadow-indigo-500/20 hover:bg-[#3f2ee6] transition-colors flex items-center justify-center gap-1.5 flex-1 cursor-pointer'
-              : 'px-5 py-2 bg-[#4f3bf3] border border-[#4f3bf3] rounded-xl text-[12px] font-bold text-white shadow-md shadow-indigo-500/20 hover:bg-[#3f2ee6] transition-colors flex items-center justify-center gap-1.5 cursor-pointer'
+              ? 'px-5 py-2.5 bg-[#4f3bf3] border border-[#4f3bf3] rounded-[6px] text-[11px] font-bold text-white shadow-md shadow-indigo-500/20 hover:bg-[#3f2ee6] transition-colors flex items-center justify-center gap-1.5 flex-1 cursor-pointer disabled:opacity-60'
+              : 'px-5 py-2 bg-[#4f3bf3] border border-[#4f3bf3] rounded-xl text-[12px] font-bold text-white shadow-md shadow-indigo-500/20 hover:bg-[#3f2ee6] transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60'
           }`}
         >
-          <Play className={`${isMobile ? 'w-3.5 h-3.5' : 'w-4 h-4'} fill-current`} /> {t('orders.actions.payNow')}
+          {isResuming ? (
+            <Loader2 className={`${isMobile ? 'w-3.5 h-3.5' : 'w-4 h-4'} animate-spin`} />
+          ) : (
+            <Play className={`${isMobile ? 'w-3.5 h-3.5' : 'w-4 h-4'} fill-current`} />
+          )}{' '}
+          {t('orders.actions.payNow')}
         </button>
       );
     }
-    return (
-      <button
-        onClick={handleActionClick}
-        className={`${
-          isMobile
-            ? 'px-5 py-2.5 bg-[#4f3bf3] border border-[#4f3bf3] rounded-[6px] text-[11px] font-bold text-white shadow-md shadow-indigo-500/20 hover:bg-[#3f2ee6] transition-colors flex items-center justify-center gap-1.5 flex-1 cursor-pointer'
-            : 'px-5 py-2 bg-[#4f3bf3] border border-[#4f3bf3] rounded-xl text-[12px] font-bold text-white shadow-md shadow-indigo-500/20 hover:bg-[#3f2ee6] transition-colors flex items-center justify-center gap-1.5 cursor-pointer'
-        }`}
-      >
-        <RotateCcw className={isMobile ? 'w-3.5 h-3.5' : 'w-4 h-4'} /> {t('orders.actions.retryPayment')}
-      </button>
-    );
+    return null;
   };
 
   // Status Badge Rendering

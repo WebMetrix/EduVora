@@ -3,6 +3,16 @@ import logger from '../utils/logger.js';
 import { sendEmail } from '../services/emailService.js';
 import EmailEvents from '../utils/emailEvents.js';
 
+// SQL Server GETDATE() stores IST (+05:30) wall-clock values in naive DATETIME columns,
+// while node-mssql (useUTC: true) tags those components as UTC. Re-tag them as +05:30 ISO.
+const formatSqlIstToIso = (val) => {
+    if (!val) return val;
+    const d = val instanceof Date ? val : new Date(val);
+    if (Number.isNaN(d.getTime())) return val;
+    const pad = (n, len = 2) => String(n).padStart(len, '0');
+    return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}.${pad(d.getUTCMilliseconds(), 3)}+05:30`;
+};
+
 export const getMyEarnings = async (req, res) => {
     // #swagger.tags = ['Earnings']
     try {
@@ -18,8 +28,16 @@ export const getMyEarnings = async (req, res) => {
         // Mssql returns multiple result sets as an array of arrays in `result.recordsets`
 
         // 1. Wallet & Summary Stats (Top Cards)
-        const summary = result.recordsets[0] && result.recordsets[0].length > 0
+        const rawSummary = result.recordsets[0] && result.recordsets[0].length > 0
             ? result.recordsets[0][0]
+            : null;
+        const summary = rawSummary
+            ? {
+                ...rawSummary,
+                LastPayoutDate: formatSqlIstToIso(rawSummary.LastPayoutDate),
+                CreatedDate: formatSqlIstToIso(rawSummary.CreatedDate),
+                ModifiedDate: formatSqlIstToIso(rawSummary.ModifiedDate)
+            }
             : null;
 
         // 2. Timeframe Dashboard Stats (Monthly/Quarterly/Yearly totals and growth %)
@@ -32,10 +50,16 @@ export const getMyEarnings = async (req, res) => {
         const levelStats = result.recordsets[3] || [];
 
         // 5. Commission History Table (Deep list with user details)
-        const commissions = result.recordsets[4] || [];
+        const commissions = (result.recordsets[4] || []).map((row) => ({
+            ...row,
+            Date: formatSqlIstToIso(row.Date)
+        }));
 
         // 6. Wallet Transactions Table (Credits, Withdrawals, Pending)
-        const transactions = result.recordsets[5] || [];
+        const transactions = (result.recordsets[5] || []).map((row) => ({
+            ...row,
+            Date: formatSqlIstToIso(row.Date)
+        }));
 
         res.status(200).json({
             summary,

@@ -138,7 +138,7 @@ export default function InvoicePreviewModal({
               </span>
               <p className="text-[13px] font-black text-slate-900">{order.paymentMethod}</p>
               <p className="text-[11.5px] text-slate-500 font-medium">
-                Txn ID: {order.txnId || 'null'}
+                Txn ID: {order.txnId || 'Not generated yet'}
               </p>
               <p className="text-[11.5px] text-slate-500 font-medium">
                 Status: {isRefunded ? 'Refunded' : order.paymentStatus || 'Paid'}

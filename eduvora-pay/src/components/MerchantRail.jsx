@@ -22,7 +22,8 @@ function getInitials(name, email) {
 
 export default function MerchantRail({ session }) {
   const [copied, setCopied] = useState(false);
-  const mainUrl = import.meta.env.VITE_MAIN_APP_URL;
+  const mainUrl = (session?.mainAppUrl || import.meta.env.VITE_MAIN_APP_URL || '').replace(/\/+$/, '');
+  const backOrdersUrl = `${mainUrl}/orders`;
 
   const numericAmount = Number(session.amount || 0);
   const formattedAmount = numericAmount.toLocaleString('en-IN', {
@@ -48,7 +49,7 @@ export default function MerchantRail({ session }) {
 
       <div className="relative z-10 space-y-5">
         <a
-          href={mainUrl}
+          href={backOrdersUrl}
           className="inline-flex items-center gap-1.5 text-xs font-medium text-white/75 hover:text-white transition"
         >
           <ArrowLeft className="w-3.5 h-3.5" />

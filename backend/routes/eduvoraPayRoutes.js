@@ -466,6 +466,19 @@ import logger from '../utils/logger.js';
 import { isLoggedIn } from '../middlewares/authMiddleware.js';
 import { sendEmail } from '../services/emailService.js';
 import EmailEvents from '../utils/emailEvents.js';
+import {
+  SESSION_EXPIRY_MINUTES,
+  getMainAppUrl,
+  getPayAppUrl,
+  buildStatusReturnUrl,
+  getSessionFromDb as getSessionRecordFromDb,
+  updateOrderStatusInDb,
+  executePaymentProcessSp,
+  getOrderToResume,
+  attachGatewayOrderIdIfMissing,
+  finalizeSuccessfulPayment,
+  reconcileRazorpayOrder,
+} from '../services/paymentCompletionService.js';
 
 const router = express.Router();
 const BANK_SLUGS_PATH = path.resolve(process.cwd(), 'App_Data/bankSlugs.json');
@@ -566,26 +579,11 @@ async function getActiveBankSlugMap() {
 
 // --- SQL Server Stored Procedure Helpers ---
 
-async function getSessionFromDb(sessionId) {
-  if (!pool.connected) await pool.connect();
-
-  const result = await pool
-    .request()
-    .input('SessionId', sql.VarChar(64), sessionId)
-    .execute('dbo.EV_GetPaymentSession');
-
-  return result.recordset[0] || null;
-}
-
-async function updateOrderStatusInDb(orderId, status, gatewayPayload) {
-  if (!pool.connected) await pool.connect();
-
-  await pool
-    .request()
-    .input('OrderId', sql.VarChar(50), orderId)
-    .input('Status', sql.VarChar(20), status)
-    .input('GatewayResponse', sql.NVarChar(sql.MAX), JSON.stringify(gatewayPayload || {}))
-    .execute('dbo.EV_UpdatePaymentSessionStatus');
+async function getSessionFromDb(idOrQuery) {
+  if (typeof idOrQuery === 'string') {
+    return getSessionRecordFromDb({ sessionId: idOrQuery });
+  }
+  return getSessionRecordFromDb(idOrQuery || {});
 }
 
 function mapRazorpayOrderStatus(rzpOrderStatus) {
@@ -657,13 +655,13 @@ router.post('/create-order', isLoggedIn, async (req, res) => {
     if (!pool.connected) await pool.connect();
 
     // 1. Initialize Order in SQL Server to get official OrderNumber
-    const initRes = await pool
-      .request()
-      .input('ActionType', sql.Int, 1) // 1 = INITIATE
-      .input('UUID', sql.VarChar(36), uuid)
-      .input('PackageId', sql.Int, parsedPackageId)
-      .input('Amount', sql.Decimal(18, 2), orderAmount)
-      .execute('dbo.EV_ProcessCashfreePayment');
+    const initRes = await executePaymentProcessSp((reqDb) => {
+      reqDb
+        .input('ActionType', sql.Int, 1) // 1 = INITIATE
+        .input('UUID', sql.VarChar(36), uuid)
+        .input('PackageId', sql.Int, parsedPackageId)
+        .input('Amount', sql.Decimal(18, 2), orderAmount);
+    });
 
     const orderId = initRes.recordset?.[0]?.OrderNumber;
     if (!orderId) {
@@ -687,7 +685,7 @@ router.post('/create-order', isLoggedIn, async (req, res) => {
 
     // 3. Persist checkout session for eduvora-pay UI (PaymentSessionId stores Razorpay order_id)
     const sessionId = crypto.randomUUID().replace(/-/g, '');
-    const payAppUrl = (process.env.EDUVORA_PAY_URL || 'http://localhost:5174').replace(/\/+$/, '');
+    const payAppUrl = getPayAppUrl();
 
     await pool
       .request()
@@ -701,7 +699,7 @@ router.post('/create-order', isLoggedIn, async (req, res) => {
       .input('CustomerName', sql.NVarChar(150), finalCustomerName)
       .input('CustomerEmail', sql.NVarChar(150), finalCustomerEmail)
       .input('CustomerPhone', sql.VarChar(20), cleanPhone)
-      .input('ExpiryMinutes', sql.Int, 15)
+      .input('ExpiryMinutes', sql.Int, SESSION_EXPIRY_MINUTES)
       .execute('dbo.EV_CreatePaymentSession');
 
     logger.info(`Razorpay Order Created: ${rzpOrder.id} (Order: ${orderId}) for UUID: ${uuid}`);
@@ -748,17 +746,194 @@ router.post('/create-order', isLoggedIn, async (req, res) => {
   }
 });
 
+// 0b. POST /api/eduvora-pay/resume-order — Reuse existing OrderNumber (and Razorpay order_id if already generated)
+router.post('/resume-order', isLoggedIn, async (req, res) => {
+  try {
+    const uuid = req.user?.id;
+    const orderNumber = String(req.body?.orderNumber || req.body?.orderId || '').trim();
+
+    if (!uuid || !orderNumber) {
+      return res.status(400).json({
+        success: false,
+        message: 'orderNumber is required to resume payment.',
+      });
+    }
+
+    let order = await getOrderToResume({ uuid, orderNumber, resetToPending: false });
+    if (!order) {
+      return res.status(404).json({
+        success: false,
+        message: 'Order not found for this account.',
+      });
+    }
+
+    // If order is already Completed in DB, never create another checkout session
+    if (String(order.OrderStatusId) === '2') {
+      return res.json({
+        success: true,
+        alreadyCompleted: true,
+        orderId: order.OrderNumber,
+        redirectUrl: buildStatusReturnUrl('TXN_SUCCESS', order.OrderNumber),
+      });
+    }
+
+    const razorpay = getRazorpayClient();
+    const orderAmount = Number(order.TotalAmount || 0);
+    const amountInPaise = Math.round(orderAmount * 100);
+    if (!Number.isFinite(amountInPaise) || amountInPaise < 100) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid order amount.',
+      });
+    }
+
+    // Check if a Razorpay order ID (order_...) was already generated for this OrderNumber
+    const candidateGatewayIds = [order.LatestGatewayOrderId, order.TransactionId]
+      .filter((val) => val && String(val).startsWith('order_'));
+    let rzpOrderId = candidateGatewayIds[0] || null;
+
+    if (rzpOrderId) {
+      try {
+        const [rzpOrder, paymentsRes] = await Promise.all([
+          razorpay.orders.fetch(rzpOrderId),
+          razorpay.orders.fetchPayments(rzpOrderId).catch(() => ({ items: [] })),
+        ]);
+        const paidPayment = (paymentsRes?.items || []).find(
+          (p) => p.status === 'captured' || p.status === 'authorized'
+        );
+
+        if (rzpOrder.status === 'paid' || paidPayment) {
+          await finalizeSuccessfulPayment({
+            orderId: order.OrderNumber,
+            payment: paidPayment || null,
+            gatewayPayload: paidPayment || rzpOrder,
+          });
+          return res.json({
+            success: true,
+            alreadyCompleted: true,
+            orderId: order.OrderNumber,
+            redirectUrl: buildStatusReturnUrl('TXN_SUCCESS', order.OrderNumber),
+          });
+        }
+
+        // Only reuse if Razorpay order is still active/payable ('created' or 'attempted')
+        if (rzpOrder.status !== 'created' && rzpOrder.status !== 'attempted') {
+          rzpOrderId = null;
+        }
+      } catch (rzpFetchErr) {
+        logger.warn(`Existing Razorpay order ${rzpOrderId} lookup failed: ${formatGatewayError(rzpFetchErr)}`);
+        rzpOrderId = null;
+      }
+    }
+
+    // If order was marked Failed ('3'), restore it to Pending ('1') before resuming checkout
+    if (String(order.OrderStatusId) === '3') {
+      order = await getOrderToResume({ uuid, orderNumber, resetToPending: true });
+    }
+
+    // Only generate a Razorpay order_id if none had been generated (or previous ID wasn't a valid Razorpay order)
+    if (!rzpOrderId) {
+      const currency = process.env.UNIT || 'INR';
+      const rzpOrder = await razorpay.orders.create({
+        amount: amountInPaise,
+        currency,
+        receipt: String(order.OrderNumber).slice(0, 40),
+        notes: {
+          orderId: String(order.OrderNumber),
+          userId: String(uuid),
+          packageId: String(order.PackageId || 1),
+          packageName: String(order.PackageName || 'Course Package'),
+        },
+      });
+      rzpOrderId = rzpOrder.id;
+      await attachGatewayOrderIdIfMissing({
+        uuid,
+        orderNumber: order.OrderNumber,
+        transactionId: rzpOrderId,
+      });
+    }
+
+    const payAppUrl = getPayAppUrl();
+
+    // Reuse an existing active, unexpired checkout session if it points to the same Razorpay order_id
+    const hasUnexpiredSession =
+      order.LatestSessionId &&
+      Number(order.RemainingSeconds || 0) > 30 &&
+      String(order.LatestGatewayOrderId || '') === String(rzpOrderId) &&
+      (order.LatestSessionStatus === '1' || order.LatestSessionStatus === 'PENDING');
+
+    let sessionId = hasUnexpiredSession ? order.LatestSessionId : null;
+
+    if (!sessionId) {
+      sessionId = crypto.randomUUID().replace(/-/g, '');
+      const cleanPhone = String(order.CustomerPhone || '').replace(/\D/g, '').slice(-10);
+
+      await pool
+        .request()
+        .input('SessionId', sql.VarChar(64), sessionId)
+        .input('OrderId', sql.VarChar(50), order.OrderNumber)
+        .input('PaymentSessionId', sql.NVarChar(255), rzpOrderId)
+        .input('UserId', sql.VarChar(36), uuid)
+        .input('PackageId', sql.Int, parseInt(order.PackageId, 10) || 1)
+        .input('PackageName', sql.NVarChar(200), order.PackageName || 'Course Package')
+        .input('Amount', sql.Decimal(18, 2), orderAmount)
+        .input('CustomerName', sql.NVarChar(150), order.CustomerName || req.user.name || 'Customer')
+        .input('CustomerEmail', sql.NVarChar(150), order.CustomerEmail || req.user.email || '')
+        .input('CustomerPhone', sql.VarChar(20), cleanPhone)
+        .input('ExpiryMinutes', sql.Int, SESSION_EXPIRY_MINUTES)
+        .execute('dbo.EV_CreatePaymentSession');
+    }
+
+    logger.info(`Resumed checkout for Order ${order.OrderNumber} (Razorpay: ${rzpOrderId}, Session: ${sessionId})`);
+
+    return res.json({
+      success: true,
+      alreadyCompleted: false,
+      sessionId,
+      orderId: order.OrderNumber,
+      razorpayOrderId: rzpOrderId,
+      paymentSessionId: rzpOrderId,
+      checkoutUrl: `${payAppUrl}/checkout/${sessionId}`,
+    });
+  } catch (err) {
+    logger.error(`Resume order payment error: ${formatGatewayError(err)}`);
+    return res.status(500).json({
+      success: false,
+      message: err?.error?.description || err?.message || 'Unable to resume payment for this order.',
+    });
+  }
+});
+
 // 1. GET /api/eduvora-pay/session/:sessionId
 router.get('/session/:sessionId', async (req, res) => {
   try {
     const session = await getSessionFromDb(req.params.sessionId);
 
     if (!session) {
-      return res.status(404).json({ message: 'Payment session not found or expired.' });
+      return res.status(404).json({
+        message: 'Payment session not found or expired.',
+        mainAppUrl: getMainAppUrl(),
+      });
+    }
+
+    const orderId = session.orderId || session.OrderId;
+    const isOrderCompleted = String(session.orderStatusId || '') === '2' || session.status === 'TXN_SUCCESS';
+    const isExpired = Number(session.isExpired) === 1 || (session.remainingSeconds != null && Number(session.remainingSeconds) <= 0);
+
+    let effectiveStatus = isOrderCompleted ? 'TXN_SUCCESS' : (session.status === 'TXN_FAILURE' ? 'TXN_FAILURE' : 'PENDING');
+
+    if (!isOrderCompleted && isExpired) {
+      const reconciled = await reconcileRazorpayOrder({
+        orderId,
+        rzpOrderId: session.paymentSessionId,
+        isExpired: true,
+        allowFailedResult: true,
+      });
+      effectiveStatus = reconciled.status;
     }
 
     return res.json({
-      orderId: session.orderId,
+      orderId,
       amount: session.amount,
       packageId: session.PackageId || session.packageId,
       packageName: session.packageName,
@@ -769,6 +944,12 @@ router.get('/session/:sessionId', async (req, res) => {
       razorpayOrderId: session.paymentSessionId,
       paymentSessionId: session.paymentSessionId,
       environment: getRazorpayEnvironment(),
+      status: effectiveStatus,
+      isExpired: effectiveStatus === 'TXN_SUCCESS' ? false : isExpired,
+      remainingSeconds: Math.max(0, Number(session.remainingSeconds || 0)),
+      expiresInSeconds: Math.max(0, Number(session.remainingSeconds || 0)),
+      mainAppUrl: getMainAppUrl(),
+      returnUrl: buildStatusReturnUrl(effectiveStatus, orderId),
     });
   } catch (err) {
     logger.error(`Session fetch error: ${formatGatewayError(err)}`);
@@ -1042,6 +1223,7 @@ async function handleVerifyPayment(req, res) {
           success: false,
           status: 'TXN_FAILURE',
           message: 'Invalid Razorpay payment signature.',
+          returnUrl: buildStatusReturnUrl('TXN_FAILURE', orderId),
         });
       }
 
@@ -1050,41 +1232,60 @@ async function handleVerifyPayment(req, res) {
       const status =
         payment.status === 'captured' || payment.status === 'authorized'
           ? 'TXN_SUCCESS'
-          : 'PENDING';
+          : payment.status === 'failed'
+            ? 'TXN_FAILURE'
+            : 'PENDING';
 
       if (status === 'TXN_SUCCESS') {
-        await updateOrderStatusInDb(orderId, status, payment);
+        await finalizeSuccessfulPayment({
+          orderId,
+          payment,
+          gatewayPayload: payment,
+        });
+      } else if (status === 'TXN_FAILURE') {
+        await updateOrderStatusInDb(orderId, 'TXN_FAILURE', payment, {
+          transactionId: payment.id,
+          paymentMethod: payment.method ? String(payment.method).toUpperCase() : null,
+        });
       }
 
       return res.json({
         success: status === 'TXN_SUCCESS',
         status,
         paymentId: razorpay_payment_id,
+        returnUrl: buildStatusReturnUrl(status, orderId),
       });
     }
 
-    if (!pool.connected) await pool.connect();
+    const sessionRow = await getSessionFromDb({ orderId });
+    const rzpOrderId = sessionRow?.paymentSessionId || sessionRow?.orderTransactionId || null;
+    const isOrderCompleted = String(sessionRow?.orderStatusId || '') === '2' || sessionRow?.status === 'TXN_SUCCESS';
 
-    const sessionRes = await pool
-      .request()
-      .input('OrderId', sql.VarChar(50), orderId)
-      .query(
-        'SELECT TOP 1 PaymentSessionId, Status FROM dbo.Tb_PaymentSessions WHERE OrderId = @OrderId ORDER BY CreatedAt DESC'
-      );
-
-    const rzpOrderId = sessionRes.recordset?.[0]?.PaymentSessionId;
-    let status = paymentStatus || sessionRes.recordset?.[0]?.Status || 'PENDING';
-
-    if (rzpOrderId) {
-      const razorpay = getRazorpayClient();
-      const rzpOrder = await razorpay.orders.fetch(rzpOrderId);
-      status = mapRazorpayOrderStatus(rzpOrder.status);
-      if (status !== 'PENDING') {
-        await updateOrderStatusInDb(orderId, status, rzpOrder);
-      }
+    if (isOrderCompleted) {
+      return res.json({
+        success: true,
+        status: 'TXN_SUCCESS',
+        returnUrl: buildStatusReturnUrl('TXN_SUCCESS', orderId),
+      });
     }
 
-    return res.json({ success: status === 'TXN_SUCCESS', status });
+    const isExpired =
+      sessionRow?.isExpired === 1 ||
+      (sessionRow?.remainingSeconds != null && Number(sessionRow.remainingSeconds) <= 0);
+
+    const reconciled = await reconcileRazorpayOrder({
+      orderId,
+      rzpOrderId,
+      isExpired,
+      allowFailedResult: paymentStatus === 'TXN_FAILURE' || !req.body?.skipFailedCheck,
+    });
+
+    const status = reconciled.status || 'PENDING';
+    return res.json({
+      success: status === 'TXN_SUCCESS',
+      status,
+      returnUrl: buildStatusReturnUrl(status, orderId),
+    });
   } catch (err) {
     logger.error(`Verify payment error: ${formatGatewayError(err)}`);
     return res.status(500).json({
@@ -1101,46 +1302,47 @@ router.post('/verify-payment', handleVerifyPayment);
 router.get('/status/:orderId', async (req, res) => {
   try {
     const { orderId } = req.params;
-    if (!pool.connected) await pool.connect();
+    const isCheckoutPoll = req.query?.context === 'checkout';
 
-    const sessionRes = await pool
-      .request()
-      .input('OrderId', sql.VarChar(50), orderId)
-      .query(
-        'SELECT TOP 1 PaymentSessionId, Status FROM dbo.Tb_PaymentSessions WHERE OrderId = @OrderId ORDER BY CreatedAt DESC'
-      );
+    const row = await getSessionFromDb({ orderId });
+    const isOrderCompleted = String(row?.orderStatusId || '') === '2' || row?.status === 'TXN_SUCCESS';
+    let status = isOrderCompleted
+      ? 'TXN_SUCCESS'
+      : String(row?.orderStatusId || '') === '3' || row?.status === 'TXN_FAILURE'
+        ? 'TXN_FAILURE'
+        : 'PENDING';
 
-    const row = sessionRes.recordset?.[0];
-    let status = row?.Status || 'PENDING';
-    let payload = null;
+    if (status === 'PENDING') {
+      const rzpOrderId =
+        (row?.paymentSessionId && String(row.paymentSessionId).startsWith('order_') ? row.paymentSessionId : null) ||
+        (row?.orderTransactionId && String(row.orderTransactionId).startsWith('order_') ? row.orderTransactionId : null);
 
-    if (row?.PaymentSessionId && status === 'PENDING') {
-      const razorpay = getRazorpayClient();
-      const rzpOrder = await razorpay.orders.fetch(row.PaymentSessionId);
-      payload = rzpOrder;
-      status = mapRazorpayOrderStatus(rzpOrder.status);
+      const isExpired =
+        row?.isExpired === 1 ||
+        (row?.remainingSeconds != null && Number(row.remainingSeconds) <= 0);
 
-      if (status !== 'PENDING') {
-        await updateOrderStatusInDb(orderId, status, rzpOrder);
-      }
+      const reconciled = await reconcileRazorpayOrder({
+        orderId,
+        rzpOrderId,
+        isExpired,
+        allowFailedResult: !isCheckoutPoll,
+      });
+      status = reconciled.status;
     }
 
-    const mainAppUrl = (
-      process.env.MAIN_APP_URL ||
-      process.env.FRONTEND_URL ||
-      'http://localhost:5173'
-    ).replace(/\/+$/, '');
+    const mainAppUrl = getMainAppUrl();
 
     return res.json({
       status,
+      orderId,
       message:
         status === 'TXN_SUCCESS'
           ? 'Payment completed successfully.'
           : status === 'TXN_FAILURE'
             ? 'Payment failed or expired.'
             : 'Awaiting payment confirmation.',
-      returnUrl: `${mainAppUrl}/dashboard`,
-      ...(payload ? { orderId } : {}),
+      mainAppUrl,
+      returnUrl: buildStatusReturnUrl(status, orderId),
     });
   } catch (err) {
     logger.error(`Status check error: ${formatGatewayError(err)}`);
@@ -1184,10 +1386,20 @@ router.post('/webhook', express.raw({ type: 'application/json' }), async (req, r
       orderEntity?.notes?.orderId ||
       orderEntity?.receipt;
 
-    if (internalOrderId && event.event === 'payment.captured') {
-      await updateOrderStatusInDb(internalOrderId, 'TXN_SUCCESS', event);
+    if (internalOrderId && (event.event === 'payment.captured' || event.event === 'order.paid')) {
+      await finalizeSuccessfulPayment({
+        orderId: internalOrderId,
+        payment: paymentEntity || null,
+        gatewayPayload: event,
+      });
     } else if (internalOrderId && event.event === 'payment.failed') {
       logger.warn(`Razorpay payment.failed for order ${internalOrderId} (${rzpOrderId || 'n/a'})`);
+      await reconcileRazorpayOrder({
+        orderId: internalOrderId,
+        rzpOrderId,
+        isExpired: false,
+        allowFailedResult: true,
+      });
     }
 
     return res.status(200).json({ received: true });

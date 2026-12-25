@@ -22,13 +22,13 @@ import DeleteContentModal from '../../components/content/DeleteContentModal';
 import RecentContentUpdatesModal from '../../components/content/RecentContentUpdatesModal';
 import FaqManagementSection from '../../components/content/FaqManagementSection';
 import LegalDocumentsSection from '../../components/content/LegalDocumentsSection';
-import ContentSectionPlaceholder from './ContentSectionPlaceholder';
+// import ContentSectionPlaceholder from './ContentSectionPlaceholder';
 
 const SUB_PAGE_META = {
-  website: {
-    title: 'Website Content',
-    subtitle: 'Create, edit, and publish public website pages such as Privacy Policy, About EduVora, and Refund Policy.',
-  },
+  // website: {
+  //   title: 'Website Content',
+  //   subtitle: 'Create, edit, and publish public website pages such as Privacy Policy, About EduVora, and Refund Policy.',
+  // },
   legal: {
     title: 'Legal Documents',
     subtitle: 'Manage versioned Terms & Conditions, compliance policies, and partner agreements.',
@@ -45,7 +45,7 @@ export default function ContentOverview({ defaultTab = 'overview' }) {
   const { overview, items } = useSelector((state) => state.content);
 
   const resolveTabFromPath = (pathname) => {
-    if (pathname.includes('/website')) return 'website';
+    // if (pathname.includes('/website')) return 'website';
     if (pathname.includes('/legal')) return 'legal';
     if (pathname.includes('/faq')) return 'faq';
     return defaultTab;
@@ -91,10 +91,10 @@ export default function ContentOverview({ defaultTab = 'overview' }) {
     return <FaqManagementSection />;
   }
 
-  if (activeTab !== 'overview') {
-    const meta = SUB_PAGE_META[activeTab] || SUB_PAGE_META.website;
-    return <ContentSectionPlaceholder title={meta.title} subtitle={meta.subtitle} />;
-  }
+  // if (activeTab !== 'overview') {
+  //   const meta = SUB_PAGE_META[activeTab] || SUB_PAGE_META.website;
+  //   return <ContentSectionPlaceholder title={meta.title} subtitle={meta.subtitle} />;
+  // }
 
   const handleQuickCreate = (category) => {
     setFormState({

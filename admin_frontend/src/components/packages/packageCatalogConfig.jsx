@@ -69,12 +69,19 @@ export const CATALOG_AUDIO = [
   'Startup Fundamentals',
 ];
 
+const resolveCoverUrl = (src) => {
+  if (!src) return '';
+  if (/^(https?:|data:|blob:)/i.test(src)) return src;
+  const base = String(import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+  return base ? `${base}${src.startsWith('/') ? '' : '/'}${src}` : src;
+};
+
 export function PackageBadgeTile({ pkg, size = 'md' }) {
   if (pkg.imagePreview) {
     const dims = size === 'lg' ? 'w-16 h-16 rounded-2xl' : 'w-14 h-14 rounded-2xl';
     return (
       <img
-        src={pkg.imagePreview}
+        src={resolveCoverUrl(pkg.imagePreview)}
         alt={pkg.name}
         className={`${dims} object-cover shrink-0 shadow-md border border-indigo-100`}
       />

@@ -98,6 +98,32 @@ const applyOrderFilters = (request, query = {}) => {
     request.input('PageSize', sql.Int, parseInt(query.limit, 10) || 10);
 };
 
+const detectOrderGateway = (rawJson, txnId, dbGatewayName) => {
+    if (rawJson) {
+        try {
+            const parsed = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
+            if (parsed?.data?.payment?.cf_payment_id || parsed?.data?.payment_gateway_details) {
+                return 'Cashfree';
+            }
+            if (
+                parsed?.razorpay_payment_id ||
+                parsed?.payload?.payment?.entity ||
+                parsed?.entity === 'payment' ||
+                parsed?.entity === 'order' ||
+                parsed?.expired ||
+                /^pay_|^order_/i.test(String(parsed?.id || ''))
+            ) {
+                return 'Razorpay';
+            }
+        } catch {
+            // Fall through
+        }
+    }
+    if (/^pay_|^order_/i.test(String(txnId || '').trim())) return 'Razorpay';
+    if (dbGatewayName && !/cashfree/i.test(dbGatewayName)) return dbGatewayName;
+    return rawJson ? 'Razorpay' : 'Razorpay (Initiated)';
+};
+
 // Normalize SP order row for Admin Orders tables, modals & CSV export
 const mapOrderRow = (row) => {
     const rawTxnId =
@@ -140,7 +166,7 @@ const mapOrderRow = (row) => {
         packageId: row.PackageId || null,
         package: row.PackageName || 'Package',
         paymentMethod: row.NormalizedMethod || 'Not Selected',
-        gateway: row.GatewayName || 'Cashfree',
+        gateway: detectOrderGateway(row.GatewayResponse, row.TransactionId, row.GatewayName),
         status: row.DisplayStatus || 'Pending',
         paymentStatus: row.PaymentStatusDisplay || 'Pending',
         orderDate: formatDateTime(row.OrderDate),
@@ -437,7 +463,7 @@ export const exportOrders = async (req, res) => {
                 [
                     r.OrderNumber,
                     r.InvoiceNumber || '-',
-                    r.TransactionId || 'null',
+                    r.TransactionId || 'Not generated yet',
                     r.UserID || '-',
                     r.FullName || '-',
                     r.EmailAddress || '-',

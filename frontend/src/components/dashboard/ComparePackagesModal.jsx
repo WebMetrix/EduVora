@@ -3,7 +3,14 @@ import { createPortal } from 'react-dom';
 import { X, CheckCircle2, XCircle, ShieldCheck, ShoppingCart } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 
-export default function ComparePackagesModal({ isOpen, onClose, packages, onSelectPackage }) {
+export default function ComparePackagesModal({
+  isOpen,
+  onClose,
+  packages,
+  ownedPackageId = null,
+  ownedPackagePrice = null,
+  onSelectPackage
+}) {
   const { t } = useTranslation();
   // Prevent scrolling when modal is open
   useEffect(() => {
@@ -251,18 +258,38 @@ export default function ComparePackagesModal({ isOpen, onClose, packages, onSele
                 <div className="py-2 md:py-4 px-2.5 md:px-6" />
                 {availableTiers.map(tier => {
                   const pkg = getTierData(tier);
+                  const isCurrentPlan = Boolean(ownedPackageId && Number(pkg.id) === Number(ownedPackageId));
+                  const isIncluded = Boolean(
+                    ownedPackageId &&
+                      !isCurrentPlan &&
+                      ((ownedPackagePrice !== null && pkg.rawPrice <= ownedPackagePrice) ||
+                        Number(pkg.id) < Number(ownedPackageId))
+                  );
+
                   return (
                     <div key={tier} className="py-2 md:py-4 px-1.5 md:px-4 flex items-center justify-center border-l border-slate-100">
-                      <button
-                        onClick={() => {
-                          onClose();
-                          onSelectPackage(pkg);
-                        }}
-                        className="w-full flex items-center justify-center gap-1 md:gap-1.5 px-2 py-1.5 md:py-2.5 bg-[#4f3bf3] border border-[#4f3bf3] rounded-lg text-[10.5px] md:text-[13px] font-bold text-white shadow-xs hover:bg-[#3f2ee6] transition-all whitespace-nowrap cursor-pointer active:scale-95"
-                      >
-                        <ShoppingCart className="w-3 h-3 md:w-4 md:h-4 shrink-0" />
-                        <span>{t('dashboard.packages.compare.purchaseNow')}</span>
-                      </button>
+                      {isCurrentPlan ? (
+                        <div className="w-full flex items-center justify-center gap-1 md:gap-1.5 px-2 py-1.5 md:py-2.5 bg-indigo-50 border border-indigo-200 rounded-lg text-[10.5px] md:text-[13px] font-bold text-[#4f3bf3] whitespace-nowrap">
+                          <CheckCircle2 className="w-3 h-3 md:w-4 md:h-4 shrink-0" />
+                          <span>{t('dashboard.packages.compare.currentPlan')}</span>
+                        </div>
+                      ) : isIncluded ? (
+                        <div className="w-full flex items-center justify-center gap-1 md:gap-1.5 px-2 py-1.5 md:py-2.5 bg-emerald-50 border border-emerald-200 rounded-lg text-[10.5px] md:text-[13px] font-bold text-emerald-700 whitespace-nowrap">
+                          <CheckCircle2 className="w-3 h-3 md:w-4 md:h-4 shrink-0" />
+                          <span>{t('dashboard.packages.compare.included')}</span>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => {
+                            onClose();
+                            onSelectPackage(pkg);
+                          }}
+                          className="w-full flex items-center justify-center gap-1 md:gap-1.5 px-2 py-1.5 md:py-2.5 bg-[#4f3bf3] border border-[#4f3bf3] rounded-lg text-[10.5px] md:text-[13px] font-bold text-white shadow-xs hover:bg-[#3f2ee6] transition-all whitespace-nowrap cursor-pointer active:scale-95"
+                        >
+                          <ShoppingCart className="w-3 h-3 md:w-4 md:h-4 shrink-0" />
+                          <span>{t('dashboard.packages.compare.purchaseNow')}</span>
+                        </button>
+                      )}
                     </div>
                   );
                 })}

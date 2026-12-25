@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   Box,
   CheckCircle2,
@@ -22,88 +23,31 @@ import CreatePackageModal from './CreatePackageModal';
 import EditPackageModal from './EditPackageModal';
 import PackageDetailsModal from './PackageDetailsModal';
 import DeletePackageModal from './DeletePackageModal';
-
-const INITIAL_PACKAGES = [
-  {
-    id: 'pkg-1',
-    code: 'PKG001',
-    name: 'Starter Package',
-    shortLabel: 'Starter Package',
-    description: 'Essential knowledge to begin your learning journey.',
-    ebooksCount: 3,
-    audiobooksCount: 3,
-    tags: ['AI for Everyone', 'Digital Productivity'],
-    extraCount: 1,
-    mrp: 1999,
-    price: 999,
-    discountPct: 50,
-    sales: 1248,
-    active: true,
-    visible: true,
-    theme: 'purple',
-  },
-  {
-    id: 'pkg-2',
-    code: 'PKG002',
-    name: 'Growth Package',
-    shortLabel: 'Growth Package',
-    description: 'Expand your skills with practical and advanced topics.',
-    ebooksCount: 5,
-    audiobooksCount: 5,
-    tags: ['AI for Business', 'Personal Finance'],
-    extraCount: 3,
-    mrp: 3999,
-    price: 2499,
-    discountPct: 38,
-    sales: 842,
-    active: true,
-    visible: true,
-    theme: 'blue',
-  },
-  {
-    id: 'pkg-3',
-    code: 'PKG003',
-    name: 'Pro Package',
-    shortLabel: 'Pro Package',
-    description: 'A comprehensive package for serious learners and professionals.',
-    ebooksCount: 8,
-    audiobooksCount: 8,
-    tags: ['Leadership Mastery', 'Business Strategy'],
-    extraCount: 6,
-    mrp: 6999,
-    price: 4999,
-    discountPct: 29,
-    sales: 546,
-    active: true,
-    visible: true,
-    theme: 'amber',
-  },
-  {
-    id: 'pkg-4',
-    code: 'PKG004',
-    name: 'Premium Package',
-    shortLabel: 'Premium Package',
-    description: 'Our most complete learning collection with premium content.',
-    ebooksCount: 12,
-    audiobooksCount: 12,
-    tags: ['AI Mastery', 'Entrepreneur Mindset'],
-    extraCount: 10,
-    mrp: 9999,
-    price: 7499,
-    discountPct: 25,
-    sales: 210,
-    active: false,
-    visible: false,
-    theme: 'dark',
-  },
-];
+import {
+  fetchAdminPackages,
+  fetchAdminPackageDetails,
+  saveAdminPackage,
+  toggleAdminPackage,
+  duplicateAdminPackage,
+  deleteAdminPackage,
+  clearSelectedPackageDetail,
+} from '../../redux/slices/packageSlice';
 
 export default function PackageCatalogSection({
   onToast,
   createOpen,
   onCloseCreate,
 }) {
-  const [packages, setPackages] = useState(INITIAL_PACKAGES);
+  const dispatch = useDispatch();
+  const {
+    packages,
+    packageStats,
+    packagePagination,
+    packageCatalog,
+    selectedPackageDetail,
+    loading,
+  } = useSelector((state) => state.package);
+
   const [draftFilters, setDraftFilters] = useState({
     search: '',
     status: 'all',
@@ -118,43 +62,23 @@ export default function PackageCatalogSection({
   const [viewingPackage, setViewingPackage] = useState(null);
   const [deletingPackage, setDeletingPackage] = useState(null);
 
-  const filteredPackages = useMemo(() => {
-    const q = appliedFilters.search.trim().toLowerCase();
-    return packages.filter((pkg) => {
-      if (appliedFilters.status === 'active' && !pkg.active) return false;
-      if (appliedFilters.status === 'inactive' && pkg.active) return false;
-      if (appliedFilters.visibility === 'visible' && !pkg.visible) return false;
-      if (appliedFilters.visibility === 'hidden' && pkg.visible) return false;
-      if (appliedFilters.priceRange === 'under_1500' && pkg.price >= 1500) return false;
-      if (
-        appliedFilters.priceRange === '1500_5000' &&
-        (pkg.price < 1500 || pkg.price > 5000)
-      ) {
-        return false;
-      }
-      if (appliedFilters.priceRange === 'above_5000' && pkg.price <= 5000) return false;
-      if (q) {
-        const hit =
-          pkg.name.toLowerCase().includes(q) ||
-          pkg.code.toLowerCase().includes(q) ||
-          pkg.description.toLowerCase().includes(q);
-        if (!hit) return false;
-      }
-      return true;
-    });
-  }, [packages, appliedFilters]);
+  const loadPackages = useCallback(() => {
+    dispatch(
+      fetchAdminPackages({
+        ...appliedFilters,
+        page,
+        limit: pageSize,
+      })
+    );
+  }, [dispatch, appliedFilters, page]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredPackages.length / pageSize));
+  useEffect(() => {
+    loadPackages();
+  }, [loadPackages]);
+
+  const totalPages = Math.max(1, packagePagination?.totalPages || 1);
   const safePage = Math.min(page, totalPages);
-  const pagedPackages = filteredPackages.slice(
-    (safePage - 1) * pageSize,
-    safePage * pageSize
-  );
-
-  const totalCount = packages.length;
-  const activeCount = packages.filter((p) => p.active).length;
-  const inactiveCount = packages.filter((p) => !p.active).length;
-  const totalPurchases = packages.reduce((sum, p) => sum + p.sales, 0);
+  const totalCount = packagePagination?.total ?? packages.length;
 
   const handleApply = (e) => {
     e.preventDefault();
@@ -174,75 +98,84 @@ export default function PackageCatalogSection({
     setPage(1);
   };
 
-  const togglePackageStatus = (id) => {
-    setPackages((prev) =>
-      prev.map((pkg) => {
-        if (pkg.id !== id) return pkg;
-        const nextActive = !pkg.active;
-        onToast?.(
-          nextActive ? 'success' : 'info',
-          `${pkg.name} marked as ${nextActive ? 'Active' : 'Inactive'}.`
-        );
-        return { ...pkg, active: nextActive };
-      })
-    );
-  };
-
-  const togglePackageVisibility = (id) => {
-    setPackages((prev) =>
-      prev.map((pkg) => {
-        if (pkg.id !== id) return pkg;
-        const nextVisible = !pkg.visible;
-        onToast?.(
-          'info',
-          `${pkg.name} storefront visibility set to ${nextVisible ? 'Visible' : 'Hidden'}.`
-        );
-        return { ...pkg, visible: nextVisible };
-      })
-    );
-  };
-
-  const handleDuplicate = (pkg) => {
-    const nextNum = packages.length + 1;
-    const code = `PKG${String(nextNum).padStart(3, '0')}`;
-    const clone = {
-      ...pkg,
-      id: `pkg-${Date.now()}`,
-      code,
-      name: `${pkg.name} (Copy)`,
-      shortLabel: pkg.shortLabel,
-      sales: 0,
-      active: false,
-      visible: false,
-    };
-    setPackages((prev) => [...prev, clone]);
-    onToast?.('success', `Duplicated "${pkg.name}" as ${code}.`);
-  };
-
-  const handleSaveModal = (savedPkg) => {
-    if (editingPackage) {
-      setPackages((prev) => prev.map((p) => (p.id === savedPkg.id ? savedPkg : p)));
-      onToast?.('success', `Updated package "${savedPkg.name}".`);
-      setEditingPackage(null);
-    } else {
-      setPackages((prev) => [...prev, savedPkg]);
-      onToast?.('success', `Created new package "${savedPkg.name}".`);
-      onCloseCreate?.();
+  const togglePackageStatus = async (pkg) => {
+    try {
+      await dispatch(toggleAdminPackage({ packageId: pkg.id, field: 'active' })).unwrap();
+      onToast?.(
+        !pkg.active ? 'success' : 'info',
+        `${pkg.name} marked as ${!pkg.active ? 'Active' : 'Inactive'}.`
+      );
+      loadPackages();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to update package status.');
     }
   };
 
-  const handleConfirmDelete = () => {
+  const togglePackageVisibility = async (pkg) => {
+    try {
+      await dispatch(toggleAdminPackage({ packageId: pkg.id, field: 'visible' })).unwrap();
+      onToast?.(
+        'info',
+        `${pkg.name} storefront visibility set to ${!pkg.visible ? 'Visible' : 'Hidden'}.`
+      );
+      loadPackages();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to update visibility.');
+    }
+  };
+
+  const handleDuplicate = async (pkg) => {
+    try {
+      await dispatch(duplicateAdminPackage(pkg.id)).unwrap();
+      onToast?.('success', `Duplicated "${pkg.name}".`);
+      loadPackages();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to duplicate package.');
+    }
+  };
+
+  const handleSaveModal = async (submitData) => {
+    try {
+      const res = await dispatch(saveAdminPackage(submitData)).unwrap();
+      onToast?.('success', res?.message || 'Package saved successfully.');
+      if (editingPackage) {
+        setEditingPackage(null);
+      } else {
+        onCloseCreate?.();
+      }
+      loadPackages();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to save package.');
+    }
+  };
+
+  const handleConfirmDelete = async () => {
     if (!deletingPackage) return;
-    setPackages((prev) => prev.filter((p) => p.id !== deletingPackage.id));
-    onToast?.('success', `Deleted package "${deletingPackage.name}".`);
-    setDeletingPackage(null);
+    try {
+      const res = await dispatch(deleteAdminPackage(deletingPackage.id)).unwrap();
+      onToast?.('success', res?.message || `Deleted package "${deletingPackage.name}".`);
+      setDeletingPackage(null);
+      loadPackages();
+    } catch (err) {
+      onToast?.('error', err || 'Failed to delete package.');
+    }
+  };
+
+  const handleOpenView = (pkg) => {
+    setViewingPackage(pkg);
+    dispatch(fetchAdminPackageDetails(pkg.id));
+  };
+
+  const handleCloseView = () => {
+    setViewingPackage(null);
+    dispatch(clearSelectedPackageDetail());
   };
 
   const kpiCards = [
     {
       id: 'total-packages',
       title: 'Total Packages',
-      value: String(totalCount),
+      value: String(packageStats.total || 0),
       icon: Box,
       iconBg: 'bg-indigo-100/80',
       iconColor: 'text-indigo-600',
@@ -251,7 +184,7 @@ export default function PackageCatalogSection({
     {
       id: 'active-packages',
       title: 'Active Packages',
-      value: String(activeCount),
+      value: String(packageStats.active || 0),
       icon: CheckCircle2,
       iconBg: 'bg-emerald-100/80',
       iconColor: 'text-emerald-600',
@@ -260,7 +193,7 @@ export default function PackageCatalogSection({
     {
       id: 'inactive-packages',
       title: 'Inactive Packages',
-      value: String(inactiveCount),
+      value: String(packageStats.inactive || 0),
       icon: PauseCircle,
       iconBg: 'bg-amber-100/80',
       iconColor: 'text-amber-600',
@@ -269,7 +202,7 @@ export default function PackageCatalogSection({
     {
       id: 'total-purchases',
       title: 'Total Purchases',
-      value: totalPurchases.toLocaleString('en-IN'),
+      value: Number(packageStats.totalPurchases || 0).toLocaleString('en-IN'),
       icon: Briefcase,
       iconBg: 'bg-sky-100/80',
       iconColor: 'text-sky-600',
@@ -277,8 +210,8 @@ export default function PackageCatalogSection({
     },
   ];
 
-  const showingFrom = filteredPackages.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
-  const showingTo = Math.min(safePage * pageSize, filteredPackages.length);
+  const showingFrom = totalCount === 0 ? 0 : (safePage - 1) * pageSize + 1;
+  const showingTo = Math.min(safePage * pageSize, totalCount);
 
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
@@ -417,14 +350,20 @@ export default function PackageCatalogSection({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-[12.5px]">
-              {pagedPackages.length === 0 ? (
+              {loading && packages.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="py-12 text-center text-slate-400 font-semibold">
+                    Loading packages...
+                  </td>
+                </tr>
+              ) : packages.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-12 text-center text-slate-400 font-semibold">
                     No packages match the selected filters.
                   </td>
                 </tr>
               ) : (
-                pagedPackages.map((pkg, idx) => {
+                packages.map((pkg, idx) => {
                   const rowNum = (safePage - 1) * pageSize + idx + 1;
                   return (
                     <tr key={pkg.id} className="hover:bg-indigo-50/30 transition-colors">
@@ -484,15 +423,19 @@ export default function PackageCatalogSection({
                       {/* Pricing */}
                       <td className="py-4 px-3 whitespace-nowrap">
                         <div className="flex flex-col items-start">
-                          <span className="text-[11.5px] text-slate-400 line-through font-medium">
-                            ₹{pkg.mrp.toLocaleString('en-IN')}
-                          </span>
+                          {pkg.mrp > pkg.price && (
+                            <span className="text-[11.5px] text-slate-400 line-through font-medium">
+                              ₹{pkg.mrp.toLocaleString('en-IN')}
+                            </span>
+                          )}
                           <span className="text-[14.5px] font-black text-indigo-700 leading-tight">
                             ₹{pkg.price.toLocaleString('en-IN')}
                           </span>
-                          <span className="mt-1 px-2 py-0.5 rounded-md bg-emerald-100/90 text-emerald-700 text-[10.5px] font-bold">
-                            {pkg.discountPct}% OFF
-                          </span>
+                          {pkg.discountPct > 0 && (
+                            <span className="mt-1 px-2 py-0.5 rounded-md bg-emerald-100/90 text-emerald-700 text-[10.5px] font-bold">
+                              {pkg.discountPct}% OFF
+                            </span>
+                          )}
                         </div>
                       </td>
 
@@ -505,7 +448,7 @@ export default function PackageCatalogSection({
                       <td className="py-4 px-3 whitespace-nowrap">
                         <button
                           type="button"
-                          onClick={() => togglePackageStatus(pkg.id)}
+                          onClick={() => togglePackageStatus(pkg)}
                           className="inline-flex items-center gap-2 cursor-pointer"
                           title={`Toggle status for ${pkg.name}`}
                         >
@@ -534,7 +477,7 @@ export default function PackageCatalogSection({
                       <td className="py-4 px-3 text-center whitespace-nowrap">
                         <button
                           type="button"
-                          onClick={() => togglePackageVisibility(pkg.id)}
+                          onClick={() => togglePackageVisibility(pkg)}
                           title="Click to toggle storefront visibility"
                           className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${
                             pkg.visible
@@ -542,11 +485,7 @@ export default function PackageCatalogSection({
                               : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200/70'
                           }`}
                         >
-                          {pkg.visible ? (
-                            <Eye className="w-3 h-3" />
-                          ) : (
-                            <EyeOff className="w-3 h-3" />
-                          )}
+                          {pkg.visible ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
                           <span>{pkg.visible ? 'Visible' : 'Hidden'}</span>
                         </button>
                       </td>
@@ -564,7 +503,7 @@ export default function PackageCatalogSection({
                           </button>
                           <button
                             type="button"
-                            onClick={() => setViewingPackage(pkg)}
+                            onClick={() => handleOpenView(pkg)}
                             title="View Package Details"
                             className="w-8 h-8 rounded-lg border border-indigo-200/80 bg-white hover:bg-indigo-50 text-indigo-600 inline-flex items-center justify-center shadow-2xs cursor-pointer transition-colors"
                           >
@@ -598,19 +537,18 @@ export default function PackageCatalogSection({
 
         {/* Mobile Stacked Cards (< lg) */}
         <div className="lg:hidden p-3.5 space-y-3.5">
-          {pagedPackages.length === 0 ? (
+          {packages.length === 0 ? (
             <div className="py-10 text-center text-[12.5px] text-slate-400 font-semibold">
-              No packages match the selected filters.
+              {loading ? 'Loading packages...' : 'No packages match the selected filters.'}
             </div>
           ) : (
-            pagedPackages.map((pkg, idx) => {
+            packages.map((pkg, idx) => {
               const rowNum = (safePage - 1) * pageSize + idx + 1;
               return (
                 <div
                   key={pkg.id}
                   className="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-3.5 flex flex-col gap-3"
                 >
-                  {/* Top Row: Thumbnail + Title + Visibility */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3 min-w-0">
                       <PackageBadgeTile pkg={pkg} />
@@ -632,7 +570,7 @@ export default function PackageCatalogSection({
 
                     <button
                       type="button"
-                      onClick={() => togglePackageVisibility(pkg.id)}
+                      onClick={() => togglePackageVisibility(pkg)}
                       className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border shrink-0 cursor-pointer ${
                         pkg.visible
                           ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
@@ -644,7 +582,6 @@ export default function PackageCatalogSection({
                     </button>
                   </div>
 
-                  {/* Included Products */}
                   <div className="bg-white rounded-xl p-2.5 border border-slate-200/70 space-y-2">
                     <div className="flex items-center gap-4 text-[11.5px] font-bold text-indigo-700">
                       <span className="inline-flex items-center gap-1">
@@ -671,18 +608,21 @@ export default function PackageCatalogSection({
                     </div>
                   </div>
 
-                  {/* Pricing, Sales & Status Switch */}
                   <div className="flex items-center justify-between gap-2 pt-0.5">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-[15px] font-black text-indigo-700">
                         ₹{pkg.price.toLocaleString('en-IN')}
                       </span>
-                      <span className="text-[11px] text-slate-400 line-through">
-                        ₹{pkg.mrp.toLocaleString('en-IN')}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 text-[10px] font-bold">
-                        {pkg.discountPct}% OFF
-                      </span>
+                      {pkg.mrp > pkg.price && (
+                        <span className="text-[11px] text-slate-400 line-through">
+                          ₹{pkg.mrp.toLocaleString('en-IN')}
+                        </span>
+                      )}
+                      {pkg.discountPct > 0 && (
+                        <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700 text-[10px] font-bold">
+                          {pkg.discountPct}% OFF
+                        </span>
+                      )}
                       <span className="text-[11px] font-bold text-slate-500">
                         · {pkg.sales.toLocaleString('en-IN')} sales
                       </span>
@@ -690,7 +630,7 @@ export default function PackageCatalogSection({
 
                     <button
                       type="button"
-                      onClick={() => togglePackageStatus(pkg.id)}
+                      onClick={() => togglePackageStatus(pkg)}
                       className="inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                     >
                       <span
@@ -714,7 +654,6 @@ export default function PackageCatalogSection({
                     </button>
                   </div>
 
-                  {/* Mobile Actions */}
                   <div className="grid grid-cols-4 gap-2 pt-1.5 border-t border-slate-200/70">
                     <button
                       type="button"
@@ -725,7 +664,7 @@ export default function PackageCatalogSection({
                     </button>
                     <button
                       type="button"
-                      onClick={() => setViewingPackage(pkg)}
+                      onClick={() => handleOpenView(pkg)}
                       className="py-2 rounded-xl border border-indigo-200 bg-white text-indigo-600 text-[11.5px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5" /> View
@@ -754,7 +693,7 @@ export default function PackageCatalogSection({
         {/* Pagination Footer */}
         <div className="px-4 sm:px-5 py-3 border-t border-slate-100 bg-slate-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <span className="text-[11.5px] text-slate-500 font-medium">
-            Showing {showingFrom} to {showingTo} of {filteredPackages.length} entries
+            Showing {showingFrom} to {showingTo} of {totalCount} entries
           </span>
 
           <div className="flex items-center gap-1 justify-end">
@@ -801,21 +740,23 @@ export default function PackageCatalogSection({
       <CreatePackageModal
         isOpen={Boolean(createOpen)}
         onClose={() => onCloseCreate?.()}
+        catalog={packageCatalog}
         onSave={handleSaveModal}
       />
 
       <EditPackageModal
         pkg={editingPackage}
         isOpen={Boolean(editingPackage)}
+        catalog={packageCatalog}
         onClose={() => setEditingPackage(null)}
         onSave={handleSaveModal}
         onDelete={(pkg) => setDeletingPackage(pkg)}
       />
 
       <PackageDetailsModal
-        pkg={viewingPackage}
+        pkg={selectedPackageDetail || viewingPackage}
         isOpen={Boolean(viewingPackage)}
-        onClose={() => setViewingPackage(null)}
+        onClose={handleCloseView}
         onEdit={(pkg) => setEditingPackage(pkg)}
         onToast={onToast}
       />

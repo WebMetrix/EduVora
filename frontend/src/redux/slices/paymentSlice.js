@@ -62,6 +62,7 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../https/axios';
 import { toast } from 'react-toastify';
+import { t } from '../../hooks/useTranslation';
 
 export const createPaymentOrder = createAsyncThunk(
   'payment/createOrder',
@@ -71,7 +72,23 @@ export const createPaymentOrder = createAsyncThunk(
       return response.data;
     } catch (error) {
       return rejectWithValue(
-        error.response?.data?.message || 'Failed to create payment session'
+        error.response?.data?.message || t('payment.errors.createOrderFailed')
+      );
+    }
+  }
+);
+
+export const resumePaymentOrder = createAsyncThunk(
+  'payment/resumeOrder',
+  async (orderNumber, { rejectWithValue }) => {
+    try {
+      const response = await api.post('/api/eduvora-pay/resume-order', {
+        orderNumber,
+      });
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.message || t('payment.errors.resumeOrderFailed')
       );
     }
   }
@@ -80,6 +97,7 @@ export const createPaymentOrder = createAsyncThunk(
 const initialState = {
   paymentData: null,
   loading: false,
+  resumingOrderNumber: null,
   error: null,
   sessionId: null,
   paymentSessionId: null,
@@ -100,6 +118,7 @@ const paymentSlice = createSlice({
       state.paymentSessionId = null;
       state.orderId = null;
       state.checkoutUrl = null;
+      state.resumingOrderNumber = null;
       state.error = null;
     },
   },
@@ -120,6 +139,24 @@ const paymentSlice = createSlice({
       })
       .addCase(createPaymentOrder.rejected, (state, action) => {
         state.loading = false;
+        state.error = action.payload;
+        toast.error(action.payload);
+      })
+      .addCase(resumePaymentOrder.pending, (state, action) => {
+        state.resumingOrderNumber = action.meta?.arg || null;
+        state.error = null;
+      })
+      .addCase(resumePaymentOrder.fulfilled, (state, action) => {
+        state.resumingOrderNumber = null;
+        const payload = action.payload || {};
+        state.sessionId = payload.sessionId || null;
+        state.paymentSessionId =
+          payload.paymentSessionId || payload.payment_session_id || null;
+        state.orderId = payload.orderId || payload.order_id || null;
+        state.checkoutUrl = payload.checkoutUrl || null;
+      })
+      .addCase(resumePaymentOrder.rejected, (state, action) => {
+        state.resumingOrderNumber = null;
         state.error = action.payload;
         toast.error(action.payload);
       });

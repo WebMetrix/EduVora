@@ -269,7 +269,13 @@
       "title": "Go Diamond",
       "desc": "Upgrade your plan and unlock more benefits.",
       "button": "Upgrade Now",
-      "goTier": "Go {{tier}}"
+      "goTier": "Go {{tier}}",
+      "tiers": {
+        "bronze": "Bronze",
+        "silver": "Silver",
+        "gold": "Gold",
+        "diamond": "Diamond"
+      }
     },
     "superadmin": {
       "userManagement": "User Management",
@@ -309,6 +315,15 @@
     "packages": {
       "title": "Available Packages",
       "subtitle": "Choose the perfect package to start your learning journey and maximize your earnings.",
+      "upgradeSubtitle": "Upgrade your current plan to unlock higher-tier courses and earning benefits.",
+      "maxTierSubtitle": "You have unlocked our highest package tier with full platform benefits.",
+      "activePlanBadge": "Highest Tier Active",
+      "maxTierTitle": "You're on the {{package}}!",
+      "maxTierDesc": "Congratulations! You have unlocked all package tiers on EduVora, giving you lifetime access to every course, eBook, maximum earning plan, and 24/7 VIP support.",
+      "maxTierFeature1": "All Tiers Unlocked",
+      "maxTierFeature2": "Maximum Earning Plan",
+      "maxTierFeature3": "24/7 VIP Support",
+      "exploreCoursesBtn": "Explore My Courses",
       "viewAll": "View All Packages",
       "oneTimePayment": "One Time Payment",
       "viewDetails": "View Details",
@@ -408,6 +423,8 @@
         "packageFeatures": "Package Features",
         "oneTimePayment": "One Time Payment",
         "purchaseNow": "Purchase Now",
+        "currentPlan": "Current Plan",
+        "included": "Included",
         "footerTitle": "All packages are one-time payments with lifetime access.",
         "footerDesc": "Choose the package that best fits your goals and start your journey today!",
         "features": {
@@ -1179,6 +1196,7 @@
       "noInvoice": "Invoice is not available for this order."
     },
     "defaultPaymentMethod": "Net Banking",
+    "pendingRedirectNotice": "Payment for order {{orderId}} is still pending. Click Pay Now to complete it.",
     "errors": {
       "fetchFailed": "Failed to fetch orders",
       "detailsFailed": "Failed to fetch order details",
@@ -1284,7 +1302,8 @@
     "defaultPackageName": "Gold Package",
     "defaultPackagePrice": "₹4,999",
     "errors": {
-      "createOrderFailed": "Failed to create payment session"
+      "createOrderFailed": "Failed to create payment session",
+      "resumeOrderFailed": "Unable to resume payment for this order"
     }
   },
   "earnings": {

@@ -276,7 +276,7 @@ export default function OrdersTable({
                       {activeTab !== 'invoices' && (
                         <span className="block text-[10px] font-medium text-slate-400 mt-0.5 whitespace-nowrap">
                           Txn:{' '}
-                          {row.txnId || <span className="italic text-slate-400">null</span>}
+                          {row.txnId || <span className="italic text-slate-400">Not generated yet</span>}
                         </span>
                       )}
                     </td>
