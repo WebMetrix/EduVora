@@ -32,6 +32,7 @@ import adminPackageRoutes from './routes/admin/packageRoutes.js';
 import adminDashboardRoutes from './routes/admin/dashboardRoutes.js';
 import adminWalletRoutes from './routes/admin/walletRoutes.js';
 import eduvoraPayRoutes from './routes/eduvoraPayRoutes.js';
+import legalRoutes from './routes/legal.routes.js';
 
 
 
@@ -109,6 +110,7 @@ app.use('/admin/packages', adminPackageRoutes);
 app.use('/admin/dashboard', adminDashboardRoutes);
 app.use('/admin/wallet', adminWalletRoutes);
 app.use('/api/eduvora-pay', eduvoraPayRoutes);
+app.use(legalRoutes);
 
 const userDataPath = process.env.USER_DATA_PATH;
 app.use('/UserData', express.static(userDataPath));

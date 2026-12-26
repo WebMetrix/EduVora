@@ -25,6 +25,8 @@ import GlobalLayout from './components/layout/GlobalLayout';
 
 import HelpSupport from './pages/HelpSupport';
 
+import LegalDocumentPage from './pages/LegalDocumentPage';
+
 function App() {
   return (
     <Routes>
@@ -33,6 +35,9 @@ function App() {
       <Route path="/register" element={<Register />} />
       <Route path="/forgotpassword" element={<Forgot />} />
       <Route path="/accessdenied" element={<AccessDenied />} />
+
+      <Route path="/legal/:slug" element={<LegalDocumentPage />} />
+      <Route path="/:slug" element={<LegalDocumentPage />} />
 
       {/* Protected Routes */}
       <Route element={<ProtectedRoute />}>
