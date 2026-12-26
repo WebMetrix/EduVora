@@ -2305,5 +2305,50 @@
       "sendReplyFailed": "Failed to send reply",
       "sendReplyFallback": "Failed to send your reply. Please try again."
     }
+  },
+  "publicLayout": {
+    "brand": {
+      "name": "EduVora",
+      "highlight": "Vora",
+      "tagline": "Learn • Grow • Earn",
+      "logoAlt": "EduVora",
+      "homeAriaLabel": "EduVora Home"
+    },
+    "nav": {
+      "toggleMenuAriaLabel": "Toggle navigation menu",
+      "items": [
+        { "key": "home", "label": "Home", "to": "/" },
+        { "key": "terms", "label": "Terms & Conditions", "to": "/terms-and-conditions" },
+        { "key": "privacy", "label": "Privacy Policy", "to": "/privacy-policy" },
+        { "key": "refund", "label": "Refund Policy", "to": "/refund-policy" }
+      ],
+      "portalCta": "Portal Login"
+    },
+    "footer": {
+      "description": "Empowering learners with practical digital skills, structured e-books, and guided audio learning — all in one transparent platform.",
+      "complianceBadge": "Verified Legal & Compliance Center",
+      "legalHeading": "Legal & Policies",
+      "legalLinks": [
+        { "key": "terms", "label": "Terms & Conditions", "to": "/terms-and-conditions" },
+        { "key": "privacy", "label": "Privacy Policy", "to": "/privacy-policy" },
+        { "key": "refund", "label": "Refund & Cancellation Policy", "to": "/refund-policy" },
+        { "key": "disclaimer", "label": "Disclaimer", "to": "/disclaimer" }
+      ],
+      "supportHeading": "Support",
+      "supportEmail": "support@eduvora.co.in",
+      "backToWebsite": "Back to Website",
+      "copyright": "© {{year}} EduVora. All rights reserved.",
+      "bottomLinks": [
+        { "key": "terms", "label": "Terms", "to": "/terms-and-conditions" },
+        { "key": "privacy", "label": "Privacy", "to": "/privacy-policy" },
+        { "key": "refunds", "label": "Refunds", "to": "/refund-policy" }
+      ]
+    }
+  },
+  "legalPage": {
+    "titleSuffix": "EduVora",
+    "loading": "Loading document…",
+    "notFoundTitle": "Document Not Found",
+    "notFoundDescription": "No published document matches /{{slug}}."
   }
 }
