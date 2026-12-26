@@ -99,8 +99,8 @@ export default function WalletTransactionsFiltersCard({
             </label>
             <CustomSelect
               options={packageOptions}
-              value={filters.packageName || 'all'}
-              onChange={(val) => onChange('packageName', val)}
+              value={filters.packageId || 'all'}
+              onChange={(val) => onChange('packageId', val)}
               buttonClassName="w-full h-10 flex items-center justify-between gap-2 px-3 bg-white/85 hover:bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl shadow-2xs transition-all"
               textClassName="text-[12px] font-bold text-slate-800"
               iconClassName="w-3.5 h-3.5 text-slate-400"

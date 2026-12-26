@@ -1,12 +1,13 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import ExcelJS from 'exceljs';
 import { CheckCircle2, Info, X } from 'lucide-react';
-import { isDateWithinRange } from '../../utils/dateFilterUtils';
+import api from '../../https/axios';
 import {
-  addWalletAdjustment,
+  fetchWalletAdjustments,
+  createWalletAdjustment,
   completeWalletAdjustment,
 } from '../../redux/slices/walletSlice';
 import WalletAdjustmentsStatsCards from './WalletAdjustmentsStatsCards';
@@ -24,11 +25,22 @@ const DEFAULT_FILTERS = {
   adjustedBy: 'all',
 };
 
+const toIsoDateParam = (val) => {
+  if (!val) return undefined;
+  const d = val instanceof Date ? val : new Date(val);
+  if (Number.isNaN(d.getTime())) return undefined;
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
 export default function WalletAdjustmentsSection() {
   const dispatch = useDispatch();
   const { adjustmentsLedger } = useSelector((state) => state.wallet);
-  const allAdjustments = adjustmentsLedger?.items || [];
+  const paginatedAdjustments = adjustmentsLedger?.items || [];
   const summary = adjustmentsLedger?.summary || {};
+  const pagination = adjustmentsLedger?.pagination || { page: 1, limit: 10, total: 0, totalPages: 1 };
 
   const [draftFilters, setDraftFilters] = useState(DEFAULT_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(DEFAULT_FILTERS);
@@ -40,71 +52,43 @@ export default function WalletAdjustmentsSection() {
   const [exporting, setExporting] = useState(false);
   const [toast, setToast] = useState(null);
 
+  useEffect(() => {
+    dispatch(
+      fetchWalletAdjustments({
+        ...appliedFilters,
+        page: currentPage,
+        limit: pageSize,
+      })
+    );
+  }, [dispatch, appliedFilters, currentPage, pageSize]);
+
   const showToast = (type, message) => {
     setToast({ type, message });
     setTimeout(() => setToast(null), 3500);
   };
 
-  const sourceOptions = useMemo(() => {
-    const sources = Array.from(new Set(allAdjustments.map((a) => a.walletSource).filter(Boolean)));
-    return [
+  const sourceOptions = useMemo(
+    () => [
       { label: 'All Sources', value: 'all' },
-      ...sources.map((src) => ({ label: src, value: src })),
-    ];
-  }, [allAdjustments]);
+      { label: 'Admin', value: 'Admin' },
+      { label: 'Campaign', value: 'Campaign' },
+      { label: 'Support', value: 'Support' },
+      { label: 'System Correction', value: 'System Correction' },
+    ],
+    []
+  );
 
   const adminOptions = useMemo(() => {
-    const admins = Array.from(new Set(allAdjustments.map((a) => a.adjustedBy).filter(Boolean)));
+    const admins = adjustmentsLedger?.admins || ['Admin User'];
     return [
       { label: 'All Admins', value: 'all' },
       ...admins.map((admin) => ({ label: admin, value: admin })),
     ];
-  }, [allAdjustments]);
+  }, [adjustmentsLedger?.admins]);
 
-  const filteredAdjustments = useMemo(() => {
-    const q = (appliedFilters.search || '').trim().toLowerCase();
-    return allAdjustments.filter((adj) => {
-      if (q) {
-        const hay = `${adj.adjustmentId} ${adj.memberId} ${adj.memberName} ${adj.email} ${adj.reason}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      if (
-        appliedFilters.adjustmentType !== 'all' &&
-        adj.adjustmentType !== appliedFilters.adjustmentType
-      ) {
-        return false;
-      }
-      if (appliedFilters.status !== 'all' && adj.status !== appliedFilters.status) {
-        return false;
-      }
-      if (
-        appliedFilters.walletSource !== 'all' &&
-        adj.walletSource !== appliedFilters.walletSource
-      ) {
-        return false;
-      }
-      if (
-        appliedFilters.adjustedBy !== 'all' &&
-        adj.adjustedBy !== appliedFilters.adjustedBy
-      ) {
-        return false;
-      }
-      if (
-        appliedFilters.dateRange &&
-        !isDateWithinRange(adj.adjustedOn, appliedFilters.dateRange)
-      ) {
-        return false;
-      }
-      return true;
-    });
-  }, [allAdjustments, appliedFilters]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredAdjustments.length / pageSize));
+  const totalPages = Math.max(1, Number(pagination.totalPages || 1));
   const safePage = Math.min(currentPage, totalPages);
-  const paginatedAdjustments = filteredAdjustments.slice(
-    (safePage - 1) * pageSize,
-    safePage * pageSize
-  );
+  const totalRecords = Number(pagination.total ?? paginatedAdjustments.length);
 
   const hasActiveFilters =
     Boolean(appliedFilters.search.trim()) ||
@@ -115,8 +99,8 @@ export default function WalletAdjustmentsSection() {
     Boolean(appliedFilters.dateRange?.startDate || appliedFilters.dateRange?.endDate);
 
   const displayTotalCount = hasActiveFilters
-    ? filteredAdjustments.length
-    : summary.totalAdjustments || filteredAdjustments.length;
+    ? totalRecords
+    : summary.totalAdjustments ?? totalRecords;
 
   const handleFieldChange = (field, val) => {
     setDraftFilters((prev) => ({ ...prev, [field]: val }));
@@ -154,24 +138,62 @@ export default function WalletAdjustmentsSection() {
     }
   };
 
-  const handleCreateAdjustment = (newItem) => {
-    dispatch(addWalletAdjustment(newItem));
+  const handleCreateAdjustment = async (payload) => {
+    const res = await dispatch(createWalletAdjustment(payload)).unwrap();
     setCurrentPage(1);
-    showToast('success', `Adjustment ${newItem.adjustmentId} created for ${newItem.memberId}.`);
+    dispatch(
+      fetchWalletAdjustments({
+        ...appliedFilters,
+        page: 1,
+        limit: pageSize,
+      })
+    );
+    showToast(
+      'success',
+      res?.adjustmentId
+        ? `Adjustment ${res.adjustmentId} applied for ${payload.memberId}.`
+        : res?.message || 'Wallet adjustment applied.'
+    );
+    return res;
   };
 
-  const handleMarkCompleted = (adjustmentId) => {
-    dispatch(completeWalletAdjustment(adjustmentId));
-    showToast('success', `Adjustment ${adjustmentId} marked as Completed.`);
+  const handleMarkCompleted = async (adjustmentId) => {
+    try {
+      await dispatch(completeWalletAdjustment(adjustmentId)).unwrap();
+      dispatch(
+        fetchWalletAdjustments({
+          ...appliedFilters,
+          page: currentPage,
+          limit: pageSize,
+        })
+      );
+      showToast('success', `Adjustment ${adjustmentId} marked as Completed.`);
+    } catch (err) {
+      showToast('info', err || 'Unable to complete wallet adjustment.');
+    }
   };
 
   const handleExport = async () => {
     try {
       setExporting(true);
+      const res = await api.get('/admin/wallet/adjustments', {
+        params: {
+          search: appliedFilters.search?.trim() || undefined,
+          adjustmentType: appliedFilters.adjustmentType !== 'all' ? appliedFilters.adjustmentType : undefined,
+          status: appliedFilters.status !== 'all' ? appliedFilters.status : undefined,
+          walletSource: appliedFilters.walletSource !== 'all' ? appliedFilters.walletSource : undefined,
+          adjustedBy: appliedFilters.adjustedBy !== 'all' ? appliedFilters.adjustedBy : undefined,
+          startDate: toIsoDateParam(appliedFilters.dateRange?.startDate),
+          endDate: toIsoDateParam(appliedFilters.dateRange?.endDate),
+          page: 1,
+          limit: 5000,
+        },
+      });
+      const allMatched = res.data?.adjustments || paginatedAdjustments;
       const exportRows =
         selectedIds.length > 0
-          ? filteredAdjustments.filter((a) => selectedIds.includes(a.adjustmentId))
-          : filteredAdjustments;
+          ? allMatched.filter((a) => selectedIds.includes(a.adjustmentId))
+          : allMatched;
 
       const workbook = new ExcelJS.Workbook();
       const worksheet = workbook.addWorksheet('Wallet Adjustments');
@@ -286,7 +308,7 @@ export default function WalletAdjustmentsSection() {
       {/* Row 3: Wallet Adjustments Table & Mobile Cards */}
       <WalletAdjustmentsTable
         adjustments={paginatedAdjustments}
-        totalRecords={filteredAdjustments.length}
+        totalRecords={totalRecords}
         displayTotalCount={displayTotalCount}
         selectedIds={selectedIds}
         onToggleSelect={handleToggleSelect}

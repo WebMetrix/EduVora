@@ -35,7 +35,7 @@ export default function StatCard({
                   : 'bg-rose-50 text-rose-600 border border-rose-100/60'
               }`}
             >
-              <span>↑</span>
+              <span>{trendPositive ? '↑' : '↓'}</span>
               <span>{trend}</span>
             </span>
           )}

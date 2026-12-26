@@ -6,6 +6,8 @@ import {
   Calendar, User, MapPin, Building
 } from 'lucide-react';
 
+import { DashboardAvatar } from './DashboardAvatar';
+
 export default function KycDetailsModal({ user, isOpen, onClose }) {
   const [selectedDocPreview, setSelectedDocPreview] = useState(null);
 
@@ -28,24 +30,23 @@ export default function KycDetailsModal({ user, isOpen, onClose }) {
 
   if (!isOpen || !user || typeof document === 'undefined') return null;
 
-  // Resolve user fields with realistic defaults matching the provided design
-  const userName = user.name || 'Rajesh Kumar';
-  const userId = user.userId || 'EVU001248';
-  const userAvatar = user.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&auto=format&fit=crop&q=80';
-  const userEmail = user.email || 'rajesh@gmail.com';
-  const userMobile = user.mobile || '+91 98765 43210';
-  const registeredOn = user.registeredOn || user.submissionDate || '31 Aug 2026, 10:24 AM';
-  const kycSubmittedOn = user.submissionDate || '31 Aug 2026, 10:24 AM';
-  const reviewedBy = user.reviewedBy && user.reviewedBy !== '-' ? user.reviewedBy : 'Neha Sharma';
-  const reviewedOn = user.reviewedDate && user.reviewedDate !== '-' ? user.reviewedDate : '01 Sep 2026, 11:30 AM';
+  const userName = user.name || 'User';
+  const userId = user.userId || '-';
+  const userAvatar = user.avatar || null;
+  const userEmail = user.email || '-';
+  const userMobile = user.mobile || '-';
+  const registeredOn = user.registeredOn || user.submissionDate || '-';
+  const kycSubmittedOn = user.submissionDate || '-';
+  const reviewedBy = user.reviewedBy || '-';
+  const reviewedOn = user.reviewedDate || '-';
   const kycType = user.kycType || 'Aadhar Card';
-  const aadharNumber = user.aadharNumber || user.documentNumber || 'XXXX XXXX 1234';
-  const panNumber = user.panNumber || 'ABCDE1234F';
+  const aadharNumber = user.aadharNumber || user.documentNumber || '-';
+  const panNumber = user.panNumber || '-';
   const nameOnDoc = user.nameOnDocument || userName;
-  const dob = user.dob || '15 Oct 2000';
-  const gender = user.gender || 'Male';
-  const address = user.address || '123, MG Road,\nAndheri West, Mumbai,\nMaharashtra - 400053';
-  const status = user.status || 'Approved';
+  const dob = user.dob || '-';
+  const gender = user.gender || '-';
+  const address = user.address || '-';
+  const status = user.status || 'Pending';
 
   // Remarks
   const remarksText = user.remarks || (
@@ -154,10 +155,10 @@ export default function KycDetailsModal({ user, isOpen, onClose }) {
 
               {/* User Avatar + Name + ID + Status */}
               <div className="relative z-10 flex items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
-                <img
+                <DashboardAvatar
                   src={userAvatar}
-                  alt={userName}
-                  className="w-10 h-10 sm:w-12 sm:h-12 rounded-full object-cover border-2 border-indigo-100 shadow-2xs shrink-0 group-hover:scale-105 transition-transform duration-300"
+                  name={userName}
+                  className="w-10 h-10 sm:w-12 sm:h-12 border-2 border-indigo-100"
                 />
                 <div className="flex flex-col min-w-0 flex-1 sm:flex-initial">
                   <div className="flex items-center justify-between sm:justify-start gap-2">

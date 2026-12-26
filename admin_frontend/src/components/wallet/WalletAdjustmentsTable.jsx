@@ -26,6 +26,8 @@ const formatINR = (num) =>
 const SOURCE_PILLS = {
   Admin: 'bg-violet-50 text-violet-700 border-violet-200/70',
   Campaign: 'bg-indigo-50 text-indigo-700 border-indigo-200/70',
+  Support: 'bg-sky-50 text-sky-700 border-sky-200/70',
+  'System Correction': 'bg-amber-50 text-amber-700 border-amber-200/70',
 };
 
 const STATUS_PILLS = {
@@ -42,7 +44,7 @@ const STATUS_PILLS = {
 export default function WalletAdjustmentsTable({
   adjustments = [],
   totalRecords = 0,
-  displayTotalCount = 3462,
+  displayTotalCount = 0,
   selectedIds = [],
   onToggleSelect,
   onToggleSelectAll,

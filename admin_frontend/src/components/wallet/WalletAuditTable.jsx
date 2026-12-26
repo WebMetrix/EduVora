@@ -24,12 +24,17 @@ const formatDecimal = (num) =>
 const SOURCE_PILLS = {
   Admin: 'bg-violet-50 text-violet-700 border-violet-200/70',
   Campaign: 'bg-indigo-50 text-indigo-700 border-indigo-200/70',
+  Support: 'bg-sky-50 text-sky-700 border-sky-200/70',
+  'System Correction': 'bg-amber-50 text-amber-700 border-amber-200/70',
+  'Commission Engine': 'bg-emerald-50 text-emerald-700 border-emerald-200/70',
+  'Payout System': 'bg-rose-50 text-rose-700 border-rose-200/70',
+  'System Engine': 'bg-slate-100 text-slate-700 border-slate-200/80',
 };
 
 export default function WalletAuditTable({
   logs = [],
   totalRecords = 0,
-  displayTotalCount = 58462,
+  displayTotalCount = 0,
   onSelectLog,
   pageSize = 10,
   onPageSizeChange,

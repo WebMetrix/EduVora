@@ -30,7 +30,12 @@ const formatINR = (num) =>
   })}`;
 
 export default function CreateWalletAdjustmentModal({ isOpen, onClose, onCreate }) {
-  const members = useSelector((state) => state.wallet?.userWallets?.items || []);
+  const members = useSelector((state) => {
+    const picker = state.wallet?.adjustmentsLedger?.members || [];
+    if (picker.length > 0) return picker;
+    return state.wallet?.userWallets?.items || [];
+  });
+  const creating = useSelector((state) => Boolean(state.wallet?.adjustmentsLedger?.creating));
   const fileInputRef = useRef(null);
 
   const [selectedMemberId, setSelectedMemberId] = useState('');
@@ -95,7 +100,7 @@ export default function CreateWalletAdjustmentModal({ isOpen, onClose, onCreate 
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!selectedMember) {
       setError('Please select a member for this adjustment.');
@@ -114,34 +119,26 @@ export default function CreateWalletAdjustmentModal({ isOpen, onClose, onCreate 
       return;
     }
 
-    const now = new Date();
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const adjustedOn = `${String(now.getDate()).padStart(2, '0')} ${months[now.getMonth()]} ${now.getFullYear()}, ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    try {
+      await onCreate?.({
+        memberId: selectedMember.memberId,
+        adjustmentType,
+        amount: numericAmount,
+        walletSource,
+        reason: reason.trim(),
+        referenceId: referenceId.trim(),
+        attachmentName: attachment?.name || '',
+      });
 
-    onCreate?.({
-      adjustmentId: `ADJ${String(Math.floor(100000 + Math.random() * 899999))}`,
-      memberId: selectedMember.memberId,
-      memberName: selectedMember.name,
-      email: selectedMember.email,
-      initials: selectedMember.initials,
-      avatarBg: selectedMember.avatarBg,
-      adjustmentType,
-      amount: numericAmount,
-      walletSource,
-      reason: reason.trim(),
-      referenceId: referenceId.trim(),
-      attachmentName: attachment?.name || '',
-      adjustedBy: 'Admin User',
-      adjustedOn,
-      status: 'Completed',
-    });
-
-    setAmount('');
-    setReason('');
-    setReferenceId('');
-    handleClearFile();
-    setError('');
-    onClose?.();
+      setAmount('');
+      setReason('');
+      setReferenceId('');
+      handleClearFile();
+      setError('');
+      onClose?.();
+    } catch (err) {
+      setError(typeof err === 'string' ? err : err?.message || 'Unable to apply adjustment.');
+    }
   };
 
   return (
@@ -165,10 +162,11 @@ export default function CreateWalletAdjustmentModal({ isOpen, onClose, onCreate 
           </button>
           <button
             type="submit"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-[12.5px] font-bold shadow-sm shadow-indigo-600/20 transition-all cursor-pointer"
+            disabled={creating}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-[12.5px] font-bold shadow-sm shadow-indigo-600/20 transition-all cursor-pointer disabled:opacity-60"
           >
             <PlusCircle className="w-4 h-4" />
-            <span>Create Adjustment</span>
+            <span>{creating ? 'Creating...' : 'Create Adjustment'}</span>
           </button>
         </div>
       }

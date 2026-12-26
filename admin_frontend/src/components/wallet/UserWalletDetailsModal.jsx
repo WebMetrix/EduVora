@@ -1,6 +1,10 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
+import {
+  fetchUserWalletDetails,
+  clearSelectedUserWallet,
+} from '../../redux/slices/walletSlice';
 import {
   Wallet,
   Mail,
@@ -23,7 +27,7 @@ import {
 import ModalShell from '../common/ModalShell';
 import CustomSelect from '../common/CustomSelect';
 import DateRangePicker from '../common/DateRangePicker';
-import { formatDisplayDate, isDateWithinRange } from '../../utils/dateFilterUtils';
+import { formatDisplayDate } from '../../utils/dateFilterUtils';
 
 const formatINR = (num) =>
   `₹ ${Number(num || 0).toLocaleString('en-IN', {
@@ -90,9 +94,8 @@ const ROW_STATUS_PILLS = {
 
 export default function UserWalletDetailsModal({ wallet, onClose }) {
   const navigate = useNavigate();
-  const memberLedgerDefaults = useSelector(
-    (state) => state.wallet?.userWallets?.memberLedgerDefaults
-  );
+  const dispatch = useDispatch();
+  const selectedUserWallet = useSelector((state) => state.wallet?.selectedUserWallet);
 
   const [activeTab, setActiveTab] = useState('transactions');
   const [draftType, setDraftType] = useState('all');
@@ -111,63 +114,62 @@ export default function UserWalletDetailsModal({ wallet, onClose }) {
     setAppliedDateRange(null);
     setSortConfig({ key: null, dir: null });
     setCurrentPage(1);
-  }, [wallet?.memberId]);
+    if (!wallet) {
+      dispatch(clearSelectedUserWallet());
+    }
+  }, [wallet?.uuid, wallet?.memberId, wallet, dispatch]);
 
-  const rawRows = useMemo(() => {
-    if (!memberLedgerDefaults) return [];
-    const list = memberLedgerDefaults[activeTab] || [];
-    if (!wallet || wallet.memberId === 'EV10024') return list;
-
-    // Personalize balanceAfter & description proportionally for other members
-    const offset = Number(wallet.totalBalance || 15250) - 15250;
-    return list.map((row) => ({
-      ...row,
-      balanceAfter: Math.max(0, Number(row.balanceAfter || 0) + offset),
-    }));
-  }, [memberLedgerDefaults, activeTab, wallet]);
-
-  const filteredRows = useMemo(() => {
-    const filtered = rawRows.filter((row) => {
-      if (appliedType !== 'all' && row.type !== appliedType) return false;
-      if (appliedDateRange && !isDateWithinRange(row.dateTime, appliedDateRange)) {
-        return false;
-      }
-      return true;
-    });
-
-    if (!sortConfig.key || !sortConfig.dir) return filtered;
-    const mult = sortConfig.dir === 'asc' ? 1 : -1;
-    return [...filtered].sort((a, b) => {
-      if (sortConfig.key === 'amount') {
-        const av = a.isCredit ? a.amount : -a.amount;
-        const bv = b.isCredit ? b.amount : -b.amount;
-        return (av - bv) * mult;
-      }
-      if (sortConfig.key === 'balanceAfter') {
-        return (Number(a.balanceAfter) - Number(b.balanceAfter)) * mult;
-      }
-      return String(a.dateTime).localeCompare(String(b.dateTime)) * mult;
-    });
-  }, [rawRows, appliedType, appliedDateRange, sortConfig]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
-  const safePage = Math.min(currentPage, totalPages);
-  const paginatedRows = filteredRows.slice(
-    (safePage - 1) * pageSize,
-    safePage * pageSize
-  );
+  useEffect(() => {
+    if (!wallet) return;
+    const identifier = wallet.uuid || wallet.memberId;
+    if (!identifier) return;
+    dispatch(
+      fetchUserWalletDetails({
+        identifier,
+        tab: activeTab,
+        type: appliedType,
+        dateRange: appliedDateRange,
+        sortKey: sortConfig.key || 'dateTime',
+        sortDir: sortConfig.dir || 'desc',
+        page: currentPage,
+        limit: pageSize,
+      })
+    );
+  }, [
+    dispatch,
+    wallet,
+    activeTab,
+    appliedType,
+    appliedDateRange,
+    sortConfig.key,
+    sortConfig.dir,
+    currentPage,
+    pageSize,
+  ]);
 
   if (!wallet) return null;
 
+  const liveWallet = selectedUserWallet?.wallet || wallet;
+  const paginatedRows = selectedUserWallet?.rows || [];
+  const pagination = selectedUserWallet?.pagination || {
+    page: 1,
+    limit: pageSize,
+    total: paginatedRows.length,
+    totalPages: 1,
+  };
+  const totalPages = Math.max(1, Number(pagination.totalPages || 1));
+  const safePage = Math.min(currentPage, totalPages);
+  const isLoadingRows = Boolean(selectedUserWallet?.loading);
+
   const walletStatusCfg =
-    WALLET_STATUS_PILLS[wallet.walletStatus] || WALLET_STATUS_PILLS.Active;
-  const joinedFormatted = formatDisplayDate(wallet.joinedDate) || wallet.joinedDate;
+    WALLET_STATUS_PILLS[liveWallet.walletStatus] || WALLET_STATUS_PILLS.Active;
+  const joinedFormatted = formatDisplayDate(liveWallet.joinedDate) || liveWallet.joinedDate;
 
   const balanceCards = [
     {
       id: 'earned',
       label: 'Total Earned',
-      value: formatINR(wallet.totalEarned),
+      value: formatINR(liveWallet.totalEarned),
       icon: Wallet,
       iconBg: 'bg-indigo-50',
       iconColor: 'text-indigo-600',
@@ -176,7 +178,7 @@ export default function UserWalletDetailsModal({ wallet, onClose }) {
     {
       id: 'available',
       label: 'Available Balance',
-      value: formatINR(wallet.availableBalance),
+      value: formatINR(liveWallet.availableBalance),
       icon: Coins,
       iconBg: 'bg-emerald-50',
       iconColor: 'text-emerald-600',
@@ -185,7 +187,7 @@ export default function UserWalletDetailsModal({ wallet, onClose }) {
     {
       id: 'onhold',
       label: 'On Hold Balance',
-      value: formatINR(wallet.onHoldBalance),
+      value: formatINR(liveWallet.onHoldBalance),
       icon: Lock,
       iconBg: 'bg-amber-50',
       iconColor: 'text-amber-500',
@@ -194,7 +196,7 @@ export default function UserWalletDetailsModal({ wallet, onClose }) {
     {
       id: 'total',
       label: 'Total Balance',
-      value: formatINR(wallet.totalBalance),
+      value: formatINR(liveWallet.totalBalance),
       icon: Banknote,
       iconBg: 'bg-sky-50',
       iconColor: 'text-sky-600',
@@ -234,8 +236,8 @@ export default function UserWalletDetailsModal({ wallet, onClose }) {
     <ModalShell
       isOpen={Boolean(wallet)}
       onClose={onClose}
-      title={`Wallet Details – ${wallet.name}`}
-      subtitle={`Member ID: ${wallet.memberId}  |  Package: ${wallet.packageName}  |  Joined: ${joinedFormatted}`}
+      title={`Wallet Details – ${liveWallet.name}`}
+      subtitle={`Member ID: ${liveWallet.memberId}  |  Package: ${liveWallet.packageName}  |  Joined: ${joinedFormatted}`}
       icon={Wallet}
       size="wide"
       zIndexClass="z-[10000]"
@@ -248,26 +250,26 @@ export default function UserWalletDetailsModal({ wallet, onClose }) {
           <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start sm:items-center gap-3 min-w-0">
               <div
-                className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full border font-extrabold text-[14px] sm:text-[15px] flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform ${wallet.avatarBg}`}
+                className={`w-12 h-12 sm:w-14 sm:h-14 rounded-full border font-extrabold text-[14px] sm:text-[15px] flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform ${liveWallet.avatarBg}`}
               >
-                {wallet.initials}
+                {liveWallet.initials}
               </div>
 
               <div className="min-w-0 flex-1 space-y-1">
                 <h3 className="text-[15px] sm:text-[16.5px] font-black text-slate-900 leading-tight truncate">
-                  {wallet.name}
+                  {liveWallet.name}
                 </h3>
                 <p className="text-[11px] font-bold text-slate-500 sm:hidden">
-                  {wallet.memberId} • {wallet.packageName} • {joinedFormatted}
+                  {liveWallet.memberId} • {liveWallet.packageName} • {joinedFormatted}
                 </p>
                 <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-[11.5px] sm:text-[12px] text-slate-600 font-medium">
                   <span className="inline-flex items-center gap-1.5 truncate">
                     <Mail className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-                    <span className="truncate">{wallet.email}</span>
+                    <span className="truncate">{liveWallet.email}</span>
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <Phone className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
-                    <span>{wallet.mobile}</span>
+                    <span>{liveWallet.mobile}</span>
                   </span>
                 </div>
               </div>
@@ -278,7 +280,7 @@ export default function UserWalletDetailsModal({ wallet, onClose }) {
                 className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${walletStatusCfg.cls}`}
               >
                 <span className={`w-1.5 h-1.5 rounded-full ${walletStatusCfg.dot}`} />
-                <span>{wallet.walletStatus}</span>
+                <span>{liveWallet.walletStatus}</span>
               </span>
 
               <button
@@ -403,7 +405,11 @@ export default function UserWalletDetailsModal({ wallet, onClose }) {
           </form>
 
           {/* Desktop Table View */}
-          {paginatedRows.length === 0 ? (
+          {isLoadingRows ? (
+            <div className="py-10 text-center text-[12.5px] font-semibold text-slate-400">
+              Loading member wallet activity...
+            </div>
+          ) : paginatedRows.length === 0 ? (
             <div className="py-10 text-center text-[12.5px] font-semibold text-slate-400">
               No records match your selected filters.
             </div>

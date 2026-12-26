@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   ShieldCheck, X, User, Check, Clock, FileText, Search,
   ChevronDown, ChevronLeft, ChevronRight, Download,
@@ -7,220 +8,19 @@ import {
 } from 'lucide-react';
 import KycDetailsModal from './KycDetailsModal';
 import DateRangePicker from '../common/DateRangePicker';
-import { isDateWithinRange } from '../../utils/dateFilterUtils';
-
-// Mock KYC Dataset matching the provided design
-const initialKycUsers = [
-  {
-    id: 1,
-    userId: 'EVU001248',
-    name: 'Rajesh Kumar',
-    email: 'rajesh@gmail.com',
-    mobile: '+91 98765 43210',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&auto=format&fit=crop&q=80',
-    kycType: 'Aadhar Card',
-    registeredOn: '31 Aug 2026, 10:24 AM',
-    submissionDate: '31 Aug 2026, 10:24 AM',
-    status: 'Approved',
-    reviewedBy: 'Neha Sharma',
-    reviewedDate: '01 Sep 2026, 11:30 AM',
-    aadharNumber: 'XXXX XXXX 1234',
-    panNumber: 'ABCDE1234F',
-    nameOnDocument: 'Rajesh Kumar',
-    dob: '15 Oct 2000',
-    gender: 'Male',
-    address: '123, MG Road,\nAndheri West, Mumbai,\nMaharashtra - 400053',
-    remarks: 'Documents verified successfully. All details are valid.',
-    remarkAuthor: 'Neha Sharma (01 Sep 2026, 11:30 AM)'
-  },
-  {
-    id: 2,
-    userId: 'EVU001247',
-    name: 'Priya Sharma',
-    email: 'priya@gmail.com',
-    mobile: '+91 91234 56789',
-    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=120&auto=format&fit=crop&q=80',
-    kycType: 'PAN Card',
-    registeredOn: '31 Aug 2026, 09:12 AM',
-    submissionDate: '31 Aug 2026, 09:12 AM',
-    status: 'Under Review',
-    reviewedBy: '-',
-    reviewedDate: '-',
-    aadharNumber: 'XXXX XXXX 5678',
-    panNumber: 'ABCDE1234F',
-    nameOnDocument: 'Priya Sharma',
-    dob: '22 Feb 1998',
-    gender: 'Female',
-    address: '45, Park Street, Bandra,\nMumbai, Maharashtra - 400050',
-    remarks: 'Documents are currently under review by compliance team.',
-    remarkAuthor: 'Automated System (31 Aug 2026, 09:15 AM)'
-  },
-  {
-    id: 3,
-    userId: 'EVU001246',
-    name: 'Arjun Mehta',
-    email: 'arjun@gmail.com',
-    mobile: '+91 99887 66554',
-    avatar: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=120&auto=format&fit=crop&q=80',
-    kycType: 'Aadhar Card',
-    registeredOn: '30 Aug 2026, 04:20 PM',
-    submissionDate: '30 Aug 2026, 04:20 PM',
-    status: 'Rejected',
-    reviewedBy: 'Vikram Singh',
-    reviewedDate: '31 Aug 2026, 10:15 AM',
-    aadharNumber: 'XXXX XXXX 9912',
-    panNumber: 'ARJPM9912K',
-    nameOnDocument: 'Arjun Mehta',
-    dob: '10 Jun 1995',
-    gender: 'Male',
-    address: '88, Ring Road, Connaught Place,\nNew Delhi - 110001',
-    rejectReason: 'Blurry document image submitted.',
-    remarks: 'Blurry document image submitted. Re-upload requested with clear high-resolution copies.',
-    remarkAuthor: 'Vikram Singh (31 Aug 2026, 10:15 AM)'
-  },
-  {
-    id: 4,
-    userId: 'EVU001245',
-    name: 'Sneha Iyer',
-    email: 'sneha@gmail.com',
-    mobile: '+91 87654 32109',
-    avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=120&auto=format&fit=crop&q=80',
-    kycType: 'Passport',
-    registeredOn: '30 Aug 2026, 11:05 AM',
-    submissionDate: '30 Aug 2026, 11:05 AM',
-    status: 'Approved',
-    reviewedBy: 'Neha Sharma',
-    reviewedDate: '31 Aug 2026, 02:45 PM',
-    aadharNumber: 'XXXX XXXX 8732',
-    panNumber: 'SNEIP8732L',
-    nameOnDocument: 'Sneha Iyer',
-    dob: '14 Dec 1999',
-    gender: 'Female',
-    address: '12, Indiranagar 100ft Road,\nBangalore, Karnataka - 560038',
-    remarks: 'Documents verified successfully. All details are valid.',
-    remarkAuthor: 'Neha Sharma (31 Aug 2026, 02:45 PM)'
-  },
-  {
-    id: 5,
-    userId: 'EVU001244',
-    name: 'Vikram Singh',
-    email: 'vikram@gmail.com',
-    mobile: '+91 76543 21098',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&auto=format&fit=crop&q=80',
-    kycType: 'Driving License',
-    registeredOn: '29 Aug 2026, 03:40 PM',
-    submissionDate: '29 Aug 2026, 03:40 PM',
-    status: 'Pending',
-    reviewedBy: '-',
-    reviewedDate: '-',
-    aadharNumber: 'XXXX XXXX 8129',
-    panNumber: 'VIKPS8129M',
-    nameOnDocument: 'Vikram Singh',
-    dob: '04 Apr 1992',
-    gender: 'Male',
-    address: '56, Civil Lines,\nJaipur, Rajasthan - 302006',
-    remarks: 'KYC application awaiting review in processing queue.',
-    remarkAuthor: 'System Automated Queue'
-  },
-  {
-    id: 6,
-    userId: 'EVU001243',
-    name: 'Amit Verma',
-    email: 'amit@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120&auto=format&fit=crop&q=80',
-    kycType: 'Voter ID',
-    submissionDate: '29 Aug 2026, 12:18 PM',
-    status: 'Under Review',
-    reviewedBy: '-',
-    reviewedDate: '-',
-    documentNumber: 'VTR-882194',
-  },
-  {
-    id: 7,
-    userId: 'EVU001242',
-    name: 'Kavya Nair',
-    email: 'kavya@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=120&auto=format&fit=crop&q=80',
-    kycType: 'PAN Card',
-    submissionDate: '28 Aug 2026, 09:55 AM',
-    status: 'Approved',
-    reviewedBy: 'Rohit Verma',
-    reviewedDate: '29 Aug 2026, 01:10 PM',
-    documentNumber: 'BKPNA5678Q',
-  },
-  {
-    id: 8,
-    userId: 'EVU001241',
-    name: 'Manish Gupta',
-    email: 'manish@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=120&auto=format&fit=crop&q=80',
-    kycType: 'Aadhar Card',
-    submissionDate: '28 Aug 2026, 08:30 AM',
-    status: 'Rejected',
-    reviewedBy: 'Vikram Singh',
-    reviewedDate: '29 Aug 2026, 10:25 AM',
-    documentNumber: 'XXXX-XXXX-3341',
-    rejectReason: 'Name does not match registration name.',
-  },
-  {
-    id: 9,
-    userId: 'EVU001240',
-    name: 'Pooja Das',
-    email: 'pooja@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=120&auto=format&fit=crop&q=80',
-    kycType: 'Driving License',
-    submissionDate: '27 Aug 2026, 06:45 PM',
-    status: 'Approved',
-    reviewedBy: 'Neha Sharma',
-    reviewedDate: '28 Aug 2026, 11:20 AM',
-    documentNumber: 'DL-092019004512',
-  },
-  {
-    id: 10,
-    userId: 'EVU001239',
-    name: 'Rohan Patel',
-    email: 'rohan@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=120&auto=format&fit=crop&q=80',
-    kycType: 'PAN Card',
-    submissionDate: '27 Aug 2026, 02:15 PM',
-    status: 'Pending',
-    reviewedBy: '-',
-    reviewedDate: '-',
-    documentNumber: 'XYZPR9988K',
-  },
-  {
-    id: 11,
-    userId: 'EVU001238',
-    name: 'Ananya Roy',
-    email: 'ananya@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80',
-    kycType: 'Passport',
-    submissionDate: '26 Aug 2026, 04:10 PM',
-    status: 'Approved',
-    reviewedBy: 'Neha Sharma',
-    reviewedDate: '27 Aug 2026, 10:00 AM',
-    documentNumber: 'M4481902',
-  },
-  {
-    id: 12,
-    userId: 'EVU001237',
-    name: 'Suresh Raina',
-    email: 'suresh@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1501196354995-cbb51c65aaea?w=120&auto=format&fit=crop&q=80',
-    kycType: 'Aadhar Card',
-    submissionDate: '25 Aug 2026, 11:45 AM',
-    status: 'Under Review',
-    reviewedBy: '-',
-    reviewedDate: '-',
-    documentNumber: 'XXXX-XXXX-6612',
-  }
-];
+import { DashboardAvatar } from './DashboardAvatar';
+import { fetchDashboardKycModal } from '../../redux/slices/dashboardSlice';
 
 export default function KycStatusModal({ isOpen, onClose }) {
-  const [users, setUsers] = useState(initialKycUsers);
+  const dispatch = useDispatch();
+  const { records: users, total: totalFilteredCount, summary, loading } = useSelector(
+    (state) => state.dashboard.kycModal
+  );
+  const identityTypes = useSelector((state) => state.dashboard.lookups?.identityTypes || []);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All Status');
-  const [typeFilter, setTypeFilter] = useState('All Types');
+  const [typeFilter, setTypeFilter] = useState('all');
   const [dateRangeFilter, setDateRangeFilter] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedUser, setSelectedUser] = useState(null);
@@ -260,38 +60,42 @@ export default function KycStatusModal({ isOpen, onClose }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, selectedUser, onClose]);
 
-  // Filtered users
-  const filteredUsers = useMemo(() => {
-    return users.filter((user) => {
-      const matchesSearch =
-        user.userId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        user.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        user.email.toLowerCase().includes(searchQuery.toLowerCase());
+  useEffect(() => {
+    if (!isOpen) return;
+    const timer = setTimeout(() => {
+      dispatch(
+        fetchDashboardKycModal({
+          search: searchQuery,
+          status: statusFilter,
+          typeId: typeFilter,
+          dateRange: dateRangeFilter,
+          page: currentPage,
+          limit: itemsPerPage,
+        })
+      );
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [isOpen, searchQuery, statusFilter, typeFilter, dateRangeFilter, currentPage, dispatch]);
 
-      const matchesStatus =
-        statusFilter === 'All Status' || user.status.toLowerCase() === statusFilter.toLowerCase();
+  const filteredUsers = users;
+  const totalUsersCount = totalFilteredCount;
+  const totalPages = Math.max(1, Math.ceil(totalFilteredCount / itemsPerPage));
+  const currentRecords = users;
+  const pageNumbers = useMemo(
+    () => Array.from({ length: Math.min(totalPages, 5) }, (_, i) => i + 1),
+    [totalPages]
+  );
 
-      const matchesType =
-        typeFilter === 'All Types' || user.kycType.toLowerCase() === typeFilter.toLowerCase();
-
-      const matchesDate = isDateWithinRange(user.submissionDate, dateRangeFilter);
-
-      return matchesSearch && matchesStatus && matchesType && matchesDate;
-    });
-  }, [users, searchQuery, statusFilter, typeFilter, dateRangeFilter]);
-
-  // Pagination calculation
-  const totalUsersCount = 248; // Total users in system
-  const totalPages = Math.ceil(filteredUsers.length / itemsPerPage) || 1;
-  const currentRecords = useMemo(() => {
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    return filteredUsers.slice(startIndex, startIndex + itemsPerPage);
-  }, [filteredUsers, currentPage, itemsPerPage]);
+  const summaryDenom = summary.total > 0 ? summary.total : 1;
+  const pctApproved = summary.total > 0 ? Math.round((summary.approved * 100) / summaryDenom) : 0;
+  const pctUnderReview = summary.total > 0 ? Math.round((summary.underReview * 100) / summaryDenom) : 0;
+  const pctRejected = summary.total > 0 ? Math.round((summary.rejected * 100) / summaryDenom) : 0;
+  const pctPending = summary.total > 0 ? Math.round((summary.pending * 100) / summaryDenom) : 0;
 
   const handleReset = () => {
     setSearchQuery('');
     setStatusFilter('All Status');
-    setTypeFilter('All Types');
+    setTypeFilter('all');
     setDateRangeFilter(null);
     setCurrentPage(1);
   };
@@ -425,7 +229,7 @@ export default function KycStatusModal({ isOpen, onClose }) {
                   Total Users
                 </span>
                 <span className="text-[17px] md:text-[18px] font-black text-slate-900 group-hover:text-indigo-950 transition-colors leading-tight">
-                  248
+                  {summary.total}
                 </span>
               </div>
             </div>
@@ -442,11 +246,11 @@ export default function KycStatusModal({ isOpen, onClose }) {
                   Approved
                 </span>
                 <span className="text-[17px] md:text-[18px] font-black text-slate-900 group-hover:text-emerald-950 transition-colors leading-tight">
-                  186
+                  {summary.approved}
                 </span>
               </div>
               <span className="relative z-10 ml-auto text-[11px] md:text-[11.5px] font-bold text-slate-400 group-hover:text-emerald-600 transition-colors">
-                75%
+                {pctApproved}%
               </span>
             </div>
 
@@ -462,11 +266,11 @@ export default function KycStatusModal({ isOpen, onClose }) {
                   Under Review
                 </span>
                 <span className="text-[17px] md:text-[18px] font-black text-slate-900 group-hover:text-amber-950 transition-colors leading-tight">
-                  32
+                  {summary.underReview}
                 </span>
               </div>
               <span className="relative z-10 ml-auto text-[11px] md:text-[11.5px] font-bold text-slate-400 group-hover:text-amber-600 transition-colors">
-                13%
+                {pctUnderReview}%
               </span>
             </div>
 
@@ -482,11 +286,11 @@ export default function KycStatusModal({ isOpen, onClose }) {
                   Rejected
                 </span>
                 <span className="text-[17px] md:text-[18px] font-black text-slate-900 group-hover:text-rose-950 transition-colors leading-tight">
-                  18
+                  {summary.rejected}
                 </span>
               </div>
               <span className="relative z-10 ml-auto text-[11px] md:text-[11.5px] font-bold text-slate-400 group-hover:text-rose-600 transition-colors">
-                7%
+                {pctRejected}%
               </span>
             </div>
 
@@ -502,11 +306,11 @@ export default function KycStatusModal({ isOpen, onClose }) {
                   Pending
                 </span>
                 <span className="text-[17px] md:text-[18px] font-black text-slate-900 group-hover:text-slate-950 transition-colors leading-tight">
-                  12
+                  {summary.pending}
                 </span>
               </div>
               <span className="relative z-10 ml-auto text-[11px] md:text-[11.5px] font-bold text-slate-400 group-hover:text-slate-600 transition-colors">
-                5%
+                {pctPending}%
               </span>
             </div>
           </div>
@@ -561,12 +365,12 @@ export default function KycStatusModal({ isOpen, onClose }) {
                   }}
                   className="appearance-none bg-white border border-slate-200 rounded-xl px-3 py-1.5 md:py-2 pr-7 text-[11.5px] md:text-[12px] font-semibold text-slate-700 hover:border-slate-300 focus:outline-none focus:border-indigo-500 transition-colors shadow-2xs cursor-pointer min-w-[115px]"
                 >
-                  <option value="All Types">All Types</option>
-                  <option value="Aadhar Card">Aadhar Card</option>
-                  <option value="PAN Card">PAN Card</option>
-                  <option value="Passport">Passport</option>
-                  <option value="Driving License">Driving License</option>
-                  <option value="Voter ID">Voter ID</option>
+                  <option value="all">All Types</option>
+                  {identityTypes.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
                 </select>
                 <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
@@ -580,7 +384,6 @@ export default function KycStatusModal({ isOpen, onClose }) {
                   setCurrentPage(1);
                 }}
                 placeholder="Select date range"
-                initialMonth={new Date(2026, 7, 1)}
               />
 
               {/* Reset Button */}
@@ -661,7 +464,13 @@ export default function KycStatusModal({ isOpen, onClose }) {
                   <col style={{ width: '55px' }} />
                 </colgroup>
                 <tbody className="divide-y divide-indigo-100/30">
-                  {currentRecords.length === 0 ? (
+                  {loading && currentRecords.length === 0 ? (
+                    <tr>
+                      <td colSpan="9" className="py-10 text-center text-slate-400 font-medium">
+                        Loading KYC verification records...
+                      </td>
+                    </tr>
+                  ) : currentRecords.length === 0 ? (
                     <tr>
                       <td colSpan="9" className="py-10 text-center text-slate-400 font-medium">
                         No KYC verification records found matching your criteria.
@@ -686,11 +495,7 @@ export default function KycStatusModal({ isOpen, onClose }) {
                         {/* User Details */}
                         <td className="py-2.5 px-2 min-w-0">
                           <div className="flex items-center gap-2">
-                            <img
-                              src={item.avatar}
-                              alt={item.name}
-                              className="w-7 h-7 rounded-full object-cover shrink-0 border border-slate-200/80 transition-transform duration-300 group-hover:scale-110 group-hover:shadow-xs"
-                            />
+                            <DashboardAvatar src={item.avatar} name={item.name} />
                             <div className="flex flex-col min-w-0">
                               <span className="font-bold text-slate-900 group-hover:text-indigo-950 transition-colors leading-tight truncate">
                                 {item.name}
@@ -767,11 +572,7 @@ export default function KycStatusModal({ isOpen, onClose }) {
                   {/* Top: Avatar, Name, UserID, Status */}
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <img
-                        src={item.avatar}
-                        alt={item.name}
-                        className="w-7 h-7 rounded-full object-cover shrink-0 border border-slate-200/80 transition-transform duration-300 group-hover:scale-110"
-                      />
+                      <DashboardAvatar src={item.avatar} name={item.name} />
                       <div className="flex flex-col min-w-0">
                         <span className="text-[12.5px] font-bold text-slate-900 group-hover:text-indigo-600 transition-colors leading-tight truncate">
                           {item.name}
@@ -839,7 +640,7 @@ export default function KycStatusModal({ isOpen, onClose }) {
             </button>
 
             {/* Page numbers: [1, 2, 3, 4, 5] */}
-            {[1, 2, 3, 4, 5].map((pageNum) => (
+            {pageNumbers.map((pageNum) => (
               <button
                 key={pageNum}
                 onClick={() => setCurrentPage(pageNum)}
@@ -856,7 +657,7 @@ export default function KycStatusModal({ isOpen, onClose }) {
             {/* Next Page */}
             <button
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage === totalPages || currentPage === 5}
+              disabled={currentPage === totalPages}
               className="w-7 h-7 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
               <ChevronRight className="w-3.5 h-3.5" />

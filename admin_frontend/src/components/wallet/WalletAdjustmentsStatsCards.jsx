@@ -14,7 +14,7 @@ export default function WalletAdjustmentsStatsCards({ summary = {} }) {
     {
       id: 'total-adjustments',
       title: 'Total Adjustments',
-      value: formatInt(summary.totalAdjustments ?? 3462),
+      value: formatInt(summary.totalAdjustments ?? 0),
       icon: SlidersHorizontal,
       iconBg: 'bg-indigo-50',
       iconColor: 'text-indigo-600',
@@ -23,7 +23,7 @@ export default function WalletAdjustmentsStatsCards({ summary = {} }) {
     {
       id: 'total-credit-adjustments',
       title: 'Total Credit Adjustments',
-      value: formatINR(summary.totalCreditAdjustments ?? 1876500),
+      value: formatINR(summary.totalCreditAdjustments ?? 0),
       icon: ArrowUp,
       iconBg: 'bg-emerald-50',
       iconColor: 'text-emerald-600',
@@ -32,7 +32,7 @@ export default function WalletAdjustmentsStatsCards({ summary = {} }) {
     {
       id: 'total-debit-adjustments',
       title: 'Total Debit Adjustments',
-      value: formatINR(summary.totalDebitAdjustments ?? 492350),
+      value: formatINR(summary.totalDebitAdjustments ?? 0),
       icon: ArrowDown,
       iconBg: 'bg-rose-50',
       iconColor: 'text-rose-500',
@@ -41,7 +41,7 @@ export default function WalletAdjustmentsStatsCards({ summary = {} }) {
     {
       id: 'net-adjustment',
       title: 'Net Adjustment',
-      value: formatINR(summary.netAdjustment ?? 1384150),
+      value: formatINR(summary.netAdjustment ?? 0),
       icon: Coins,
       iconBg: 'bg-teal-50',
       iconColor: 'text-teal-600',

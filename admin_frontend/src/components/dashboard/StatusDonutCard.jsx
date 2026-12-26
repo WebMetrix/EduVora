@@ -9,11 +9,15 @@ export default function StatusDonutCard({
   viewAllLink = '#',
   onViewAll
 }) {
-  const chartData = items.map((item) => ({
-    name: item.label,
-    value: item.count,
-    color: item.color
-  }));
+  const numericSum = items.reduce((acc, item) => acc + Number(item.count || 0), 0);
+  const chartData =
+    numericSum > 0
+      ? items.map((item) => ({
+          name: item.label,
+          value: Number(item.count || 0),
+          color: item.color
+        }))
+      : [{ name: 'No Data', value: 1, color: '#e2e8f0' }];
 
   return (
     <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-linear-to-br from-white/90 to-indigo-50/40 backdrop-blur-xl border border-indigo-100/60 p-4 sm:p-5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.12)] hover:border-indigo-300 hover:-translate-y-1 transition-all duration-300 group flex flex-col justify-between">

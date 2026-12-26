@@ -8,7 +8,7 @@ export default function WalletAuditStatsCards({ summary = {} }) {
     {
       id: 'total-audit-logs',
       title: 'Total Audit Logs',
-      value: formatInt(summary.totalAuditLogs ?? 58462),
+      value: formatInt(summary.totalAuditLogs ?? 0),
       icon: FileText,
       iconBg: 'bg-indigo-50',
       iconColor: 'text-indigo-600',
@@ -17,7 +17,7 @@ export default function WalletAuditStatsCards({ summary = {} }) {
     {
       id: 'credit-logs',
       title: 'Credit Logs',
-      value: formatInt(summary.creditLogs ?? 35210),
+      value: formatInt(summary.creditLogs ?? 0),
       icon: ArrowUp,
       iconBg: 'bg-emerald-50',
       iconColor: 'text-emerald-600',
@@ -26,7 +26,7 @@ export default function WalletAuditStatsCards({ summary = {} }) {
     {
       id: 'debit-logs',
       title: 'Debit Logs',
-      value: formatInt(summary.debitLogs ?? 18476),
+      value: formatInt(summary.debitLogs ?? 0),
       icon: ArrowDown,
       iconBg: 'bg-rose-50',
       iconColor: 'text-rose-500',
@@ -35,7 +35,7 @@ export default function WalletAuditStatsCards({ summary = {} }) {
     {
       id: 'unique-users',
       title: 'Unique Users',
-      value: formatInt(summary.uniqueUsers ?? 12340),
+      value: formatInt(summary.uniqueUsers ?? 0),
       icon: Users,
       iconBg: 'bg-sky-50',
       iconColor: 'text-sky-600',

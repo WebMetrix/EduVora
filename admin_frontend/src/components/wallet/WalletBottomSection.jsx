@@ -188,17 +188,23 @@ export default function WalletBottomSection({
         </div>
 
         <ul className="relative z-10 flex-1 flex flex-col justify-between gap-2.5 pt-3.5">
-          {insights.map((text, idx) => (
-            <li
-              key={idx}
-              className="group/item flex items-start gap-2.5 p-2 -mx-2 rounded-xl hover:bg-slate-50/80 transition-colors"
-            >
-              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5 group-hover/item:scale-110 transition-transform" />
-              <span className="text-[12px] sm:text-[12.5px] font-medium text-slate-700 group-hover/item:text-slate-900 transition-colors leading-relaxed">
-                {text}
-              </span>
+          {insights.length > 0 ? (
+            insights.map((text, idx) => (
+              <li
+                key={idx}
+                className="group/item flex items-start gap-2.5 p-2 -mx-2 rounded-xl hover:bg-slate-50/80 transition-colors"
+              >
+                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5 group-hover/item:scale-110 transition-transform" />
+                <span className="text-[12px] sm:text-[12.5px] font-medium text-slate-700 group-hover/item:text-slate-900 transition-colors leading-relaxed">
+                  {text}
+                </span>
+              </li>
+            ))
+          ) : (
+            <li className="py-8 text-center text-[12px] font-semibold text-slate-400">
+              Insights will populate once wallet activity is recorded.
             </li>
-          ))}
+          )}
         </ul>
       </div>
     </div>

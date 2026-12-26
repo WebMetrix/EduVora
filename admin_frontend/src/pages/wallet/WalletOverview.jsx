@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
+import { AlertCircle } from 'lucide-react';
+import { fetchWalletOverview } from '../../redux/slices/walletSlice';
 import WalletStatsCards from '../../components/wallet/WalletStatsCards';
 import WalletCharts from '../../components/wallet/WalletCharts';
 import WalletBottomSection from '../../components/wallet/WalletBottomSection';
@@ -37,7 +39,8 @@ const SUB_PAGE_META = {
 export default function WalletOverview({ defaultTab = 'overview' }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { overview } = useSelector((state) => state.wallet);
+  const dispatch = useDispatch();
+  const { overview, error } = useSelector((state) => state.wallet);
   const [selectedTransaction, setSelectedTransaction] = useState(null);
 
   const resolveTabFromPath = (pathname) => {
@@ -54,6 +57,12 @@ export default function WalletOverview({ defaultTab = 'overview' }) {
   useEffect(() => {
     setActiveTab(resolveTabFromPath(location.pathname));
   }, [location.pathname, defaultTab]);
+
+  useEffect(() => {
+    if (activeTab === 'overview') {
+      dispatch(fetchWalletOverview());
+    }
+  }, [dispatch, activeTab]);
 
   if (activeTab === 'users') {
     return <UserWalletManagementSection />;
@@ -106,7 +115,14 @@ export default function WalletOverview({ defaultTab = 'overview' }) {
       </div>
 
       {/* Row 1: 4 KPI Cards with mini sparkline waves */}
-      <WalletStatsCards kpis={overview.kpis} />
+      {error && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-rose-700 text-[12.5px] font-semibold flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      <WalletStatsCards kpis={overview.kpis} loading={overview.loading} />
 
       {/* Row 2: Multi-Line Wallet Balance Trend + Donut Balance Distribution */}
       <WalletCharts

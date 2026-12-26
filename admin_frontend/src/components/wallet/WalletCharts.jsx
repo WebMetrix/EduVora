@@ -13,10 +13,12 @@ import {
   Cell,
 } from 'recharts';
 
-const formatLakhsTick = (value) => {
+const formatAxisTick = (value) => {
   const num = Number(value || 0);
-  if (num === 0) return '0L';
-  return `${Math.round(num / 100000)}L`;
+  if (num === 0) return '₹0';
+  if (num >= 100000) return `${(num / 100000).toFixed(num % 100000 === 0 ? 0 : 1)}L`;
+  if (num >= 1000) return `${(num / 1000).toFixed(num % 1000 === 0 ? 0 : 1)}K`;
+  return `₹${Math.round(num)}`;
 };
 
 const formatINR = (num) =>
@@ -86,22 +88,30 @@ export default function WalletCharts({ trendData = [], distribution = {} }) {
     { key: 'onHold', label: 'On Hold', color: '#F97316' },
   ];
 
+  const availableAmount = Number(distribution.availableAmount ?? 0);
+  const onHoldAmount = Number(distribution.onHoldAmount ?? 0);
+  const hasAnyBalance = availableAmount + onHoldAmount > 0;
+
   const donutData = [
     {
       name: 'Available',
-      value: Number(distribution.availableAmount || 4230220),
-      lakhsLabel: distribution.availableLakhs || '₹ 42.30L',
-      pct: distribution.availablePct ?? 86.9,
+      value: availableAmount,
+      lakhsLabel: distribution.availableLakhs ?? '₹ 0.00',
+      pct: distribution.availablePct ?? 0,
       color: '#4F7CF6',
     },
     {
       name: 'On Hold',
-      value: Number(distribution.onHoldAmount || 612450),
-      lakhsLabel: distribution.onHoldLakhs || '₹ 6.12L',
-      pct: distribution.onHoldPct ?? 13.1,
+      value: onHoldAmount,
+      lakhsLabel: distribution.onHoldLakhs ?? '₹ 0.00',
+      pct: distribution.onHoldPct ?? 0,
       color: '#F59E42',
     },
   ];
+
+  const pieRenderData = hasAnyBalance
+    ? donutData
+    : [{ name: 'No Balance', value: 1, lakhsLabel: '₹ 0.00', pct: 0, color: '#E2E8F0' }];
 
   const lastIndex = trendData.length - 1;
 
@@ -173,14 +183,13 @@ export default function WalletCharts({ trendData = [], distribution = {} }) {
                   axisLine={{ stroke: '#CBD5E1' }}
                   tick={{ fill: '#64748B', fontSize: 11, fontWeight: 600 }}
                   dy={8}
-                  interval={1}
+                  interval="preserveStartEnd"
                 />
                 <YAxis
                   tickLine={false}
                   axisLine={false}
-                  domain={[0, 5000000]}
-                  ticks={[0, 1000000, 2000000, 3000000, 4000000, 5000000]}
-                  tickFormatter={formatLakhsTick}
+                  domain={[0, 'auto']}
+                  tickFormatter={formatAxisTick}
                   tick={{ fill: '#64748B', fontSize: 11, fontWeight: 600 }}
                 />
                 <Tooltip content={<CustomBalanceTooltip />} />
@@ -249,7 +258,7 @@ export default function WalletCharts({ trendData = [], distribution = {} }) {
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
-                  data={donutData}
+                  data={pieRenderData}
                   cx="50%"
                   cy="50%"
                   innerRadius={50}
@@ -260,18 +269,18 @@ export default function WalletCharts({ trendData = [], distribution = {} }) {
                   stroke="none"
                   isAnimationActive={false}
                 >
-                  {donutData.map((entry, idx) => (
+                  {pieRenderData.map((entry, idx) => (
                     <Cell key={idx} fill={entry.color} />
                   ))}
                 </Pie>
-                <Tooltip content={<CustomDonutTooltip />} />
+                {hasAnyBalance && <Tooltip content={<CustomDonutTooltip />} />}
               </PieChart>
             </ResponsiveContainer>
 
             {/* Center Label */}
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-2">
-              <span className="text-[15px] sm:text-[16px] font-black text-slate-900 leading-tight tabular-nums">
-                {distribution.totalLakhs || '₹ 48.75L'}
+              <span className="text-[14px] sm:text-[15px] font-black text-slate-900 leading-tight tabular-nums">
+                {distribution.totalLakhs ?? '₹ 0.00'}
               </span>
               <span className="text-[11px] font-bold text-slate-500 mt-0.5">Total</span>
             </div>

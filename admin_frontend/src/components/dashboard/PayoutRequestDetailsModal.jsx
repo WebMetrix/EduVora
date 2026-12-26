@@ -6,6 +6,8 @@ import {
   ShieldCheck, IndianRupee, User, CreditCard
 } from 'lucide-react';
 
+import { DashboardAvatar } from './DashboardAvatar';
+
 export default function PayoutRequestDetailsModal({ payout, isOpen, onClose }) {
   // Close on ESC
   useEffect(() => {
@@ -22,25 +24,24 @@ export default function PayoutRequestDetailsModal({ payout, isOpen, onClose }) {
 
   if (!isOpen || !payout || typeof document === 'undefined') return null;
 
-  // Resolve payout fields with realistic defaults matching Image 2
-  const name = payout.name || 'Rajesh Kumar';
-  const userId = payout.userId || 'EVU001248';
-  const avatar = payout.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&auto=format&fit=crop&q=80';
-  const email = payout.email || 'rajesh@gmail.com';
-  const mobile = payout.mobile || '+91 98765 43210';
-  const requestId = payout.requestId || 'PR20260831001';
-  const requestedOn = payout.requestedOn || '31 Aug 2026, 10:24 AM';
-  const amount = payout.amount || '5,200';
-  const status = payout.status || 'Approved';
-  const requestType = payout.requestType || 'Commission';
+  const name = payout.name || 'User';
+  const userId = payout.userId || '-';
+  const avatar = payout.avatar || null;
+  const email = payout.email || '-';
+  const mobile = payout.mobile || '-';
+  const requestId = payout.requestId || '-';
+  const requestedOn = payout.requestedOn || '-';
+  const amount = payout.amount || '0';
+  const status = payout.status || 'Pending';
+  const requestType = payout.requestType || 'Wallet Withdrawal';
   const paymentMethod = payout.paymentMethod || 'Bank Transfer';
-  const processedOn = payout.processedOn && payout.processedOn !== '-' ? payout.processedOn : '31 Aug 2026, 04:10 PM';
-  const bankAccount = payout.bankAccount || 'XXXX XXXX 4321';
-  const ifsc = payout.ifsc && payout.ifsc !== '-' ? payout.ifsc : 'HDFC0001234';
-  const bankName = payout.bankName || (paymentMethod === 'UPI' ? 'UPI / VPA' : 'HDFC Bank');
+  const processedOn = payout.processedOn || '-';
+  const bankAccount = payout.bankAccount || '-';
+  const ifsc = payout.ifsc || '-';
+  const bankName = payout.bankName || (paymentMethod === 'UPI' ? 'UPI / VPA' : 'Bank On File');
   const accountType = payout.accountType || (paymentMethod === 'UPI' ? 'UPI ID' : 'Savings');
-  const branch = payout.branch || 'Andheri West, Mumbai';
-  const userNotes = payout.userNotes || 'Please process my commission payout for this month. Thank you.';
+  const branch = payout.branch || '-';
+  const userNotes = payout.userNotes || 'Wallet withdrawal request submitted.';
   const adminRemarks = payout.adminRemarks || (
     status === 'Approved'
       ? 'Payout request verified and processed successfully. — Neha Sharma (31 Aug 2026, 03:40 PM)'
@@ -126,10 +127,10 @@ export default function PayoutRequestDetailsModal({ payout, isOpen, onClose }) {
             <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               {/* Left: Avatar + Name + User ID + Status + Email + Phone */}
               <div className="flex items-center gap-3 min-w-0">
-                <img
+                <DashboardAvatar
                   src={avatar}
-                  alt={name}
-                  className="w-11 h-11 sm:w-12 sm:h-12 rounded-full object-cover border-2 border-indigo-100 shadow-2xs shrink-0 group-hover:scale-105 transition-transform duration-300"
+                  name={name}
+                  className="w-11 h-11 sm:w-12 sm:h-12 border-2 border-indigo-100"
                 />
                 <div className="flex flex-col min-w-0">
                   <div className="flex items-center gap-2">

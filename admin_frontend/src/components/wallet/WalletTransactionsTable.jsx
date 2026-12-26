@@ -47,7 +47,7 @@ const STATUS_PILLS = {
 export default function WalletTransactionsTable({
   transactions = [],
   totalRecords = 0,
-  displayTotalCount = 124860,
+  displayTotalCount = 0,
   onSelectTransaction,
   sortConfig = { key: null, dir: null },
   onSort,

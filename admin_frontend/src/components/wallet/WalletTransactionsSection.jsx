@@ -1,10 +1,11 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import ExcelJS from 'exceljs';
 import { CheckCircle2, Info, X } from 'lucide-react';
-import { isDateWithinRange } from '../../utils/dateFilterUtils';
+import api from '../../https/axios';
+import { fetchWalletTransactions } from '../../redux/slices/walletSlice';
 import WalletTransactionsStatsCards from './WalletTransactionsStatsCards';
 import WalletTransactionsFiltersCard from './WalletTransactionsFiltersCard';
 import WalletTransactionsTable from './WalletTransactionsTable';
@@ -15,14 +16,26 @@ const DEFAULT_FILTERS = {
   transactionType: 'all',
   status: 'all',
   dateRange: null,
-  packageName: 'all',
+  packageId: 'all',
   source: 'all',
 };
 
+const toIsoDateParam = (val) => {
+  if (!val) return undefined;
+  const d = val instanceof Date ? val : new Date(val);
+  if (Number.isNaN(d.getTime())) return undefined;
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
 export default function WalletTransactionsSection() {
-  const { transactionsLedger } = useSelector((state) => state.wallet);
-  const allTransactions = transactionsLedger?.items || [];
+  const dispatch = useDispatch();
+  const { transactionsLedger, packages } = useSelector((state) => state.wallet);
+  const paginatedTransactions = transactionsLedger?.items || [];
   const summary = transactionsLedger?.summary || {};
+  const pagination = transactionsLedger?.pagination || { page: 1, limit: 10, total: 0, totalPages: 1 };
 
   const [draftFilters, setDraftFilters] = useState(DEFAULT_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(DEFAULT_FILTERS);
@@ -33,94 +46,57 @@ export default function WalletTransactionsSection() {
   const [exporting, setExporting] = useState(false);
   const [toast, setToast] = useState(null);
 
+  useEffect(() => {
+    dispatch(
+      fetchWalletTransactions({
+        ...appliedFilters,
+        sortKey: sortConfig.key || undefined,
+        sortDir: sortConfig.dir || undefined,
+        page: currentPage,
+        limit: pageSize,
+      })
+    );
+  }, [dispatch, appliedFilters, sortConfig.key, sortConfig.dir, currentPage, pageSize]);
+
   const showToast = (type, message) => {
     setToast({ type, message });
     setTimeout(() => setToast(null), 3500);
   };
 
-  const packageOptions = useMemo(() => {
-    const names = Array.from(new Set(allTransactions.map((t) => t.packageName).filter(Boolean)));
-    return [
+  const packageOptions = useMemo(
+    () => [
       { label: 'All Packages', value: 'all' },
-      ...names.map((name) => ({ label: name, value: name })),
-    ];
-  }, [allTransactions]);
+      ...(packages || []).map((pkg) => ({
+        label: pkg.packageName,
+        value: String(pkg.packageId),
+      })),
+    ],
+    [packages]
+  );
 
   const sourceOptions = useMemo(() => {
-    const sources = Array.from(new Set(allTransactions.map((t) => t.source).filter(Boolean)));
+    const sources = transactionsLedger?.sources || [];
     return [
       { label: 'All Sources', value: 'all' },
       ...sources.map((src) => ({ label: src, value: src })),
     ];
-  }, [allTransactions]);
+  }, [transactionsLedger?.sources]);
 
-  const filteredTransactions = useMemo(() => {
-    const q = (appliedFilters.search || '').trim().toLowerCase();
-    const list = allTransactions.filter((txn) => {
-      if (q) {
-        const hay = `${txn.txnId} ${txn.memberId} ${txn.memberName} ${txn.email} ${txn.description}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      if (
-        appliedFilters.transactionType !== 'all' &&
-        txn.transactionType !== appliedFilters.transactionType
-      ) {
-        return false;
-      }
-      if (appliedFilters.status !== 'all' && txn.status !== appliedFilters.status) {
-        return false;
-      }
-      if (
-        appliedFilters.packageName !== 'all' &&
-        txn.packageName !== appliedFilters.packageName
-      ) {
-        return false;
-      }
-      if (appliedFilters.source !== 'all' && txn.source !== appliedFilters.source) {
-        return false;
-      }
-      if (
-        appliedFilters.dateRange &&
-        !isDateWithinRange(txn.dateTime, appliedFilters.dateRange)
-      ) {
-        return false;
-      }
-      return true;
-    });
-
-    if (!sortConfig.key || !sortConfig.dir) return list;
-    const mult = sortConfig.dir === 'asc' ? 1 : -1;
-    return [...list].sort((a, b) => {
-      if (sortConfig.key === 'amount') {
-        const av = a.isCredit ? a.amount : -a.amount;
-        const bv = b.isCredit ? b.amount : -b.amount;
-        return (av - bv) * mult;
-      }
-      if (sortConfig.key === 'balanceAfter') {
-        return (Number(a.balanceAfter) - Number(b.balanceAfter)) * mult;
-      }
-      return String(a.dateTime).localeCompare(String(b.dateTime)) * mult;
-    });
-  }, [allTransactions, appliedFilters, sortConfig]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredTransactions.length / pageSize));
+  const totalPages = Math.max(1, Number(pagination.totalPages || 1));
   const safePage = Math.min(currentPage, totalPages);
-  const paginatedTransactions = filteredTransactions.slice(
-    (safePage - 1) * pageSize,
-    safePage * pageSize
-  );
+  const totalRecords = Number(pagination.total ?? paginatedTransactions.length);
 
   const hasActiveFilters =
     Boolean(appliedFilters.search.trim()) ||
     appliedFilters.transactionType !== 'all' ||
     appliedFilters.status !== 'all' ||
-    appliedFilters.packageName !== 'all' ||
+    appliedFilters.packageId !== 'all' ||
     appliedFilters.source !== 'all' ||
     Boolean(appliedFilters.dateRange?.startDate || appliedFilters.dateRange?.endDate);
 
   const displayTotalCount = hasActiveFilters
-    ? filteredTransactions.length
-    : summary.totalTransactions || filteredTransactions.length;
+    ? totalRecords
+    : summary.totalTransactions ?? totalRecords;
 
   const handleFieldChange = (field, val) => {
     setDraftFilters((prev) => ({ ...prev, [field]: val }));
@@ -144,11 +120,29 @@ export default function WalletTransactionsSection() {
       if (prev.dir === 'asc') return { key, dir: 'desc' };
       return { key: null, dir: null };
     });
+    setCurrentPage(1);
   };
 
   const handleExport = async () => {
     try {
       setExporting(true);
+      const res = await api.get('/admin/wallet/transactions', {
+        params: {
+          search: appliedFilters.search?.trim() || undefined,
+          transactionType: appliedFilters.transactionType !== 'all' ? appliedFilters.transactionType : undefined,
+          status: appliedFilters.status !== 'all' ? appliedFilters.status : undefined,
+          packageId: appliedFilters.packageId !== 'all' ? appliedFilters.packageId : undefined,
+          source: appliedFilters.source !== 'all' ? appliedFilters.source : undefined,
+          startDate: toIsoDateParam(appliedFilters.dateRange?.startDate),
+          endDate: toIsoDateParam(appliedFilters.dateRange?.endDate),
+          sortKey: sortConfig.key || undefined,
+          sortDir: sortConfig.dir || undefined,
+          page: 1,
+          limit: 5000,
+        },
+      });
+      const exportRows = res.data?.transactions || paginatedTransactions;
+
       const workbook = new ExcelJS.Workbook();
       const worksheet = workbook.addWorksheet('Wallet Transactions');
 
@@ -167,7 +161,7 @@ export default function WalletTransactionsSection() {
       ];
 
       worksheet.getRow(1).font = { bold: true };
-      filteredTransactions.forEach((txn) => worksheet.addRow(txn));
+      exportRows.forEach((txn) => worksheet.addRow(txn));
 
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], {
@@ -179,7 +173,7 @@ export default function WalletTransactionsSection() {
       link.download = `Eduvora_Wallet_Transactions_${new Date().toISOString().slice(0, 10)}.xlsx`;
       link.click();
       window.URL.revokeObjectURL(url);
-      showToast('success', `Exported ${filteredTransactions.length} wallet transaction(s).`);
+      showToast('success', `Exported ${exportRows.length} wallet transaction(s).`);
     } catch (err) {
       console.error('Wallet transactions export failed:', err);
       showToast('info', 'Unable to export wallet transactions right now.');
@@ -263,7 +257,7 @@ export default function WalletTransactionsSection() {
       {/* Row 3: Wallet Transactions Table & Mobile Cards */}
       <WalletTransactionsTable
         transactions={paginatedTransactions}
-        totalRecords={filteredTransactions.length}
+        totalRecords={totalRecords}
         displayTotalCount={displayTotalCount}
         onSelectTransaction={setSelectedTransaction}
         sortConfig={sortConfig}

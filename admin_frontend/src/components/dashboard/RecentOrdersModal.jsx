@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   ShoppingCart, X, Check, Clock, RotateCcw,
   Search, ChevronDown, ChevronLeft, ChevronRight,
@@ -7,173 +8,19 @@ import {
 } from 'lucide-react';
 import OrderDetailsModal from './OrderDetailsModal';
 import DateRangePicker from '../common/DateRangePicker';
-import { isDateWithinRange } from '../../utils/dateFilterUtils';
-
-// Mock Recent Orders Dataset matching the provided design
-const initialRecentOrders = [
-  {
-    id: 1,
-    orderId: 'OR20260831001',
-    name: 'Rajesh Kumar',
-    email: 'rajesh@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&auto=format&fit=crop&q=80',
-    package: 'Business Starter',
-    orderDate: '31 Aug 2026, 10:24 AM',
-    amount: '₹ 5,200',
-    paymentMethod: 'UPI',
-    orderStatus: 'Completed',
-    txnId: 'TXN-98471920',
-  },
-  {
-    id: 2,
-    orderId: 'OR20260831000',
-    name: 'Priya Sharma',
-    email: 'priya@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=120&auto=format&fit=crop&q=80',
-    package: 'Growth Pack',
-    orderDate: '31 Aug 2026, 09:12 AM',
-    amount: '₹ 3,800',
-    paymentMethod: 'Credit Card',
-    orderStatus: 'Pending',
-    txnId: 'TXN-98471921',
-  },
-  {
-    id: 3,
-    orderId: 'OR20260830999',
-    name: 'Arjun Mehta',
-    email: 'arjun@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=120&auto=format&fit=crop&q=80',
-    package: 'Premium Pack',
-    orderDate: '30 Aug 2026, 04:20 PM',
-    amount: '₹ 8,500',
-    paymentMethod: 'Net Banking',
-    orderStatus: 'Failed',
-    txnId: 'TXN-98471922',
-  },
-  {
-    id: 4,
-    orderId: 'OR20260830998',
-    name: 'Sneha Iyer',
-    email: 'sneha@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=120&auto=format&fit=crop&q=80',
-    package: 'Business Starter',
-    orderDate: '30 Aug 2026, 11:05 AM',
-    amount: '₹ 5,200',
-    paymentMethod: 'UPI',
-    orderStatus: 'Completed',
-    txnId: 'TXN-98471923',
-  },
-  {
-    id: 5,
-    orderId: 'OR20260830997',
-    name: 'Vikram Singh',
-    email: 'vikram@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&auto=format&fit=crop&q=80',
-    package: 'Growth Pack',
-    orderDate: '29 Aug 2026, 03:40 PM',
-    amount: '₹ 3,800',
-    paymentMethod: 'Wallet',
-    orderStatus: 'Completed',
-    txnId: 'TXN-98471924',
-  },
-  {
-    id: 6,
-    orderId: 'OR20260830996',
-    name: 'Amit Verma',
-    email: 'amit@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120&auto=format&fit=crop&q=80',
-    package: 'Premium Pack',
-    orderDate: '29 Aug 2026, 12:18 PM',
-    amount: '₹ 8,500',
-    paymentMethod: 'Credit Card',
-    orderStatus: 'Refunded',
-    txnId: 'TXN-98471925',
-  },
-  {
-    id: 7,
-    orderId: 'OR20260830995',
-    name: 'Kavya Nair',
-    email: 'kavya@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=120&auto=format&fit=crop&q=80',
-    package: 'Business Starter',
-    orderDate: '28 Aug 2026, 09:55 AM',
-    amount: '₹ 5,200',
-    paymentMethod: 'UPI',
-    orderStatus: 'Completed',
-    txnId: 'TXN-98471926',
-  },
-  {
-    id: 8,
-    orderId: 'OR20260830994',
-    name: 'Manish Gupta',
-    email: 'manish@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=120&auto=format&fit=crop&q=80',
-    package: 'Growth Pack',
-    orderDate: '28 Aug 2026, 08:30 AM',
-    amount: '₹ 3,800',
-    paymentMethod: 'Credit Card',
-    orderStatus: 'Pending',
-    txnId: 'TXN-98471927',
-  },
-  {
-    id: 9,
-    orderId: 'OR20260830993',
-    name: 'Pooja Das',
-    email: 'pooja@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=120&auto=format&fit=crop&q=80',
-    package: 'Premium Pack',
-    orderDate: '27 Aug 2026, 06:45 PM',
-    amount: '₹ 8,500',
-    paymentMethod: 'Net Banking',
-    orderStatus: 'Completed',
-    txnId: 'TXN-98471928',
-  },
-  {
-    id: 10,
-    orderId: 'OR20260830992',
-    name: 'Rohan Patel',
-    email: 'rohan@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=120&auto=format&fit=crop&q=80',
-    package: 'Business Starter',
-    orderDate: '27 Aug 2026, 02:15 PM',
-    amount: '₹ 5,200',
-    paymentMethod: 'UPI',
-    orderStatus: 'Failed',
-    txnId: 'TXN-98471929',
-  },
-  {
-    id: 11,
-    orderId: 'OR20260830991',
-    name: 'Ananya Roy',
-    email: 'ananya@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80',
-    package: 'Growth Pack',
-    orderDate: '26 Aug 2026, 04:10 PM',
-    amount: '₹ 3,800',
-    paymentMethod: 'UPI',
-    orderStatus: 'Completed',
-    txnId: 'TXN-98471930',
-  },
-  {
-    id: 12,
-    orderId: 'OR20260830990',
-    name: 'Suresh Raina',
-    email: 'suresh@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1501196354995-cbb51c65aaea?w=120&auto=format&fit=crop&q=80',
-    package: 'Premium Pack',
-    orderDate: '25 Aug 2026, 11:45 AM',
-    amount: '₹ 8,500',
-    paymentMethod: 'Net Banking',
-    orderStatus: 'Completed',
-    txnId: 'TXN-98471931',
-  }
-];
+import { DashboardAvatar, DynamicPackageBadge } from './DashboardAvatar';
+import { fetchDashboardOrdersModal } from '../../redux/slices/dashboardSlice';
 
 export default function RecentOrdersModal({ isOpen, onClose }) {
-  const [orders, setOrders] = useState(initialRecentOrders);
+  const dispatch = useDispatch();
+  const { records: orders, total: totalFilteredCount, summary, loading } = useSelector(
+    (state) => state.dashboard.ordersModal
+  );
+  const packages = useSelector((state) => state.dashboard.lookups?.packages || []);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All Status');
-  const [packageFilter, setPackageFilter] = useState('All Packages');
+  const [packageFilter, setPackageFilter] = useState('all');
   const [dateRangeFilter, setDateRangeFilter] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedOrder, setSelectedOrder] = useState(null);
@@ -211,37 +58,42 @@ export default function RecentOrdersModal({ isOpen, onClose }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, selectedOrder, onClose]);
 
-  const filteredOrders = useMemo(() => {
-    return orders.filter((order) => {
-      const matchesSearch =
-        order.orderId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        order.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        order.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        order.package.toLowerCase().includes(searchQuery.toLowerCase());
+  useEffect(() => {
+    if (!isOpen) return;
+    const timer = setTimeout(() => {
+      dispatch(
+        fetchDashboardOrdersModal({
+          search: searchQuery,
+          status: statusFilter,
+          packageId: packageFilter,
+          dateRange: dateRangeFilter,
+          page: currentPage,
+          limit: itemsPerPage,
+        })
+      );
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [isOpen, searchQuery, statusFilter, packageFilter, dateRangeFilter, currentPage, dispatch]);
 
-      const matchesStatus =
-        statusFilter === 'All Status' || order.orderStatus.toLowerCase() === statusFilter.toLowerCase();
+  const filteredOrders = orders;
+  const totalOrdersCount = totalFilteredCount;
+  const totalPages = Math.max(1, Math.ceil(totalFilteredCount / itemsPerPage));
+  const currentRecords = orders;
+  const pageNumbers = useMemo(
+    () => Array.from({ length: Math.min(totalPages, 5) }, (_, i) => i + 1),
+    [totalPages]
+  );
 
-      const matchesPackage =
-        packageFilter === 'All Packages' || order.package.toLowerCase() === packageFilter.toLowerCase();
-
-      const matchesDate = isDateWithinRange(order.orderDate, dateRangeFilter);
-
-      return matchesSearch && matchesStatus && matchesPackage && matchesDate;
-    });
-  }, [orders, searchQuery, statusFilter, packageFilter, dateRangeFilter]);
-
-  const totalOrdersCount = 1248;
-  const totalPages = Math.ceil(filteredOrders.length / itemsPerPage) || 1;
-  const currentRecords = useMemo(() => {
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    return filteredOrders.slice(startIndex, startIndex + itemsPerPage);
-  }, [filteredOrders, currentPage, itemsPerPage]);
+  const summaryDenom = summary.total > 0 ? summary.total : 1;
+  const pctCompleted = summary.total > 0 ? Math.round((summary.completed * 100) / summaryDenom) : 0;
+  const pctPending = summary.total > 0 ? Math.round((summary.pending * 100) / summaryDenom) : 0;
+  const pctFailed = summary.total > 0 ? Math.round((summary.failed * 100) / summaryDenom) : 0;
+  const pctRefunded = summary.total > 0 ? Math.round((summary.refunded * 100) / summaryDenom) : 0;
 
   const handleReset = () => {
     setSearchQuery('');
     setStatusFilter('All Status');
-    setPackageFilter('All Packages');
+    setPackageFilter('all');
     setDateRangeFilter(null);
     setCurrentPage(1);
   };
@@ -304,29 +156,7 @@ export default function RecentOrdersModal({ isOpen, onClose }) {
     }
   };
 
-  const getPackageBadge = (pkg) => {
-    switch (pkg) {
-      case 'Business Starter':
-        return (
-          <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-50 text-blue-600 border border-blue-200/60 whitespace-nowrap">
-            Business Starter
-          </span>
-        );
-      case 'Growth Pack':
-        return (
-          <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold bg-purple-50 text-purple-600 border border-purple-200/60 whitespace-nowrap">
-            Growth Pack
-          </span>
-        );
-      case 'Premium Pack':
-      default:
-        return (
-          <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-600 border border-amber-200/60 whitespace-nowrap">
-            Premium Pack
-          </span>
-        );
-    }
-  };
+  const getPackageBadge = (pkg) => <DynamicPackageBadge pkg={pkg} />;
 
   const renderDateTime = (dateTimeStr) => {
     if (!dateTimeStr || dateTimeStr === '-') {
@@ -391,7 +221,7 @@ export default function RecentOrdersModal({ isOpen, onClose }) {
                   Total Orders
                 </span>
                 <span className="text-[17px] md:text-[18px] font-black text-slate-900 group-hover:text-indigo-950 transition-colors leading-tight">
-                  1,248
+                  {summary.total}
                 </span>
               </div>
             </div>
@@ -407,11 +237,11 @@ export default function RecentOrdersModal({ isOpen, onClose }) {
                   Completed
                 </span>
                 <span className="text-[17px] md:text-[18px] font-black text-slate-900 group-hover:text-emerald-950 transition-colors leading-tight">
-                  1,032
+                  {summary.completed}
                 </span>
               </div>
               <span className="relative z-10 ml-auto text-[11px] md:text-[11.5px] font-bold text-slate-400 group-hover:text-emerald-600 transition-colors">
-                83%
+                {pctCompleted}%
               </span>
             </div>
 
@@ -426,11 +256,11 @@ export default function RecentOrdersModal({ isOpen, onClose }) {
                   Pending
                 </span>
                 <span className="text-[17px] md:text-[18px] font-black text-slate-900 group-hover:text-amber-950 transition-colors leading-tight">
-                  96
+                  {summary.pending}
                 </span>
               </div>
               <span className="relative z-10 ml-auto text-[11px] md:text-[11.5px] font-bold text-slate-400 group-hover:text-amber-600 transition-colors">
-                8%
+                {pctPending}%
               </span>
             </div>
 
@@ -445,11 +275,11 @@ export default function RecentOrdersModal({ isOpen, onClose }) {
                   Failed
                 </span>
                 <span className="text-[17px] md:text-[18px] font-black text-slate-900 group-hover:text-rose-950 transition-colors leading-tight">
-                  84
+                  {summary.failed}
                 </span>
               </div>
               <span className="relative z-10 ml-auto text-[11px] md:text-[11.5px] font-bold text-slate-400 group-hover:text-rose-600 transition-colors">
-                7%
+                {pctFailed}%
               </span>
             </div>
 
@@ -464,11 +294,11 @@ export default function RecentOrdersModal({ isOpen, onClose }) {
                   Refunded
                 </span>
                 <span className="text-[17px] md:text-[18px] font-black text-slate-900 group-hover:text-purple-950 transition-colors leading-tight">
-                  36
+                  {summary.refunded}
                 </span>
               </div>
               <span className="relative z-10 ml-auto text-[11px] md:text-[11.5px] font-bold text-slate-400 group-hover:text-purple-600 transition-colors">
-                2%
+                {pctRefunded}%
               </span>
             </div>
           </div>
@@ -521,10 +351,12 @@ export default function RecentOrdersModal({ isOpen, onClose }) {
                   }}
                   className="appearance-none bg-white border border-slate-200 rounded-xl px-3 py-1.5 md:py-2 pr-7 text-[11.5px] md:text-[12px] font-semibold text-slate-700 hover:border-slate-300 focus:outline-none focus:border-indigo-500 transition-colors shadow-2xs cursor-pointer min-w-[115px]"
                 >
-                  <option value="All Packages">All Packages</option>
-                  <option value="Business Starter">Business Starter</option>
-                  <option value="Growth Pack">Growth Pack</option>
-                  <option value="Premium Pack">Premium Pack</option>
+                  <option value="all">All Packages</option>
+                  {packages.map((p) => (
+                    <option key={p.packageId} value={p.packageId}>
+                      {p.packageName}
+                    </option>
+                  ))}
                 </select>
                 <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
@@ -538,7 +370,6 @@ export default function RecentOrdersModal({ isOpen, onClose }) {
                   setCurrentPage(1);
                 }}
                 placeholder="Select date range"
-                initialMonth={new Date(2026, 7, 1)}
               />
 
               {/* Reset */}
@@ -619,7 +450,13 @@ export default function RecentOrdersModal({ isOpen, onClose }) {
                   <col style={{ width: '65px' }} />
                 </colgroup>
                 <tbody className="divide-y divide-indigo-100/30">
-                  {currentRecords.length === 0 ? (
+                  {loading && currentRecords.length === 0 ? (
+                    <tr>
+                      <td colSpan="9" className="py-10 text-center text-slate-400 font-medium">
+                        Loading recent orders...
+                      </td>
+                    </tr>
+                  ) : currentRecords.length === 0 ? (
                     <tr>
                       <td colSpan="9" className="py-10 text-center text-slate-400 font-medium">
                         No orders found matching your criteria.
@@ -628,23 +465,19 @@ export default function RecentOrdersModal({ isOpen, onClose }) {
                   ) : (
                     currentRecords.map((item, idx) => (
                       <tr
-                        key={item.id}
+                        key={item.numericOrderId || item.id}
                         onClick={() => setSelectedOrder(item)}
                         className="group border-b border-indigo-100/30 hover:bg-white hover:shadow-md hover:-translate-y-0.5 hover:z-10 relative transition-all duration-300 cursor-pointer"
                       >
                         <td className="py-2.5 px-2 text-center text-slate-400 font-semibold text-[11px] rounded-l-xl">
                           {(currentPage - 1) * itemsPerPage + idx + 1}
                         </td>
-                        <td className="py-2.5 px-2 font-bold text-slate-800 group-hover:text-indigo-600 transition-colors whitespace-nowrap">
+                        <td className="py-2.5 px-2 font-bold text-slate-800 group-hover:text-indigo-600 transition-colors whitespace-nowrap truncate">
                           {item.orderId}
                         </td>
                         <td className="py-2.5 px-2 min-w-0">
                           <div className="flex items-center gap-2">
-                            <img
-                              src={item.avatar}
-                              alt={item.name}
-                              className="w-7 h-7 rounded-full object-cover shrink-0 border border-slate-200/80 transition-transform duration-300 group-hover:scale-110 group-hover:shadow-xs"
-                            />
+                            <DashboardAvatar src={item.avatar} name={item.name} />
                             <div className="flex flex-col min-w-0">
                               <span className="font-bold text-slate-900 group-hover:text-indigo-950 transition-colors leading-tight truncate">
                                 {item.name}
@@ -704,11 +537,7 @@ export default function RecentOrdersModal({ isOpen, onClose }) {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <img
-                        src={item.avatar}
-                        alt={item.name}
-                        className="w-7 h-7 rounded-full object-cover shrink-0 border border-slate-200/80 transition-transform duration-300 group-hover:scale-110"
-                      />
+                      <DashboardAvatar src={item.avatar} name={item.name} />
                       <div className="flex flex-col min-w-0">
                         <span className="text-[12.5px] font-bold text-slate-900 group-hover:text-indigo-600 transition-colors leading-tight truncate">
                           {item.name}
@@ -771,7 +600,7 @@ export default function RecentOrdersModal({ isOpen, onClose }) {
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
 
-            {[1, 2, 3, 4, 5].map((pageNum) => (
+            {pageNumbers.map((pageNum) => (
               <button
                 key={pageNum}
                 onClick={() => setCurrentPage(pageNum)}
@@ -785,22 +614,25 @@ export default function RecentOrdersModal({ isOpen, onClose }) {
               </button>
             ))}
 
-            <span className="px-1 text-slate-400 text-xs">...</span>
+            {totalPages > 5 && (
+              <>
+                <span className="px-1 text-slate-400 text-xs">...</span>
+                <button
+                  onClick={() => setCurrentPage(totalPages)}
+                  className={`w-7 h-7 rounded-lg text-[11.5px] font-bold flex items-center justify-center transition-all cursor-pointer ${
+                    currentPage === totalPages
+                      ? 'bg-indigo-600 text-white shadow-2xs'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {totalPages}
+                </button>
+              </>
+            )}
 
             <button
-              onClick={() => setCurrentPage(125)}
-              className={`w-7 h-7 rounded-lg text-[11.5px] font-bold flex items-center justify-center transition-all cursor-pointer ${
-                currentPage === 125
-                  ? 'bg-indigo-600 text-white shadow-2xs'
-                  : 'text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              125
-            </button>
-
-            <button
-              onClick={() => setCurrentPage((p) => Math.min(125, p + 1))}
-              disabled={currentPage === 125}
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
               className="w-7 h-7 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
               <ChevronRight className="w-3.5 h-3.5" />

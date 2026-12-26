@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   Users, X, User, Check, Clock,
   Search, ChevronDown, ChevronLeft, ChevronRight,
@@ -8,162 +9,20 @@ import {
 import UserDetailsModal from './UserDetailsModal';
 import KycDetailsModal from './KycDetailsModal';
 import DateRangePicker from '../common/DateRangePicker';
-import { isDateWithinRange } from '../../utils/dateFilterUtils';
-
-// Mock Recent Users Dataset matching the provided design
-const initialRecentUsers = [
-  {
-    id: 1,
-    userId: 'EVU001248',
-    name: 'Rajesh Kumar',
-    email: 'rajesh@gmail.com',
-    mobile: '+91 98765 43210',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&auto=format&fit=crop&q=80',
-    package: 'Business Starter',
-    registrationDate: '31 Aug 2026, 10:24 AM',
-    kycStatus: 'Verified',
-    accountStatus: 'Active',
-  },
-  {
-    id: 2,
-    userId: 'EVU001247',
-    name: 'Priya Sharma',
-    email: 'priya@gmail.com',
-    mobile: '+91 91234 56789',
-    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=120&auto=format&fit=crop&q=80',
-    package: 'Growth Pack',
-    registrationDate: '31 Aug 2026, 09:12 AM',
-    kycStatus: 'Pending',
-    accountStatus: 'Active',
-  },
-  {
-    id: 3,
-    userId: 'EVU001246',
-    name: 'Arjun Mehta',
-    email: 'arjun@gmail.com',
-    mobile: '+91 99887 66554',
-    avatar: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=120&auto=format&fit=crop&q=80',
-    package: 'Premium Pack',
-    registrationDate: '30 Aug 2026, 04:20 PM',
-    kycStatus: 'Verified',
-    accountStatus: 'Active',
-  },
-  {
-    id: 4,
-    userId: 'EVU001245',
-    name: 'Sneha Iyer',
-    email: 'sneha@gmail.com',
-    mobile: '+91 87654 32109',
-    avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=120&auto=format&fit=crop&q=80',
-    package: 'Business Starter',
-    registrationDate: '30 Aug 2026, 11:05 AM',
-    kycStatus: 'Under Review',
-    accountStatus: 'Active',
-  },
-  {
-    id: 5,
-    userId: 'EVU001244',
-    name: 'Vikram Singh',
-    email: 'vikram@gmail.com',
-    mobile: '+91 76543 21098',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&auto=format&fit=crop&q=80',
-    package: 'Growth Pack',
-    registrationDate: '29 Aug 2026, 03:40 PM',
-    kycStatus: 'Verified',
-    accountStatus: 'Active',
-  },
-  {
-    id: 6,
-    userId: 'EVU001243',
-    name: 'Amit Verma',
-    email: 'amit@gmail.com',
-    mobile: '+91 91234 87650',
-    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120&auto=format&fit=crop&q=80',
-    package: 'Premium Pack',
-    registrationDate: '29 Aug 2026, 12:18 PM',
-    kycStatus: 'Rejected',
-    accountStatus: 'Inactive',
-  },
-  {
-    id: 7,
-    userId: 'EVU001242',
-    name: 'Kavya Nair',
-    email: 'kavya@gmail.com',
-    mobile: '+91 90876 54321',
-    avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=120&auto=format&fit=crop&q=80',
-    package: 'Business Starter',
-    registrationDate: '28 Aug 2026, 09:55 AM',
-    kycStatus: 'Verified',
-    accountStatus: 'Active',
-  },
-  {
-    id: 8,
-    userId: 'EVU001241',
-    name: 'Manish Gupta',
-    email: 'manish@gmail.com',
-    mobile: '+91 98712 34567',
-    avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=120&auto=format&fit=crop&q=80',
-    package: 'Growth Pack',
-    registrationDate: '28 Aug 2026, 08:30 AM',
-    kycStatus: 'Pending',
-    accountStatus: 'Active',
-  },
-  {
-    id: 9,
-    userId: 'EVU001240',
-    name: 'Pooja Das',
-    email: 'pooja@gmail.com',
-    mobile: '+91 93456 78901',
-    avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=120&auto=format&fit=crop&q=80',
-    package: 'Premium Pack',
-    registrationDate: '27 Aug 2026, 06:45 PM',
-    kycStatus: 'Verified',
-    accountStatus: 'Active',
-  },
-  {
-    id: 10,
-    userId: 'EVU001239',
-    name: 'Rohan Patel',
-    email: 'rohan@gmail.com',
-    mobile: '+91 92345 67890',
-    avatar: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=120&auto=format&fit=crop&q=80',
-    package: 'Business Starter',
-    registrationDate: '27 Aug 2026, 02:15 PM',
-    kycStatus: 'Under Review',
-    accountStatus: 'Active',
-  },
-  {
-    id: 11,
-    userId: 'EVU001238',
-    name: 'Ananya Roy',
-    email: 'ananya@gmail.com',
-    mobile: '+91 94567 12345',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80',
-    package: 'Growth Pack',
-    registrationDate: '26 Aug 2026, 04:10 PM',
-    kycStatus: 'Verified',
-    accountStatus: 'Active',
-  },
-  {
-    id: 12,
-    userId: 'EVU001237',
-    name: 'Suresh Raina',
-    email: 'suresh@gmail.com',
-    mobile: '+91 95678 23456',
-    avatar: 'https://images.unsplash.com/photo-1501196354995-cbb51c65aaea?w=120&auto=format&fit=crop&q=80',
-    package: 'Premium Pack',
-    registrationDate: '25 Aug 2026, 11:45 AM',
-    kycStatus: 'Pending',
-    accountStatus: 'Inactive',
-  }
-];
+import { DashboardAvatar, DynamicPackageBadge } from './DashboardAvatar';
+import { fetchDashboardUsersModal } from '../../redux/slices/dashboardSlice';
 
 export default function RecentUsersModal({ isOpen, onClose }) {
-  const [users, setUsers] = useState(initialRecentUsers);
+  const dispatch = useDispatch();
+  const { records: users, total: totalFilteredCount, summary, loading } = useSelector(
+    (state) => state.dashboard.usersModal
+  );
+  const packages = useSelector((state) => state.dashboard.lookups?.packages || []);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [accountStatusFilter, setAccountStatusFilter] = useState('All Status');
   const [kycStatusFilter, setKycStatusFilter] = useState('All Status');
-  const [packageFilter, setPackageFilter] = useState('All Packages');
+  const [packageFilter, setPackageFilter] = useState('all');
   const [dateRangeFilter, setDateRangeFilter] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedUser, setSelectedUser] = useState(null);
@@ -202,42 +61,43 @@ export default function RecentUsersModal({ isOpen, onClose }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, selectedUser, onClose]);
 
-  const filteredUsers = useMemo(() => {
-    return users.filter((user) => {
-      const matchesSearch =
-        user.userId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        user.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        user.mobile.includes(searchQuery) ||
-        user.package.toLowerCase().includes(searchQuery.toLowerCase());
+  useEffect(() => {
+    if (!isOpen) return;
+    const timer = setTimeout(() => {
+      dispatch(
+        fetchDashboardUsersModal({
+          search: searchQuery,
+          accountStatus: accountStatusFilter,
+          kycStatus: kycStatusFilter,
+          packageId: packageFilter,
+          dateRange: dateRangeFilter,
+          page: currentPage,
+          limit: itemsPerPage,
+        })
+      );
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [isOpen, searchQuery, accountStatusFilter, kycStatusFilter, packageFilter, dateRangeFilter, currentPage, dispatch]);
 
-      const matchesAccountStatus =
-        accountStatusFilter === 'All Status' || user.accountStatus.toLowerCase() === accountStatusFilter.toLowerCase();
+  const filteredUsers = users;
+  const totalUsersCount = totalFilteredCount;
+  const totalPages = Math.max(1, Math.ceil(totalFilteredCount / itemsPerPage));
+  const currentRecords = users;
+  const pageNumbers = useMemo(
+    () => Array.from({ length: Math.min(totalPages, 5) }, (_, i) => i + 1),
+    [totalPages]
+  );
 
-      const matchesKycStatus =
-        kycStatusFilter === 'All Status' || user.kycStatus.toLowerCase() === kycStatusFilter.toLowerCase();
-
-      const matchesPackage =
-        packageFilter === 'All Packages' || user.package.toLowerCase() === packageFilter.toLowerCase();
-
-      const matchesDate = isDateWithinRange(user.registrationDate, dateRangeFilter);
-
-      return matchesSearch && matchesAccountStatus && matchesKycStatus && matchesPackage && matchesDate;
-    });
-  }, [users, searchQuery, accountStatusFilter, kycStatusFilter, packageFilter, dateRangeFilter]);
-
-  const totalUsersCount = 1248;
-  const totalPages = Math.ceil(filteredUsers.length / itemsPerPage) || 1;
-  const currentRecords = useMemo(() => {
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    return filteredUsers.slice(startIndex, startIndex + itemsPerPage);
-  }, [filteredUsers, currentPage, itemsPerPage]);
+  const summaryDenom = summary.total > 0 ? summary.total : 1;
+  const pctActive = summary.total > 0 ? Math.round((summary.active * 100) / summaryDenom) : 0;
+  const pctPendingKyc = summary.total > 0 ? Math.round((summary.pendingKyc * 100) / summaryDenom) : 0;
+  const pctInactive = summary.total > 0 ? Math.round((summary.inactive * 100) / summaryDenom) : 0;
 
   const handleReset = () => {
     setSearchQuery('');
     setAccountStatusFilter('All Status');
     setKycStatusFilter('All Status');
-    setPackageFilter('All Packages');
+    setPackageFilter('all');
     setDateRangeFilter(null);
     setCurrentPage(1);
   };
@@ -318,29 +178,7 @@ export default function RecentUsersModal({ isOpen, onClose }) {
     }
   };
 
-  const getPackageBadge = (pkg) => {
-    switch (pkg) {
-      case 'Business Starter':
-        return (
-          <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-50 text-blue-600 border border-blue-200/60 whitespace-nowrap">
-            Business Starter
-          </span>
-        );
-      case 'Growth Pack':
-        return (
-          <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold bg-purple-50 text-purple-600 border border-purple-200/60 whitespace-nowrap">
-            Growth Pack
-          </span>
-        );
-      case 'Premium Pack':
-      default:
-        return (
-          <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-600 border border-amber-200/60 whitespace-nowrap">
-            Premium Pack
-          </span>
-        );
-    }
-  };
+  const getPackageBadge = (pkg) => <DynamicPackageBadge pkg={pkg} />;
 
   const renderDateTime = (dateTimeStr) => {
     if (!dateTimeStr || dateTimeStr === '-') {
@@ -405,7 +243,7 @@ export default function RecentUsersModal({ isOpen, onClose }) {
                   Total Users
                 </span>
                 <span className="text-[17px] md:text-[18px] font-black text-slate-900 group-hover:text-indigo-950 transition-colors leading-tight">
-                  1,248
+                  {summary.total}
                 </span>
               </div>
             </div>
@@ -421,11 +259,11 @@ export default function RecentUsersModal({ isOpen, onClose }) {
                   Active Users
                 </span>
                 <span className="text-[17px] md:text-[18px] font-black text-slate-900 group-hover:text-emerald-950 transition-colors leading-tight">
-                  1,082
+                  {summary.active}
                 </span>
               </div>
               <span className="relative z-10 ml-auto text-[11px] md:text-[11.5px] font-bold text-slate-400 group-hover:text-emerald-600 transition-colors">
-                87%
+                {pctActive}%
               </span>
             </div>
 
@@ -440,11 +278,11 @@ export default function RecentUsersModal({ isOpen, onClose }) {
                   Pending KYC
                 </span>
                 <span className="text-[17px] md:text-[18px] font-black text-slate-900 group-hover:text-amber-950 transition-colors leading-tight">
-                  96
+                  {summary.pendingKyc}
                 </span>
               </div>
               <span className="relative z-10 ml-auto text-[11px] md:text-[11.5px] font-bold text-slate-400 group-hover:text-amber-600 transition-colors">
-                8%
+                {pctPendingKyc}%
               </span>
             </div>
 
@@ -459,11 +297,11 @@ export default function RecentUsersModal({ isOpen, onClose }) {
                   Inactive Users
                 </span>
                 <span className="text-[17px] md:text-[18px] font-black text-slate-900 group-hover:text-rose-950 transition-colors leading-tight">
-                  70
+                  {summary.inactive}
                 </span>
               </div>
               <span className="relative z-10 ml-auto text-[11px] md:text-[11.5px] font-bold text-slate-400 group-hover:text-rose-600 transition-colors">
-                6%
+                {pctInactive}%
               </span>
             </div>
           </div>
@@ -533,10 +371,12 @@ export default function RecentUsersModal({ isOpen, onClose }) {
                   }}
                   className="appearance-none bg-white border border-slate-200 rounded-xl px-3 py-1.5 md:py-2 pr-7 text-[11.5px] md:text-[12px] font-semibold text-slate-700 hover:border-slate-300 focus:outline-none focus:border-indigo-500 transition-colors shadow-2xs cursor-pointer min-w-[115px]"
                 >
-                  <option value="All Packages">All Packages</option>
-                  <option value="Business Starter">Business Starter</option>
-                  <option value="Growth Pack">Growth Pack</option>
-                  <option value="Premium Pack">Premium Pack</option>
+                  <option value="all">All Packages</option>
+                  {packages.map((p) => (
+                    <option key={p.packageId} value={p.packageId}>
+                      {p.packageName}
+                    </option>
+                  ))}
                 </select>
                 <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
@@ -550,7 +390,6 @@ export default function RecentUsersModal({ isOpen, onClose }) {
                   setCurrentPage(1);
                 }}
                 placeholder="Select date range"
-                initialMonth={new Date(2026, 7, 1)}
               />
 
               {/* Reset */}
@@ -627,7 +466,13 @@ export default function RecentUsersModal({ isOpen, onClose }) {
                   <col style={{ width: '60px' }} />
                 </colgroup>
                 <tbody className="divide-y divide-indigo-100/30">
-                  {currentRecords.length === 0 ? (
+                  {loading && currentRecords.length === 0 ? (
+                    <tr>
+                      <td colSpan="8" className="py-10 text-center text-slate-400 font-medium">
+                        Loading recent users...
+                      </td>
+                    </tr>
+                  ) : currentRecords.length === 0 ? (
                     <tr>
                       <td colSpan="8" className="py-10 text-center text-slate-400 font-medium">
                         No users found matching your criteria.
@@ -636,7 +481,7 @@ export default function RecentUsersModal({ isOpen, onClose }) {
                   ) : (
                     currentRecords.map((item, idx) => (
                       <tr
-                        key={item.id}
+                        key={item.uuid || item.id}
                         onClick={() => setSelectedUser(item)}
                         className="group border-b border-indigo-100/30 hover:bg-white hover:shadow-md hover:-translate-y-0.5 hover:z-10 relative transition-all duration-300 cursor-pointer"
                       >
@@ -648,11 +493,7 @@ export default function RecentUsersModal({ isOpen, onClose }) {
                         </td>
                         <td className="py-2.5 px-2 min-w-0">
                           <div className="flex items-center gap-2">
-                            <img
-                              src={item.avatar}
-                              alt={item.name}
-                              className="w-7 h-7 rounded-full object-cover shrink-0 border border-slate-200/80 transition-transform duration-300 group-hover:scale-110 group-hover:shadow-xs"
-                            />
+                            <DashboardAvatar src={item.avatar} name={item.name} />
                             <div className="flex flex-col min-w-0">
                               <span className="font-bold text-slate-900 group-hover:text-indigo-950 transition-colors leading-tight truncate">
                                 {item.name}
@@ -711,11 +552,7 @@ export default function RecentUsersModal({ isOpen, onClose }) {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <img
-                        src={item.avatar}
-                        alt={item.name}
-                        className="w-7 h-7 rounded-full object-cover shrink-0 border border-slate-200/80 transition-transform duration-300 group-hover:scale-110"
-                      />
+                      <DashboardAvatar src={item.avatar} name={item.name} />
                       <div className="flex flex-col min-w-0">
                         <span className="text-[12.5px] font-bold text-slate-900 group-hover:text-indigo-600 transition-colors leading-tight truncate">
                           {item.name}
@@ -777,7 +614,7 @@ export default function RecentUsersModal({ isOpen, onClose }) {
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
 
-            {[1, 2, 3, 4, 5].map((pageNum) => (
+            {pageNumbers.map((pageNum) => (
               <button
                 key={pageNum}
                 onClick={() => setCurrentPage(pageNum)}
@@ -791,22 +628,25 @@ export default function RecentUsersModal({ isOpen, onClose }) {
               </button>
             ))}
 
-            <span className="px-1 text-slate-400 text-xs">...</span>
+            {totalPages > 5 && (
+              <>
+                <span className="px-1 text-slate-400 text-xs">...</span>
+                <button
+                  onClick={() => setCurrentPage(totalPages)}
+                  className={`w-7 h-7 rounded-lg text-[11.5px] font-bold flex items-center justify-center transition-all cursor-pointer ${
+                    currentPage === totalPages
+                      ? 'bg-indigo-600 text-white shadow-2xs'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {totalPages}
+                </button>
+              </>
+            )}
 
             <button
-              onClick={() => setCurrentPage(125)}
-              className={`w-7 h-7 rounded-lg text-[11.5px] font-bold flex items-center justify-center transition-all cursor-pointer ${
-                currentPage === 125
-                  ? 'bg-indigo-600 text-white shadow-2xs'
-                  : 'text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              125
-            </button>
-
-            <button
-              onClick={() => setCurrentPage((p) => Math.min(125, p + 1))}
-              disabled={currentPage === 125}
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
               className="w-7 h-7 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
               <ChevronRight className="w-3.5 h-3.5" />

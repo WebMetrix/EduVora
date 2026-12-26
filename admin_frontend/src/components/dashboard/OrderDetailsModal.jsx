@@ -24,25 +24,24 @@ export default function OrderDetailsModal({ order, isOpen, onClose }) {
 
   if (!isOpen || !order || typeof document === 'undefined') return null;
 
-  // Resolve order fields with realistic defaults matching Image 1
-  const orderId = order.orderId || 'OR20260831001';
-  const userName = order.name || order.userName || 'Rajesh Kumar';
-  const userId = order.userId || 'EVU001248';
-  const avatar = order.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&auto=format&fit=crop&q=80';
-  const email = order.email || (userName ? `${userName.toLowerCase().replace(/\s+/g, '')}@gmail.com` : 'rajesh@gmail.com');
-  const mobile = order.mobile || '+91 98765 43210';
-  const orderDate = order.orderDate || order.date || '31 Aug 2026, 10:24 AM';
-  const status = order.status || order.orderStatus || 'Completed';
-  const packageName = order.package || 'Business Starter';
-  const amount = order.amount ? String(order.amount).replace(/[^0-9,]/g, '') : '5,200';
-  const paymentMethod = order.paymentMethod || 'UPI';
+  const orderId = order.orderId || '-';
+  const userName = order.name || order.userName || 'Customer';
+  const userId = order.userId || '-';
+  const avatar = order.avatar || null;
+  const email = order.email || '-';
+  const mobile = order.mobile || '-';
+  const orderDate = order.orderDate || order.date || '-';
+  const status = order.status || order.orderStatus || 'Pending';
+  const packageName = order.package || 'Package';
+  const amount = order.amount ? String(order.amount).replace(/[^0-9,]/g, '') : '0';
+  const paymentMethod = order.paymentMethod || 'Not Selected';
   const paymentStatus = order.paymentStatus || (status === 'Completed' ? 'Paid' : status === 'Cancelled' ? 'Refunded' : 'Pending');
-  const txnId = order.txnId || 'UPI2026083110247865';
-  const dob = order.dob || '15 Oct 2000';
-  const gender = order.gender || 'Male';
-  const address = order.address || 'A-502, Sunrise Apartments\nAndheri West, Mumbai - 400053\nMaharashtra, India';
+  const txnId = order.txnId || '-';
+  const dob = order.dob || '-';
+  const gender = order.gender || '-';
+  const address = order.address || '-';
   const orderSource = order.orderSource || 'Web';
-  const activationDate = order.activationDate || '31 Aug 2026, 10:26 AM';
+  const activationDate = order.activationDate || orderDate;
   const accessStatus = order.accessStatus || (status === 'Completed' ? 'Activated' : 'Pending');
   const accessExpiresOn = order.accessExpiresOn || 'Lifetime';
 

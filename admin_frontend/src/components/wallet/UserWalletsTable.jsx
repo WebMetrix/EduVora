@@ -39,7 +39,7 @@ const STATUS_BADGES = {
 export default function UserWalletsTable({
   wallets = [],
   totalRecords = 0,
-  displayTotalCount = 12480,
+  displayTotalCount = 0,
   selectedIds = [],
   onToggleSelect,
   onToggleSelectAll,

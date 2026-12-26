@@ -14,7 +14,7 @@ export default function UserWalletStatsCards({ summary = {} }) {
     {
       id: 'total-users',
       title: 'Total Users',
-      value: formatInt(summary.totalUsers ?? 12480),
+      value: formatInt(summary.totalUsers ?? 0),
       icon: Wallet,
       iconBg: 'bg-indigo-50',
       iconColor: 'text-indigo-600',
@@ -23,7 +23,7 @@ export default function UserWalletStatsCards({ summary = {} }) {
     {
       id: 'total-wallet-balance',
       title: 'Total Wallet Balance',
-      value: formatINR(summary.totalWalletBalance ?? 4875430),
+      value: formatINR(summary.totalWalletBalance ?? 0),
       icon: Coins,
       iconBg: 'bg-emerald-50',
       iconColor: 'text-emerald-600',
@@ -32,7 +32,7 @@ export default function UserWalletStatsCards({ summary = {} }) {
     {
       id: 'total-available-balance',
       title: 'Total Available Balance',
-      value: formatINR(summary.totalAvailableBalance ?? 4230220),
+      value: formatINR(summary.totalAvailableBalance ?? 0),
       icon: Banknote,
       iconBg: 'bg-sky-50',
       iconColor: 'text-sky-600',
@@ -41,7 +41,7 @@ export default function UserWalletStatsCards({ summary = {} }) {
     {
       id: 'total-on-hold-balance',
       title: 'Total On Hold Balance',
-      value: formatINR(summary.totalOnHoldBalance ?? 612450),
+      value: formatINR(summary.totalOnHoldBalance ?? 0),
       icon: Lock,
       iconBg: 'bg-amber-50',
       iconColor: 'text-amber-500',

@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   Wallet, X, FileText, Check, Clock, IndianRupee,
   Search, ChevronDown, ChevronLeft, ChevronRight,
@@ -7,196 +8,15 @@ import {
 } from 'lucide-react';
 import PayoutRequestDetailsModal from './PayoutRequestDetailsModal';
 import DateRangePicker from '../common/DateRangePicker';
-import { isDateWithinRange } from '../../utils/dateFilterUtils';
-
-// Mock Payout Requests Dataset matching the provided design
-const initialPayouts = [
-  {
-    id: 1,
-    requestId: 'PR20260831001',
-    name: 'Rajesh Kumar',
-    email: 'rajesh@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&auto=format&fit=crop&q=80',
-    requestType: 'Commission',
-    amount: '5,200',
-    paymentMethod: 'Bank Transfer',
-    requestedOn: '31 Aug 2026, 10:24 AM',
-    status: 'Approved',
-    processedOn: '31 Aug 2026, 04:10 PM',
-    bankAccount: 'HDFC Bank - •••• 4821',
-    ifsc: 'HDFC0001234',
-  },
-  {
-    id: 2,
-    requestId: 'PR20260831002',
-    name: 'Priya Sharma',
-    email: 'priya@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=120&auto=format&fit=crop&q=80',
-    requestType: 'Wallet Withdrawal',
-    amount: '2,500',
-    paymentMethod: 'UPI',
-    requestedOn: '31 Aug 2026, 09:12 AM',
-    status: 'Pending',
-    processedOn: '-',
-    bankAccount: 'priya@okhdfcbank',
-    ifsc: '-',
-  },
-  {
-    id: 3,
-    requestId: 'PR20260830015',
-    name: 'Arjun Mehta',
-    email: 'arjun@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=120&auto=format&fit=crop&q=80',
-    requestType: 'Commission',
-    amount: '7,800',
-    paymentMethod: 'Bank Transfer',
-    requestedOn: '30 Aug 2026, 04:20 PM',
-    status: 'Rejected',
-    processedOn: '30 Aug 2026, 06:15 PM',
-    bankAccount: 'ICICI Bank - •••• 9912',
-    ifsc: 'ICIC0005678',
-    rejectReason: 'KYC bank verification mismatch.',
-  },
-  {
-    id: 4,
-    requestId: 'PR20260830014',
-    name: 'Sneha Iyer',
-    email: 'sneha@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=120&auto=format&fit=crop&q=80',
-    requestType: 'Rank Bonus',
-    amount: '10,000',
-    paymentMethod: 'Bank Transfer',
-    requestedOn: '30 Aug 2026, 11:05 AM',
-    status: 'Approved',
-    processedOn: '30 Aug 2026, 03:40 PM',
-    bankAccount: 'SBI - •••• 3341',
-    ifsc: 'SBIN0008812',
-  },
-  {
-    id: 5,
-    requestId: 'PR20260829011',
-    name: 'Vikram Singh',
-    email: 'vikram@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&auto=format&fit=crop&q=80',
-    requestType: 'Referral Commission',
-    amount: '3,200',
-    paymentMethod: 'UPI',
-    requestedOn: '29 Aug 2026, 03:40 PM',
-    status: 'Pending',
-    processedOn: '-',
-    bankAccount: 'vikram@okaxis',
-    ifsc: '-',
-  },
-  {
-    id: 6,
-    requestId: 'PR20260829010',
-    name: 'Amit Verma',
-    email: 'amit@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120&auto=format&fit=crop&q=80',
-    requestType: 'Commission',
-    amount: '4,750',
-    paymentMethod: 'Bank Transfer',
-    requestedOn: '29 Aug 2026, 12:18 PM',
-    status: 'Approved',
-    processedOn: '29 Aug 2026, 05:20 PM',
-    bankAccount: 'Axis Bank - •••• 6612',
-    ifsc: 'UTIB0002145',
-  },
-  {
-    id: 7,
-    requestId: 'PR20260828008',
-    name: 'Kavya Nair',
-    email: 'kavya@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=120&auto=format&fit=crop&q=80',
-    requestType: 'Wallet Withdrawal',
-    amount: '1,800',
-    paymentMethod: 'UPI',
-    requestedOn: '28 Aug 2026, 09:55 AM',
-    status: 'Pending',
-    processedOn: '-',
-    bankAccount: 'kavya@paytm',
-    ifsc: '-',
-  },
-  {
-    id: 8,
-    requestId: 'PR20260828007',
-    name: 'Manish Gupta',
-    email: 'manish@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=120&auto=format&fit=crop&q=80',
-    requestType: 'Rank Bonus',
-    amount: '12,000',
-    paymentMethod: 'Bank Transfer',
-    requestedOn: '28 Aug 2026, 08:30 AM',
-    status: 'Approved',
-    processedOn: '28 Aug 2026, 12:10 PM',
-    bankAccount: 'Kotak Bank - •••• 4421',
-    ifsc: 'KKBK0000412',
-  },
-  {
-    id: 9,
-    requestId: 'PR20260827005',
-    name: 'Pooja Das',
-    email: 'pooja@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=120&auto=format&fit=crop&q=80',
-    requestType: 'Commission',
-    amount: '6,300',
-    paymentMethod: 'UPI',
-    requestedOn: '27 Aug 2026, 06:45 PM',
-    status: 'Rejected',
-    processedOn: '27 Aug 2026, 08:20 PM',
-    bankAccount: 'pooja@ybl',
-    ifsc: '-',
-    rejectReason: 'Suspicious activity flagged by automated risk check.',
-  },
-  {
-    id: 10,
-    requestId: 'PR20260827004',
-    name: 'Rohan Patel',
-    email: 'rohan@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=120&auto=format&fit=crop&q=80',
-    requestType: 'Referral Commission',
-    amount: '2,950',
-    paymentMethod: 'UPI',
-    requestedOn: '27 Aug 2026, 02:15 PM',
-    status: 'Approved',
-    processedOn: '27 Aug 2026, 04:35 PM',
-    bankAccount: 'rohan@okhdfcbank',
-    ifsc: '-',
-  },
-  {
-    id: 11,
-    requestId: 'PR20260826002',
-    name: 'Ananya Roy',
-    email: 'ananya@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80',
-    requestType: 'Commission',
-    amount: '3,400',
-    paymentMethod: 'Bank Transfer',
-    requestedOn: '26 Aug 2026, 04:10 PM',
-    status: 'Approved',
-    processedOn: '26 Aug 2026, 06:00 PM',
-    bankAccount: 'HDFC Bank - •••• 1192',
-    ifsc: 'HDFC0001234',
-  },
-  {
-    id: 12,
-    requestId: 'PR20260825001',
-    name: 'Suresh Raina',
-    email: 'suresh@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1501196354995-cbb51c65aaea?w=120&auto=format&fit=crop&q=80',
-    requestType: 'Wallet Withdrawal',
-    amount: '1,500',
-    paymentMethod: 'UPI',
-    requestedOn: '25 Aug 2026, 11:45 AM',
-    status: 'Pending',
-    processedOn: '-',
-    bankAccount: 'suresh@sbi',
-    ifsc: '-',
-  }
-];
+import { DashboardAvatar } from './DashboardAvatar';
+import { fetchDashboardPayoutsModal } from '../../redux/slices/dashboardSlice';
 
 export default function PayoutRequestsModal({ isOpen, onClose }) {
-  const [payouts, setPayouts] = useState(initialPayouts);
+  const dispatch = useDispatch();
+  const { records: payouts, total: totalFilteredCount, summary, loading } = useSelector(
+    (state) => state.dashboard.payoutsModal
+  );
+
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All Status');
   const [typeFilter, setTypeFilter] = useState('All Types');
@@ -237,32 +57,37 @@ export default function PayoutRequestsModal({ isOpen, onClose }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, selectedPayout, onClose]);
 
-  const filteredPayouts = useMemo(() => {
-    return payouts.filter((item) => {
-      const matchesSearch =
-        item.requestId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.bankAccount.toLowerCase().includes(searchQuery.toLowerCase());
+  useEffect(() => {
+    if (!isOpen) return;
+    const timer = setTimeout(() => {
+      dispatch(
+        fetchDashboardPayoutsModal({
+          search: searchQuery,
+          status: statusFilter,
+          type: typeFilter,
+          dateRange: dateRangeFilter,
+          page: currentPage,
+          limit: itemsPerPage,
+        })
+      );
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [isOpen, searchQuery, statusFilter, typeFilter, dateRangeFilter, currentPage, dispatch]);
 
-      const matchesStatus =
-        statusFilter === 'All Status' || item.status.toLowerCase() === statusFilter.toLowerCase();
+  const filteredPayouts = payouts;
+  const totalRequestsCount = totalFilteredCount;
+  const totalPages = Math.max(1, Math.ceil(totalFilteredCount / itemsPerPage));
+  const currentRecords = payouts;
+  const pageNumbers = useMemo(
+    () => Array.from({ length: Math.min(totalPages, 5) }, (_, i) => i + 1),
+    [totalPages]
+  );
 
-      const matchesType =
-        typeFilter === 'All Types' || item.requestType.toLowerCase() === typeFilter.toLowerCase();
-
-      const matchesDate = isDateWithinRange(item.requestedOn, dateRangeFilter);
-
-      return matchesSearch && matchesStatus && matchesType && matchesDate;
-    });
-  }, [payouts, searchQuery, statusFilter, typeFilter, dateRangeFilter]);
-
-  const totalRequestsCount = 42;
-  const totalPages = Math.ceil(filteredPayouts.length / itemsPerPage) || 1;
-  const currentRecords = useMemo(() => {
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    return filteredPayouts.slice(startIndex, startIndex + itemsPerPage);
-  }, [filteredPayouts, currentPage, itemsPerPage]);
+  const summaryDenom = summary.total > 0 ? summary.total : 1;
+  const pctApproved = summary.total > 0 ? Math.round((summary.approved * 100) / summaryDenom) : 0;
+  const pctPending = summary.total > 0 ? Math.round((summary.pending * 100) / summaryDenom) : 0;
+  const pctRejected = summary.total > 0 ? Math.round((summary.rejected * 100) / summaryDenom) : 0;
+  const totalAmountVisible = Number(summary.totalAmount || 0);
 
   const handleReset = () => {
     setSearchQuery('');
@@ -418,7 +243,7 @@ export default function PayoutRequestsModal({ isOpen, onClose }) {
                   Total Requests
                 </span>
                 <span className="text-[17px] md:text-[18px] font-black text-slate-900 group-hover:text-indigo-950 transition-colors leading-tight">
-                  42
+                  {summary.total}
                 </span>
               </div>
             </div>
@@ -434,11 +259,11 @@ export default function PayoutRequestsModal({ isOpen, onClose }) {
                   Approved
                 </span>
                 <span className="text-[17px] md:text-[18px] font-black text-slate-900 group-hover:text-emerald-950 transition-colors leading-tight">
-                  28
+                  {summary.approved}
                 </span>
               </div>
               <span className="relative z-10 ml-auto text-[11px] md:text-[11.5px] font-bold text-slate-400 group-hover:text-emerald-600 transition-colors">
-                67%
+                {pctApproved}%
               </span>
             </div>
 
@@ -453,11 +278,11 @@ export default function PayoutRequestsModal({ isOpen, onClose }) {
                   Pending
                 </span>
                 <span className="text-[17px] md:text-[18px] font-black text-slate-900 group-hover:text-amber-950 transition-colors leading-tight">
-                  8
+                  {summary.pending}
                 </span>
               </div>
               <span className="relative z-10 ml-auto text-[11px] md:text-[11.5px] font-bold text-slate-400 group-hover:text-amber-600 transition-colors">
-                19%
+                {pctPending}%
               </span>
             </div>
 
@@ -472,11 +297,11 @@ export default function PayoutRequestsModal({ isOpen, onClose }) {
                   Rejected
                 </span>
                 <span className="text-[17px] md:text-[18px] font-black text-slate-900 group-hover:text-rose-950 transition-colors leading-tight">
-                  6
+                  {summary.rejected}
                 </span>
               </div>
               <span className="relative z-10 ml-auto text-[11px] md:text-[11.5px] font-bold text-slate-400 group-hover:text-rose-600 transition-colors">
-                14%
+                {pctRejected}%
               </span>
             </div>
 
@@ -491,7 +316,7 @@ export default function PayoutRequestsModal({ isOpen, onClose }) {
                   Total Payout Amount
                 </span>
                 <span className="text-[15px] md:text-[16.5px] font-black text-slate-900 group-hover:text-blue-950 transition-colors leading-tight whitespace-nowrap">
-                  ₹ 1,24,500
+                  ₹ {Math.round(totalAmountVisible).toLocaleString('en-IN')}
                 </span>
               </div>
             </div>
@@ -562,7 +387,6 @@ export default function PayoutRequestsModal({ isOpen, onClose }) {
                   setCurrentPage(1);
                 }}
                 placeholder="Select date range"
-                initialMonth={new Date(2026, 7, 1)}
               />
 
               {/* Reset */}
@@ -651,7 +475,13 @@ export default function PayoutRequestsModal({ isOpen, onClose }) {
                   <col style={{ width: '65px' }} />
                 </colgroup>
                 <tbody className="divide-y divide-indigo-100/30">
-                  {currentRecords.length === 0 ? (
+                  {loading && currentRecords.length === 0 ? (
+                    <tr>
+                      <td colSpan="10" className="py-10 text-center text-slate-400 font-medium">
+                        Loading payout requests...
+                      </td>
+                    </tr>
+                  ) : currentRecords.length === 0 ? (
                     <tr>
                       <td colSpan="10" className="py-10 text-center text-slate-400 font-medium">
                         No payout requests found matching your criteria.
@@ -671,11 +501,7 @@ export default function PayoutRequestsModal({ isOpen, onClose }) {
                         </td>
                         <td className="py-2.5 px-2 min-w-0">
                           <div className="flex items-center gap-2">
-                            <img
-                              src={item.avatar}
-                              alt={item.name}
-                              className="w-7 h-7 rounded-full object-cover shrink-0 border border-slate-200/80 transition-transform duration-300 group-hover:scale-110 group-hover:shadow-xs"
-                            />
+                            <DashboardAvatar src={item.avatar} name={item.name} />
                             <div className="flex flex-col min-w-0">
                               <span className="font-bold text-slate-900 group-hover:text-indigo-950 transition-colors leading-tight truncate">
                                 {item.name}
@@ -738,11 +564,7 @@ export default function PayoutRequestsModal({ isOpen, onClose }) {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <img
-                        src={item.avatar}
-                        alt={item.name}
-                        className="w-7 h-7 rounded-full object-cover shrink-0 border border-slate-200/80 transition-transform duration-300 group-hover:scale-110"
-                      />
+                      <DashboardAvatar src={item.avatar} name={item.name} />
                       <div className="flex flex-col min-w-0">
                         <span className="text-[12.5px] font-bold text-slate-900 group-hover:text-indigo-600 transition-colors leading-tight truncate">
                           {item.name}
@@ -805,7 +627,7 @@ export default function PayoutRequestsModal({ isOpen, onClose }) {
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
 
-            {[1, 2, 3, 4, 5].map((pageNum) => (
+            {pageNumbers.map((pageNum) => (
               <button
                 key={pageNum}
                 onClick={() => setCurrentPage(pageNum)}
@@ -821,7 +643,7 @@ export default function PayoutRequestsModal({ isOpen, onClose }) {
 
             <button
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-              disabled={currentPage === totalPages || currentPage === 5}
+              disabled={currentPage === totalPages}
               className="w-7 h-7 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
               <ChevronRight className="w-3.5 h-3.5" />

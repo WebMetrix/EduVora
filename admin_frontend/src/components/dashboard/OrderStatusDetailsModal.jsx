@@ -7,6 +7,8 @@ import {
   ShieldCheck, Layers, ArrowUpRight
 } from 'lucide-react';
 
+import { DashboardAvatar } from './DashboardAvatar';
+
 export default function OrderStatusDetailsModal({ order, isOpen, onClose }) {
   const [activeTab, setActiveTab] = useState('order-info');
   const contentRef = useRef(null);
@@ -33,26 +35,25 @@ export default function OrderStatusDetailsModal({ order, isOpen, onClose }) {
 
   if (!isOpen || !order || typeof document === 'undefined') return null;
 
-  // Resolve order fields with realistic defaults matching Image 2
-  const orderId = order.orderId || 'OR20260831001';
-  const userName = order.name || order.userName || 'Rajesh Kumar';
-  const userId = order.userId || 'EVU001248';
-  const avatar = order.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&auto=format&fit=crop&q=80';
-  const email = order.email || (userName ? `${userName.toLowerCase().replace(/\s+/g, '')}@gmail.com` : 'rajesh@gmail.com');
-  const mobile = order.mobile || '+91 98765 43210';
-  const orderDate = order.orderDate || order.date || '31 Aug 2026, 10:24 AM';
-  const status = order.status || order.orderStatus || 'Completed';
-  const packageName = order.package || 'Business Starter';
-  const amount = order.amount ? String(order.amount).replace(/[^0-9,]/g, '') : '5,200';
-  const paymentMethod = order.paymentMethod || 'UPI';
+  const orderId = order.orderId || '-';
+  const userName = order.name || order.userName || 'Customer';
+  const userId = order.userId || '-';
+  const avatar = order.avatar || null;
+  const email = order.email || '-';
+  const mobile = order.mobile || '-';
+  const orderDate = order.orderDate || order.date || '-';
+  const status = order.status || order.orderStatus || 'Pending';
+  const packageName = order.package || 'Package';
+  const amount = order.amount ? String(order.amount).replace(/[^0-9,]/g, '') : '0';
+  const paymentMethod = order.paymentMethod || 'Not Selected';
   const paymentStatus = order.paymentStatus || (status === 'Completed' ? 'Paid' : status === 'Cancelled' ? 'Refunded' : 'Pending');
-  const txnId = order.txnId || 'UPI312456789012';
-  const shippingAddress = order.shippingAddress || 'A-502, Sunrise Apartments\nAndheri West, Mumbai - 400053\nMaharashtra, India';
-  const deliveryStatus = order.deliveryStatus || 'Delivered';
-  const deliveredOn = order.deliveredOn || '02 Sep 2026, 11:30 AM';
-  const trackingId = order.trackingId || 'DTDC1234567890';
-  const courierPartner = order.courierPartner || 'DTDC';
-  const customerNotes = order.customerNotes || 'Looking forward to start learning. Thanks!';
+  const txnId = order.txnId || '-';
+  const shippingAddress = order.shippingAddress || order.address || '-';
+  const deliveryStatus = order.deliveryStatus || (status === 'Completed' ? 'Activated' : 'Pending');
+  const deliveredOn = order.deliveredOn || orderDate;
+  const trackingId = order.trackingId || '-';
+  const courierPartner = order.courierPartner || '-';
+  const customerNotes = order.customerNotes || '-';
 
   const tabs = [
     { id: 'order-info', label: 'Order Information' },
@@ -138,10 +139,10 @@ export default function OrderStatusDetailsModal({ order, isOpen, onClose }) {
             <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               {/* Left: User Avatar + Name + ID + Email + Phone */}
               <div className="flex items-center gap-3 min-w-0">
-                <img
+                <DashboardAvatar
                   src={avatar}
-                  alt={userName}
-                  className="w-11 h-11 sm:w-12 sm:h-12 rounded-full object-cover border-2 border-indigo-100 shadow-2xs shrink-0 group-hover:scale-105 transition-transform duration-300"
+                  name={userName}
+                  className="w-11 h-11 sm:w-12 sm:h-12 border-2 border-indigo-100"
                 />
                 <div className="flex flex-col min-w-0">
                   <div className="flex items-center gap-2">

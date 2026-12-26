@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   ShoppingBag, X, FileText, Check, Clock, IndianRupee,
   Search, ChevronDown, ChevronLeft, ChevronRight,
@@ -7,186 +8,20 @@ import {
 } from 'lucide-react';
 import OrderStatusDetailsModal from './OrderStatusDetailsModal';
 import DateRangePicker from '../common/DateRangePicker';
-import { isDateWithinRange } from '../../utils/dateFilterUtils';
-
-// Mock Order Status Dataset matching the provided design
-const initialOrders = [
-  {
-    id: 1,
-    orderId: 'OR20260831001',
-    name: 'Rajesh Kumar',
-    email: 'rajesh@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&auto=format&fit=crop&q=80',
-    package: 'Business Starter',
-    amount: '5,200',
-    paymentMethod: 'UPI',
-    orderDate: '31 Aug 2026, 10:24 AM',
-    status: 'Completed',
-    paymentStatus: 'Paid',
-    txnId: 'TXN-98471920',
-  },
-  {
-    id: 2,
-    orderId: 'OR20260831002',
-    name: 'Priya Sharma',
-    email: 'priya@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=120&auto=format&fit=crop&q=80',
-    package: 'Growth Pack',
-    amount: '2,500',
-    paymentMethod: 'Credit Card',
-    orderDate: '31 Aug 2026, 09:12 AM',
-    status: 'Processing',
-    paymentStatus: 'Paid',
-    txnId: 'TXN-98471921',
-  },
-  {
-    id: 3,
-    orderId: 'OR20260830015',
-    name: 'Arjun Mehta',
-    email: 'arjun@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?w=120&auto=format&fit=crop&q=80',
-    package: 'Premium Pack',
-    amount: '7,800',
-    paymentMethod: 'Net Banking',
-    orderDate: '30 Aug 2026, 04:20 PM',
-    status: 'Cancelled',
-    paymentStatus: 'Refunded',
-    txnId: 'TXN-98471922',
-  },
-  {
-    id: 4,
-    orderId: 'OR20260830014',
-    name: 'Sneha Iyer',
-    email: 'sneha@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=120&auto=format&fit=crop&q=80',
-    package: 'Business Starter',
-    amount: '10,000',
-    paymentMethod: 'UPI',
-    orderDate: '30 Aug 2026, 11:05 AM',
-    status: 'Completed',
-    paymentStatus: 'Paid',
-    txnId: 'TXN-98471923',
-  },
-  {
-    id: 5,
-    orderId: 'OR20260829011',
-    name: 'Vikram Singh',
-    email: 'vikram@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&auto=format&fit=crop&q=80',
-    package: 'Growth Pack',
-    amount: '3,200',
-    paymentMethod: 'Wallet',
-    orderDate: '29 Aug 2026, 03:40 PM',
-    status: 'Processing',
-    paymentStatus: 'Pending',
-    txnId: 'TXN-98471924',
-  },
-  {
-    id: 6,
-    orderId: 'OR20260829010',
-    name: 'Amit Verma',
-    email: 'amit@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120&auto=format&fit=crop&q=80',
-    package: 'Premium Pack',
-    amount: '4,750',
-    paymentMethod: 'Credit Card',
-    orderDate: '29 Aug 2026, 12:18 PM',
-    status: 'Completed',
-    paymentStatus: 'Paid',
-    txnId: 'TXN-98471925',
-  },
-  {
-    id: 7,
-    orderId: 'OR20260828008',
-    name: 'Kavya Nair',
-    email: 'kavya@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=120&auto=format&fit=crop&q=80',
-    package: 'Business Starter',
-    amount: '1,800',
-    paymentMethod: 'UPI',
-    orderDate: '28 Aug 2026, 09:55 AM',
-    status: 'Processing',
-    paymentStatus: 'Pending',
-    txnId: 'TXN-98471926',
-  },
-  {
-    id: 8,
-    orderId: 'OR20260828007',
-    name: 'Manish Gupta',
-    email: 'manish@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=120&auto=format&fit=crop&q=80',
-    package: 'Growth Pack',
-    amount: '12,000',
-    paymentMethod: 'Net Banking',
-    orderDate: '28 Aug 2026, 08:30 AM',
-    status: 'Completed',
-    paymentStatus: 'Paid',
-    txnId: 'TXN-98471927',
-  },
-  {
-    id: 9,
-    orderId: 'OR20260827005',
-    name: 'Pooja Das',
-    email: 'pooja@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=120&auto=format&fit=crop&q=80',
-    package: 'Premium Pack',
-    amount: '6,300',
-    paymentMethod: 'UPI',
-    orderDate: '27 Aug 2026, 06:45 PM',
-    status: 'Cancelled',
-    paymentStatus: 'Refunded',
-    txnId: 'TXN-98471928',
-  },
-  {
-    id: 10,
-    orderId: 'OR20260827004',
-    name: 'Rohan Patel',
-    email: 'rohan@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?w=120&auto=format&fit=crop&q=80',
-    package: 'Business Starter',
-    amount: '2,950',
-    paymentMethod: 'Wallet',
-    orderDate: '27 Aug 2026, 02:15 PM',
-    status: 'Completed',
-    paymentStatus: 'Paid',
-    txnId: 'TXN-98471929',
-  },
-  {
-    id: 11,
-    orderId: 'OR20260826002',
-    name: 'Ananya Roy',
-    email: 'ananya@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80',
-    package: 'Growth Pack',
-    amount: '4,500',
-    paymentMethod: 'UPI',
-    orderDate: '26 Aug 2026, 04:10 PM',
-    status: 'Completed',
-    paymentStatus: 'Paid',
-    txnId: 'TXN-98471930',
-  },
-  {
-    id: 12,
-    orderId: 'OR20260825001',
-    name: 'Suresh Raina',
-    email: 'suresh@gmail.com',
-    avatar: 'https://images.unsplash.com/photo-1501196354995-cbb51c65aaea?w=120&auto=format&fit=crop&q=80',
-    package: 'Premium Pack',
-    amount: '8,200',
-    paymentMethod: 'Net Banking',
-    orderDate: '25 Aug 2026, 11:45 AM',
-    status: 'Processing',
-    paymentStatus: 'Pending',
-    txnId: 'TXN-98471931',
-  }
-];
+import { DashboardAvatar, DynamicPackageBadge } from './DashboardAvatar';
+import { fetchDashboardOrdersModal } from '../../redux/slices/dashboardSlice';
 
 export default function OrderStatusModal({ isOpen, onClose }) {
-  const [orders, setOrders] = useState(initialOrders);
+  const dispatch = useDispatch();
+  const { records: orders, total: totalFilteredCount, summary, loading } = useSelector(
+    (state) => state.dashboard.ordersModal
+  );
+  const packages = useSelector((state) => state.dashboard.lookups?.packages || []);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All Status');
   const [paymentFilter, setPaymentFilter] = useState('Payment Status');
-  const [packageFilter, setPackageFilter] = useState('All Packages');
+  const [packageFilter, setPackageFilter] = useState('all');
   const [dateRangeFilter, setDateRangeFilter] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedOrder, setSelectedOrder] = useState(null);
@@ -224,41 +59,44 @@ export default function OrderStatusModal({ isOpen, onClose }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, selectedOrder, onClose]);
 
-  const filteredOrders = useMemo(() => {
-    return orders.filter((order) => {
-      const matchesSearch =
-        order.orderId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        order.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        order.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        order.package.toLowerCase().includes(searchQuery.toLowerCase());
+  useEffect(() => {
+    if (!isOpen) return;
+    const timer = setTimeout(() => {
+      dispatch(
+        fetchDashboardOrdersModal({
+          search: searchQuery,
+          status: statusFilter,
+          paymentStatus: paymentFilter,
+          packageId: packageFilter,
+          dateRange: dateRangeFilter,
+          page: currentPage,
+          limit: itemsPerPage,
+        })
+      );
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [isOpen, searchQuery, statusFilter, paymentFilter, packageFilter, dateRangeFilter, currentPage, dispatch]);
 
-      const matchesStatus =
-        statusFilter === 'All Status' || order.status.toLowerCase() === statusFilter.toLowerCase();
+  const filteredOrders = orders;
+  const totalOrdersCount = totalFilteredCount;
+  const totalPages = Math.max(1, Math.ceil(totalFilteredCount / itemsPerPage));
+  const currentRecords = orders;
+  const pageNumbers = useMemo(
+    () => Array.from({ length: Math.min(totalPages, 5) }, (_, i) => i + 1),
+    [totalPages]
+  );
 
-      const matchesPayment =
-        paymentFilter === 'Payment Status' || order.paymentStatus.toLowerCase() === paymentFilter.toLowerCase();
-
-      const matchesPackage =
-        packageFilter === 'All Packages' || order.package.toLowerCase() === packageFilter.toLowerCase();
-
-      const matchesDate = isDateWithinRange(order.orderDate, dateRangeFilter);
-
-      return matchesSearch && matchesStatus && matchesPayment && matchesPackage && matchesDate;
-    });
-  }, [orders, searchQuery, statusFilter, paymentFilter, packageFilter, dateRangeFilter]);
-
-  const totalOrdersCount = 128;
-  const totalPages = Math.ceil(filteredOrders.length / itemsPerPage) || 1;
-  const currentRecords = useMemo(() => {
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    return filteredOrders.slice(startIndex, startIndex + itemsPerPage);
-  }, [filteredOrders, currentPage, itemsPerPage]);
+  const summaryDenom = summary.total > 0 ? summary.total : 1;
+  const pctCompleted = summary.total > 0 ? Math.round((summary.completed * 100) / summaryDenom) : 0;
+  const pctPending = summary.total > 0 ? Math.round((summary.pending * 100) / summaryDenom) : 0;
+  const pctCancelled = summary.total > 0 ? Math.round(((summary.failed + summary.refunded) * 100) / summaryDenom) : 0;
+  const totalOrderAmountVisible = Number(summary.totalAmount || 0);
 
   const handleReset = () => {
     setSearchQuery('');
     setStatusFilter('All Status');
     setPaymentFilter('Payment Status');
-    setPackageFilter('All Packages');
+    setPackageFilter('all');
     setDateRangeFilter(null);
     setCurrentPage(1);
   };
@@ -340,29 +178,7 @@ export default function OrderStatusModal({ isOpen, onClose }) {
     }
   };
 
-  const getPackageBadge = (pkg) => {
-    switch (pkg) {
-      case 'Business Starter':
-        return (
-          <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-50 text-blue-600 border border-blue-200/60 whitespace-nowrap">
-            Business Starter
-          </span>
-        );
-      case 'Growth Pack':
-        return (
-          <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold bg-purple-50 text-purple-600 border border-purple-200/60 whitespace-nowrap">
-            Growth Pack
-          </span>
-        );
-      case 'Premium Pack':
-      default:
-        return (
-          <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-600 border border-amber-200/60 whitespace-nowrap">
-            Premium Pack
-          </span>
-        );
-    }
-  };
+  const getPackageBadge = (pkg) => <DynamicPackageBadge pkg={pkg} />;
 
   const renderDateTime = (dateTimeStr) => {
     if (!dateTimeStr || dateTimeStr === '-') {
@@ -427,7 +243,7 @@ export default function OrderStatusModal({ isOpen, onClose }) {
                   Total Orders
                 </span>
                 <span className="text-[17px] md:text-[18px] font-black text-slate-900 group-hover:text-indigo-950 transition-colors leading-tight">
-                  128
+                  {summary.total}
                 </span>
               </div>
             </div>
@@ -443,15 +259,15 @@ export default function OrderStatusModal({ isOpen, onClose }) {
                   Completed
                 </span>
                 <span className="text-[17px] md:text-[18px] font-black text-slate-900 group-hover:text-emerald-950 transition-colors leading-tight">
-                  92
+                  {summary.completed}
                 </span>
               </div>
               <span className="relative z-10 ml-auto text-[11px] md:text-[11.5px] font-bold text-slate-400 group-hover:text-emerald-600 transition-colors">
-                72%
+                {pctCompleted}%
               </span>
             </div>
 
-            {/* Card 3: Processing */}
+            {/* Card 3: Pending */}
             <div className="relative overflow-hidden rounded-xl md:rounded-2xl bg-linear-to-br from-white/95 to-amber-50/40 backdrop-blur-xl border border-amber-100/70 p-2.5 md:p-3 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_25px_rgb(245,158,11,0.15)] hover:border-amber-300 hover:-translate-y-0.5 md:hover:-translate-y-1 transition-all duration-300 group flex items-center gap-2.5">
               <div className="absolute top-0 right-0 w-28 h-28 bg-amber-400/15 rounded-full blur-[40px] -translate-y-1/2 translate-x-1/3 pointer-events-none group-hover:scale-125 transition-transform duration-700" />
               <div className="relative z-10 w-7 h-7 md:w-8 md:h-8 rounded-full bg-amber-400 text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
@@ -459,18 +275,18 @@ export default function OrderStatusModal({ isOpen, onClose }) {
               </div>
               <div className="relative z-10 min-w-0">
                 <span className="block text-[10px] md:text-[10.5px] font-semibold text-slate-500 group-hover:text-slate-700 transition-colors truncate">
-                  Processing
+                  Pending
                 </span>
                 <span className="text-[17px] md:text-[18px] font-black text-slate-900 group-hover:text-amber-950 transition-colors leading-tight">
-                  18
+                  {summary.pending}
                 </span>
               </div>
               <span className="relative z-10 ml-auto text-[11px] md:text-[11.5px] font-bold text-slate-400 group-hover:text-amber-600 transition-colors">
-                14%
+                {pctPending}%
               </span>
             </div>
 
-            {/* Card 4: Cancelled */}
+            {/* Card 4: Failed / Cancelled */}
             <div className="relative overflow-hidden rounded-xl md:rounded-2xl bg-linear-to-br from-white/95 to-rose-50/40 backdrop-blur-xl border border-rose-100/70 p-2.5 md:p-3 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_25px_rgb(244,63,94,0.15)] hover:border-rose-300 hover:-translate-y-0.5 md:hover:-translate-y-1 transition-all duration-300 group flex items-center gap-2.5">
               <div className="absolute top-0 right-0 w-28 h-28 bg-rose-400/15 rounded-full blur-[40px] -translate-y-1/2 translate-x-1/3 pointer-events-none group-hover:scale-125 transition-transform duration-700" />
               <div className="relative z-10 w-7 h-7 md:w-8 md:h-8 rounded-full bg-rose-500 text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
@@ -478,14 +294,14 @@ export default function OrderStatusModal({ isOpen, onClose }) {
               </div>
               <div className="relative z-10 min-w-0">
                 <span className="block text-[10px] md:text-[10.5px] font-semibold text-slate-500 group-hover:text-slate-700 transition-colors truncate">
-                  Cancelled
+                  Failed / Cancelled
                 </span>
                 <span className="text-[17px] md:text-[18px] font-black text-slate-900 group-hover:text-rose-950 transition-colors leading-tight">
-                  10
+                  {summary.failed + summary.refunded}
                 </span>
               </div>
               <span className="relative z-10 ml-auto text-[11px] md:text-[11.5px] font-bold text-slate-400 group-hover:text-rose-600 transition-colors">
-                8%
+                {pctCancelled}%
               </span>
             </div>
 
@@ -500,7 +316,7 @@ export default function OrderStatusModal({ isOpen, onClose }) {
                   Total Order Amount
                 </span>
                 <span className="text-[15px] md:text-[16.5px] font-black text-slate-900 group-hover:text-blue-950 transition-colors leading-tight whitespace-nowrap">
-                  ₹ 6,42,850
+                  ₹ {Math.round(totalOrderAmountVisible).toLocaleString('en-IN')}
                 </span>
               </div>
             </div>
@@ -539,7 +355,8 @@ export default function OrderStatusModal({ isOpen, onClose }) {
                 >
                   <option value="All Status">All Status</option>
                   <option value="Completed">Completed</option>
-                  <option value="Processing">Processing</option>
+                  <option value="Pending">Pending</option>
+                  <option value="Failed">Failed</option>
                   <option value="Cancelled">Cancelled</option>
                 </select>
                 <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -558,6 +375,7 @@ export default function OrderStatusModal({ isOpen, onClose }) {
                   <option value="Payment Status">Payment Status</option>
                   <option value="Paid">Paid</option>
                   <option value="Pending">Pending</option>
+                  <option value="Failed">Failed</option>
                   <option value="Refunded">Refunded</option>
                 </select>
                 <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -573,10 +391,12 @@ export default function OrderStatusModal({ isOpen, onClose }) {
                   }}
                   className="appearance-none bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 md:py-2 pr-6 text-[11.5px] md:text-[12px] font-semibold text-slate-700 hover:border-slate-300 focus:outline-none focus:border-indigo-500 transition-colors shadow-2xs cursor-pointer"
                 >
-                  <option value="All Packages">All Packages</option>
-                  <option value="Business Starter">Business Starter</option>
-                  <option value="Growth Pack">Growth Pack</option>
-                  <option value="Premium Pack">Premium Pack</option>
+                  <option value="all">All Packages</option>
+                  {packages.map((p) => (
+                    <option key={p.packageId} value={p.packageId}>
+                      {p.packageName}
+                    </option>
+                  ))}
                 </select>
                 <ChevronDown className="w-3 h-3 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
@@ -590,7 +410,6 @@ export default function OrderStatusModal({ isOpen, onClose }) {
                   setCurrentPage(1);
                 }}
                 placeholder="Select date range"
-                initialMonth={new Date(2026, 7, 1)}
               />
 
               {/* Reset Button */}
@@ -680,7 +499,13 @@ export default function OrderStatusModal({ isOpen, onClose }) {
                   <col style={{ width: '65px' }} />
                 </colgroup>
                 <tbody className="divide-y divide-indigo-100/30">
-                  {currentRecords.length === 0 ? (
+                  {loading && currentRecords.length === 0 ? (
+                    <tr>
+                      <td colSpan="10" className="py-10 text-center text-slate-400 font-medium">
+                        Loading orders...
+                      </td>
+                    </tr>
+                  ) : currentRecords.length === 0 ? (
                     <tr>
                       <td colSpan="10" className="py-10 text-center text-slate-400 font-medium">
                         No orders found matching your criteria.
@@ -689,22 +514,18 @@ export default function OrderStatusModal({ isOpen, onClose }) {
                   ) : (
                     currentRecords.map((item, idx) => (
                       <tr
-                        key={item.id}
+                        key={item.numericOrderId || item.id}
                         className="group border-b border-indigo-100/30 hover:bg-white hover:shadow-md hover:-translate-y-0.5 hover:z-10 relative transition-all duration-300 cursor-pointer"
                       >
                         <td className="py-2.5 px-2 text-center text-slate-400 font-semibold text-[11px] rounded-l-xl">
                           {(currentPage - 1) * itemsPerPage + idx + 1}
                         </td>
-                        <td className="py-2.5 px-2 font-bold text-slate-800 group-hover:text-indigo-600 transition-colors whitespace-nowrap">
+                        <td className="py-2.5 px-2 font-bold text-slate-800 group-hover:text-indigo-600 transition-colors whitespace-nowrap truncate">
                           {item.orderId}
                         </td>
                         <td className="py-2.5 px-2 min-w-0">
                           <div className="flex items-center gap-2">
-                            <img
-                              src={item.avatar}
-                              alt={item.name}
-                              className="w-7 h-7 rounded-full object-cover shrink-0 border border-slate-200/80 transition-transform duration-300 group-hover:scale-110 group-hover:shadow-xs"
-                            />
+                            <DashboardAvatar src={item.avatar} name={item.name} />
                             <div className="flex flex-col min-w-0">
                               <span className="font-bold text-slate-900 group-hover:text-indigo-950 transition-colors leading-tight truncate">
                                 {item.name}
@@ -719,7 +540,7 @@ export default function OrderStatusModal({ isOpen, onClose }) {
                           {getPackageBadge(item.package)}
                         </td>
                         <td className="py-2.5 px-2 font-bold text-slate-800 whitespace-nowrap">
-                          ₹ {item.amount}
+                          {item.amount}
                         </td>
                         <td className="py-2.5 px-2 font-medium text-slate-700 whitespace-nowrap">
                           {item.paymentMethod}
@@ -769,11 +590,7 @@ export default function OrderStatusModal({ isOpen, onClose }) {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <img
-                        src={item.avatar}
-                        alt={item.name}
-                        className="w-7 h-7 rounded-full object-cover shrink-0 border border-slate-200/80 transition-transform duration-300 group-hover:scale-110"
-                      />
+                      <DashboardAvatar src={item.avatar} name={item.name} />
                       <div className="flex flex-col min-w-0">
                         <span className="text-[12.5px] font-bold text-slate-900 group-hover:text-indigo-600 transition-colors leading-tight truncate">
                           {item.name}
@@ -805,7 +622,7 @@ export default function OrderStatusModal({ isOpen, onClose }) {
                     </div>
                     <div>
                       <span className="text-slate-400 block text-[9.5px] font-bold uppercase">Amount & Method</span>
-                      <span className="font-bold text-slate-800">₹ {item.amount}</span>
+                      <span className="font-bold text-slate-800">{item.amount}</span>
                       <span className="text-slate-400 text-[10px] ml-1">({item.paymentMethod})</span>
                     </div>
                   </div>
@@ -836,7 +653,7 @@ export default function OrderStatusModal({ isOpen, onClose }) {
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
 
-            {[1, 2, 3, 4, 5].map((pageNum) => (
+            {pageNumbers.map((pageNum) => (
               <button
                 key={pageNum}
                 onClick={() => setCurrentPage(pageNum)}
@@ -850,22 +667,25 @@ export default function OrderStatusModal({ isOpen, onClose }) {
               </button>
             ))}
 
-            <span className="px-1 text-slate-400 text-xs">...</span>
+            {totalPages > 5 && (
+              <>
+                <span className="px-1 text-slate-400 text-xs">...</span>
+                <button
+                  onClick={() => setCurrentPage(totalPages)}
+                  className={`w-7 h-7 rounded-lg text-[11.5px] font-bold flex items-center justify-center transition-all cursor-pointer ${
+                    currentPage === totalPages
+                      ? 'bg-indigo-600 text-white shadow-2xs'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {totalPages}
+                </button>
+              </>
+            )}
 
             <button
-              onClick={() => setCurrentPage(13)}
-              className={`w-7 h-7 rounded-lg text-[11.5px] font-bold flex items-center justify-center transition-all cursor-pointer ${
-                currentPage === 13
-                  ? 'bg-indigo-600 text-white shadow-2xs'
-                  : 'text-slate-600 hover:bg-slate-100'
-              }`}
-            >
-              13
-            </button>
-
-            <button
-              onClick={() => setCurrentPage((p) => Math.min(13, p + 1))}
-              disabled={currentPage === 13}
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
               className="w-7 h-7 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
               <ChevronRight className="w-3.5 h-3.5" />

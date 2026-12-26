@@ -1,10 +1,11 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import ExcelJS from 'exceljs';
 import { CheckCircle2, Info, X } from 'lucide-react';
-import { isDateWithinRange } from '../../utils/dateFilterUtils';
+import api from '../../https/axios';
+import { fetchUserWallets } from '../../redux/slices/walletSlice';
 import UserWalletStatsCards from './UserWalletStatsCards';
 import UserWalletFiltersCard from './UserWalletFiltersCard';
 import UserWalletsTable from './UserWalletsTable';
@@ -13,14 +14,26 @@ import UserWalletDetailsModal from './UserWalletDetailsModal';
 const DEFAULT_FILTERS = {
   search: '',
   status: 'all',
-  packageName: 'all',
+  packageId: 'all',
   dateRange: null,
 };
 
+const toIsoDateParam = (val) => {
+  if (!val) return undefined;
+  const d = val instanceof Date ? val : new Date(val);
+  if (Number.isNaN(d.getTime())) return undefined;
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
 export default function UserWalletManagementSection() {
-  const { userWallets } = useSelector((state) => state.wallet);
-  const allWallets = userWallets?.items || [];
+  const dispatch = useDispatch();
+  const { userWallets, packages } = useSelector((state) => state.wallet);
+  const paginatedWallets = userWallets?.items || [];
   const summary = userWallets?.summary || {};
+  const pagination = userWallets?.pagination || { page: 1, limit: 10, total: 0, totalPages: 1 };
 
   const [draftFilters, setDraftFilters] = useState(DEFAULT_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(DEFAULT_FILTERS);
@@ -32,65 +45,46 @@ export default function UserWalletManagementSection() {
   const [exporting, setExporting] = useState(false);
   const [toast, setToast] = useState(null);
 
+  useEffect(() => {
+    dispatch(
+      fetchUserWallets({
+        ...appliedFilters,
+        sortDir,
+        page: currentPage,
+        limit: pageSize,
+      })
+    );
+  }, [dispatch, appliedFilters, sortDir, currentPage, pageSize]);
+
   const showToast = (type, message) => {
     setToast({ type, message });
     setTimeout(() => setToast(null), 3500);
   };
 
-  const packageOptions = useMemo(() => {
-    const names = Array.from(new Set(allWallets.map((w) => w.packageName).filter(Boolean)));
-    return [
+  const packageOptions = useMemo(
+    () => [
       { label: 'All Packages', value: 'all' },
-      ...names.map((name) => ({ label: name, value: name })),
-    ];
-  }, [allWallets]);
-
-  const filteredWallets = useMemo(() => {
-    const q = (appliedFilters.search || '').trim().toLowerCase();
-    const list = allWallets.filter((w) => {
-      if (q) {
-        const hay = `${w.memberId} ${w.name} ${w.email} ${w.mobile}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      if (appliedFilters.status !== 'all' && w.walletStatus !== appliedFilters.status) {
-        return false;
-      }
-      if (
-        appliedFilters.packageName !== 'all' &&
-        w.packageName !== appliedFilters.packageName
-      ) {
-        return false;
-      }
-      if (appliedFilters.dateRange && !isDateWithinRange(w.joinedDate, appliedFilters.dateRange)) {
-        return false;
-      }
-      return true;
-    });
-
-    if (!sortDir) return list;
-    return [...list].sort((a, b) =>
-      sortDir === 'asc'
-        ? a.name.localeCompare(b.name)
-        : b.name.localeCompare(a.name)
-    );
-  }, [allWallets, appliedFilters, sortDir]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredWallets.length / pageSize));
-  const safePage = Math.min(currentPage, totalPages);
-  const paginatedWallets = filteredWallets.slice(
-    (safePage - 1) * pageSize,
-    safePage * pageSize
+      ...(packages || []).map((pkg) => ({
+        label: pkg.packageName,
+        value: String(pkg.packageId),
+      })),
+    ],
+    [packages]
   );
+
+  const totalPages = Math.max(1, Number(pagination.totalPages || 1));
+  const safePage = Math.min(currentPage, totalPages);
+  const totalRecords = Number(pagination.total ?? paginatedWallets.length);
 
   const hasActiveFilters =
     Boolean(appliedFilters.search.trim()) ||
     appliedFilters.status !== 'all' ||
-    appliedFilters.packageName !== 'all' ||
+    appliedFilters.packageId !== 'all' ||
     Boolean(appliedFilters.dateRange?.startDate || appliedFilters.dateRange?.endDate);
 
   const displayTotalCount = hasActiveFilters
-    ? filteredWallets.length
-    : summary.totalUsers || filteredWallets.length;
+    ? totalRecords
+    : summary.totalUsers ?? totalRecords;
 
   const handleFieldChange = (field, val) => {
     setDraftFilters((prev) => ({ ...prev, [field]: val }));
@@ -111,6 +105,7 @@ export default function UserWalletManagementSection() {
 
   const handleToggleSortName = () => {
     setSortDir((prev) => (prev === 'asc' ? 'desc' : prev === 'desc' ? null : 'asc'));
+    setCurrentPage(1);
   };
 
   const handleToggleSelect = (memberId) => {
@@ -133,10 +128,23 @@ export default function UserWalletManagementSection() {
   const handleExport = async () => {
     try {
       setExporting(true);
+      const res = await api.get('/admin/wallet/users', {
+        params: {
+          search: appliedFilters.search?.trim() || undefined,
+          status: appliedFilters.status !== 'all' ? appliedFilters.status : undefined,
+          packageId: appliedFilters.packageId !== 'all' ? appliedFilters.packageId : undefined,
+          startDate: toIsoDateParam(appliedFilters.dateRange?.startDate),
+          endDate: toIsoDateParam(appliedFilters.dateRange?.endDate),
+          sortDir: sortDir || undefined,
+          page: 1,
+          limit: 5000,
+        },
+      });
+      const allMatched = res.data?.wallets || paginatedWallets;
       const exportRows =
         selectedIds.length > 0
-          ? filteredWallets.filter((w) => selectedIds.includes(w.memberId))
-          : filteredWallets;
+          ? allMatched.filter((w) => selectedIds.includes(w.memberId))
+          : allMatched;
 
       const workbook = new ExcelJS.Workbook();
       const worksheet = workbook.addWorksheet('User Wallets');
@@ -251,7 +259,7 @@ export default function UserWalletManagementSection() {
       {/* Row 3: User Wallets Table & Mobile Cards */}
       <UserWalletsTable
         wallets={paginatedWallets}
-        totalRecords={filteredWallets.length}
+        totalRecords={totalRecords}
         displayTotalCount={displayTotalCount}
         selectedIds={selectedIds}
         onToggleSelect={handleToggleSelect}

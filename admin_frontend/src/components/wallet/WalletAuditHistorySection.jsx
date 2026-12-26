@@ -1,10 +1,11 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import ExcelJS from 'exceljs';
 import { CheckCircle2, Info, X } from 'lucide-react';
-import { isDateWithinRange } from '../../utils/dateFilterUtils';
+import api from '../../https/axios';
+import { fetchWalletAuditHistory } from '../../redux/slices/walletSlice';
 import WalletAuditStatsCards from './WalletAuditStatsCards';
 import WalletAuditFiltersCard from './WalletAuditFiltersCard';
 import WalletAuditTable from './WalletAuditTable';
@@ -20,10 +21,22 @@ const DEFAULT_FILTERS = {
   maxAmount: '',
 };
 
+const toIsoDateParam = (val) => {
+  if (!val) return undefined;
+  const d = val instanceof Date ? val : new Date(val);
+  if (Number.isNaN(d.getTime())) return undefined;
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
 export default function WalletAuditHistorySection() {
+  const dispatch = useDispatch();
   const { auditHistoryLedger } = useSelector((state) => state.wallet);
-  const allLogs = auditHistoryLedger?.items || [];
+  const paginatedLogs = auditHistoryLedger?.items || [];
   const summary = auditHistoryLedger?.summary || {};
+  const pagination = auditHistoryLedger?.pagination || { page: 1, limit: 10, total: 0, totalPages: 1 };
 
   const [draftFilters, setDraftFilters] = useState(DEFAULT_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(DEFAULT_FILTERS);
@@ -33,74 +46,40 @@ export default function WalletAuditHistorySection() {
   const [exporting, setExporting] = useState(false);
   const [toast, setToast] = useState(null);
 
+  useEffect(() => {
+    dispatch(
+      fetchWalletAuditHistory({
+        ...appliedFilters,
+        page: currentPage,
+        limit: pageSize,
+      })
+    );
+  }, [dispatch, appliedFilters, currentPage, pageSize]);
+
   const showToast = (type, message) => {
     setToast({ type, message });
     setTimeout(() => setToast(null), 3500);
   };
 
   const sourceOptions = useMemo(() => {
-    const sources = Array.from(new Set(allLogs.map((l) => l.walletSource).filter(Boolean)));
+    const sources = auditHistoryLedger?.sources || [];
     return [
       { label: 'All Sources', value: 'all' },
       ...sources.map((src) => ({ label: src, value: src })),
     ];
-  }, [allLogs]);
+  }, [auditHistoryLedger?.sources]);
 
   const actorOptions = useMemo(() => {
-    const actors = Array.from(new Set(allLogs.map((l) => l.performedBy).filter(Boolean)));
+    const actors = auditHistoryLedger?.actors || ['System', 'Admin User'];
     return [
       { label: 'All Users', value: 'all' },
       ...actors.map((actor) => ({ label: actor, value: actor })),
     ];
-  }, [allLogs]);
+  }, [auditHistoryLedger?.actors]);
 
-  const filteredLogs = useMemo(() => {
-    const q = (appliedFilters.search || '').trim().toLowerCase();
-    const minAmt = appliedFilters.minAmount !== '' ? Number(appliedFilters.minAmount) : null;
-    const maxAmt = appliedFilters.maxAmount !== '' ? Number(appliedFilters.maxAmount) : null;
-
-    return allLogs.filter((log) => {
-      if (q) {
-        const hay = `${log.logId} ${log.memberId} ${log.memberName} ${log.adjustmentId || ''} ${log.remarks}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      if (appliedFilters.actionType !== 'all' && log.actionType !== appliedFilters.actionType) {
-        return false;
-      }
-      if (
-        appliedFilters.walletSource !== 'all' &&
-        log.walletSource !== appliedFilters.walletSource
-      ) {
-        return false;
-      }
-      if (
-        appliedFilters.performedBy !== 'all' &&
-        log.performedBy !== appliedFilters.performedBy
-      ) {
-        return false;
-      }
-      if (
-        appliedFilters.dateRange &&
-        !isDateWithinRange(log.dateTime, appliedFilters.dateRange)
-      ) {
-        return false;
-      }
-      if (minAmt !== null && Number.isFinite(minAmt) && Number(log.amount) < minAmt) {
-        return false;
-      }
-      if (maxAmt !== null && Number.isFinite(maxAmt) && Number(log.amount) > maxAmt) {
-        return false;
-      }
-      return true;
-    });
-  }, [allLogs, appliedFilters]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredLogs.length / pageSize));
+  const totalPages = Math.max(1, Number(pagination.totalPages || 1));
   const safePage = Math.min(currentPage, totalPages);
-  const paginatedLogs = filteredLogs.slice(
-    (safePage - 1) * pageSize,
-    safePage * pageSize
-  );
+  const totalRecords = Number(pagination.total ?? paginatedLogs.length);
 
   const hasActiveFilters =
     Boolean(appliedFilters.search.trim()) ||
@@ -112,8 +91,8 @@ export default function WalletAuditHistorySection() {
     Boolean(appliedFilters.dateRange?.startDate || appliedFilters.dateRange?.endDate);
 
   const displayTotalCount = hasActiveFilters
-    ? filteredLogs.length
-    : summary.totalAuditLogs || filteredLogs.length;
+    ? totalRecords
+    : summary.totalAuditLogs ?? totalRecords;
 
   const handleFieldChange = (field, val) => {
     setDraftFilters((prev) => ({ ...prev, [field]: val }));
@@ -134,6 +113,22 @@ export default function WalletAuditHistorySection() {
   const handleExport = async () => {
     try {
       setExporting(true);
+      const res = await api.get('/admin/wallet/audit-history', {
+        params: {
+          search: appliedFilters.search?.trim() || undefined,
+          actionType: appliedFilters.actionType !== 'all' ? appliedFilters.actionType : undefined,
+          walletSource: appliedFilters.walletSource !== 'all' ? appliedFilters.walletSource : undefined,
+          performedBy: appliedFilters.performedBy !== 'all' ? appliedFilters.performedBy : undefined,
+          minAmount: appliedFilters.minAmount !== '' ? appliedFilters.minAmount : undefined,
+          maxAmount: appliedFilters.maxAmount !== '' ? appliedFilters.maxAmount : undefined,
+          startDate: toIsoDateParam(appliedFilters.dateRange?.startDate),
+          endDate: toIsoDateParam(appliedFilters.dateRange?.endDate),
+          page: 1,
+          limit: 5000,
+        },
+      });
+      const exportRows = res.data?.logs || paginatedLogs;
+
       const workbook = new ExcelJS.Workbook();
       const worksheet = workbook.addWorksheet('Wallet Audit History');
 
@@ -152,7 +147,7 @@ export default function WalletAuditHistorySection() {
       ];
 
       worksheet.getRow(1).font = { bold: true };
-      filteredLogs.forEach((log) => worksheet.addRow(log));
+      exportRows.forEach((log) => worksheet.addRow(log));
 
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], {
@@ -164,7 +159,7 @@ export default function WalletAuditHistorySection() {
       link.download = `Eduvora_Wallet_Audit_History_${new Date().toISOString().slice(0, 10)}.xlsx`;
       link.click();
       window.URL.revokeObjectURL(url);
-      showToast('success', `Exported ${filteredLogs.length} wallet audit log(s).`);
+      showToast('success', `Exported ${exportRows.length} wallet audit log(s).`);
     } catch (err) {
       console.error('Wallet audit history export failed:', err);
       showToast('info', 'Unable to export wallet audit history right now.');
@@ -248,7 +243,7 @@ export default function WalletAuditHistorySection() {
       {/* Row 3: Audit History Table & Mobile Cards */}
       <WalletAuditTable
         logs={paginatedLogs}
-        totalRecords={filteredLogs.length}
+        totalRecords={totalRecords}
         displayTotalCount={displayTotalCount}
         onSelectLog={setSelectedLog}
         pageSize={pageSize}

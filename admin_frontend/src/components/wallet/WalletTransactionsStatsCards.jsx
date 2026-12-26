@@ -14,7 +14,7 @@ export default function WalletTransactionsStatsCards({ summary = {} }) {
     {
       id: 'total-transactions',
       title: 'Total Transactions',
-      value: formatInt(summary.totalTransactions ?? 124860),
+      value: formatInt(summary.totalTransactions ?? 0),
       icon: Wallet,
       iconBg: 'bg-indigo-50',
       iconColor: 'text-indigo-600',
@@ -23,7 +23,7 @@ export default function WalletTransactionsStatsCards({ summary = {} }) {
     {
       id: 'total-credits',
       title: 'Total Credits',
-      value: formatINR(summary.totalCredits ?? 5280450),
+      value: formatINR(summary.totalCredits ?? 0),
       icon: ArrowUp,
       iconBg: 'bg-emerald-50',
       iconColor: 'text-emerald-600',
@@ -32,7 +32,7 @@ export default function WalletTransactionsStatsCards({ summary = {} }) {
     {
       id: 'total-debits',
       title: 'Total Debits',
-      value: formatINR(summary.totalDebits ?? 692320),
+      value: formatINR(summary.totalDebits ?? 0),
       icon: ArrowDown,
       iconBg: 'bg-rose-50',
       iconColor: 'text-rose-500',
@@ -41,7 +41,7 @@ export default function WalletTransactionsStatsCards({ summary = {} }) {
     {
       id: 'net-wallet-change',
       title: 'Net Wallet Change',
-      value: formatINR(summary.netWalletChange ?? 4588130),
+      value: formatINR(summary.netWalletChange ?? 0),
       icon: Coins,
       iconBg: 'bg-teal-50',
       iconColor: 'text-teal-600',

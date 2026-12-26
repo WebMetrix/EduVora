@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   User, Users, ShoppingCart, IndianRupee,
   ShieldCheck, Wallet, Boxes
@@ -15,19 +16,54 @@ import OrderStatusModal from '../components/dashboard/OrderStatusModal';
 import PayoutRequestsModal from '../components/dashboard/PayoutRequestsModal';
 import RecentOrdersModal from '../components/dashboard/RecentOrdersModal';
 import RecentUsersModal from '../components/dashboard/RecentUsersModal';
+import {
+  fetchAdminDashboardOverview,
+  fetchAdminDashboardChart,
+  setTrendFilter,
+  setRevenueFilter,
+} from '../redux/slices/dashboardSlice';
+
+const DEFAULT_DATE_RANGE = {
+  preset: 'all',
+  label: 'All Time',
+  startDate: null,
+  endDate: null,
+};
 
 export default function Dashboard() {
+  const dispatch = useDispatch();
+  const {
+    stats,
+    registrationTrend,
+    revenueOverview,
+    donuts,
+    recentUsers,
+    recentOrders,
+    trendFilter,
+    revenueFilter,
+    loading,
+    chartLoading,
+  } = useSelector((state) => state.dashboard);
+
+  const adminUser = useSelector((state) => state.auth?.user);
+
   const [isKycModalOpen, setIsKycModalOpen] = useState(false);
   const [isOrderStatusModalOpen, setIsOrderStatusModalOpen] = useState(false);
   const [isPayoutModalOpen, setIsPayoutModalOpen] = useState(false);
   const [isRecentOrdersModalOpen, setIsRecentOrdersModalOpen] = useState(false);
   const [isRecentUsersModalOpen, setIsRecentUsersModalOpen] = useState(false);
-  const [dateRange, setDateRange] = useState({
-    preset: 'aug_2026',
-    label: 'Aug 2026',
-    startDate: new Date(2026, 7, 1),
-    endDate: new Date(2026, 7, 31),
-  });
+  const [dateRange, setDateRange] = useState(DEFAULT_DATE_RANGE);
+
+  // Fetch overview bundle whenever global dashboard date range updates
+  useEffect(() => {
+    dispatch(
+      fetchAdminDashboardOverview({
+        dateRange,
+        trendPeriod: trendFilter,
+        revenuePeriod: revenueFilter,
+      })
+    );
+  }, [dispatch, dateRange]);
 
   // Listen to sidebar custom events to trigger view modals
   useEffect(() => {
@@ -42,6 +78,19 @@ export default function Dashboard() {
       window.removeEventListener('open-kyc-modal', handleOpenKyc);
     };
   }, []);
+
+  const handleTrendPeriodChange = (period) => {
+    dispatch(setTrendFilter(period));
+    dispatch(fetchAdminDashboardChart({ kind: 'registration', period, dateRange }));
+  };
+
+  const handleRevenuePeriodChange = (period) => {
+    dispatch(setRevenueFilter(period));
+    dispatch(fetchAdminDashboardChart({ kind: 'revenue', period, dateRange }));
+  };
+
+  const adminFirstName = adminUser?.fullName?.split(' ')?.[0] || 'Admin';
+
   return (
     <div className="flex flex-col gap-3.5 sm:gap-4 lg:gap-5 animate-fade-in">
       {/* Top Header Row: Title & Date Range Filter */}
@@ -51,7 +100,7 @@ export default function Dashboard() {
             Dashboard
           </h1>
           <p className="text-[12px] sm:text-[13.5px] text-slate-500 font-medium mt-0.5">
-            Welcome back, Admin! Here's an overview of your platform performance and key activity.
+            Welcome back, {adminFirstName}! Here&apos;s an overview of your platform performance and key activity.
           </p>
         </div>
 
@@ -59,10 +108,9 @@ export default function Dashboard() {
         <DateRangePicker
           variant="header"
           value={dateRange}
-          onChange={setDateRange}
-          placeholder="01 Aug 2026 - 31 Aug 2026"
-          clearable={false}
-          initialMonth={new Date(2026, 7, 1)}
+          onChange={(val) => setDateRange(val || DEFAULT_DATE_RANGE)}
+          placeholder="All Time"
+          clearable={true}
         />
       </div>
 
@@ -70,10 +118,10 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         <StatCard
           title="Total Users"
-          value="1,248"
-          trend="12%"
-          trendPositive={true}
-          subtitle="+132 this month"
+          value={loading ? '...' : stats.totalUsers}
+          trend={stats.totalUsersTrend}
+          trendPositive={stats.totalUsersPositive}
+          subtitle={stats.totalUsersSub}
           icon={User}
           iconBg="bg-indigo-50"
           iconColor="text-indigo-600"
@@ -81,10 +129,10 @@ export default function Dashboard() {
         />
         <StatCard
           title="Active Users"
-          value="980"
-          trend="8%"
-          trendPositive={true}
-          subtitle="78.5% of total"
+          value={loading ? '...' : stats.activeUsers}
+          trend={stats.activeUsersTrend}
+          trendPositive={stats.activeUsersPositive}
+          subtitle={stats.activeUsersSub}
           icon={Users}
           iconBg="bg-emerald-50"
           iconColor="text-emerald-600"
@@ -92,10 +140,10 @@ export default function Dashboard() {
         />
         <StatCard
           title="Total Orders"
-          value="642"
-          trend="15%"
-          trendPositive={true}
-          subtitle="+84 this month"
+          value={loading ? '...' : stats.totalOrders}
+          trend={stats.totalOrdersTrend}
+          trendPositive={stats.totalOrdersPositive}
+          subtitle={stats.totalOrdersSub}
           icon={ShoppingCart}
           iconBg="bg-orange-50"
           iconColor="text-orange-600"
@@ -103,10 +151,10 @@ export default function Dashboard() {
         />
         <StatCard
           title="Total Revenue"
-          value="₹ 6,42,850"
-          trend="18%"
-          trendPositive={true}
-          subtitle="+₹ 98,200 this month"
+          value={loading ? '...' : stats.totalRevenue}
+          trend={stats.totalRevenueTrend}
+          trendPositive={stats.totalRevenuePositive}
+          subtitle={stats.totalRevenueSub}
           icon={IndianRupee}
           iconBg="bg-rose-50"
           iconColor="text-rose-600"
@@ -116,57 +164,59 @@ export default function Dashboard() {
 
       {/* Row 2: Two Big Analytics Charts */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5 sm:gap-4 lg:gap-5">
-        <RegistrationTrendChart />
-        <RevenueOverviewChart />
+        <RegistrationTrendChart
+          data={registrationTrend}
+          period={trendFilter}
+          onPeriodChange={handleTrendPeriodChange}
+          loading={loading || chartLoading?.registration}
+        />
+        <RevenueOverviewChart
+          data={revenueOverview}
+          period={revenueFilter}
+          onPeriodChange={handleRevenuePeriodChange}
+          loading={loading || chartLoading?.revenue}
+        />
       </div>
 
       {/* Row 3: Three Donut Status Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4 lg:gap-5">
-        {/* KYC Status */}
         <StatusDonutCard
           title="KYC Status"
           icon={ShieldCheck}
-          total="248"
+          total={donuts.kyc?.total || '0'}
           onViewAll={() => setIsKycModalOpen(true)}
-          items={[
-            { label: 'Approved', count: 186, percentage: 75, color: '#10b981' },
-            { label: 'Under Review', count: 32, percentage: 13, color: '#f59e0b' },
-            { label: 'Rejected', count: 18, percentage: 7, color: '#ef4444' },
-            { label: 'Pending', count: 12, percentage: 5, color: '#94a3b8' }
-          ]}
+          items={donuts.kyc?.items || []}
         />
 
-        {/* Payout Requests */}
         <StatusDonutCard
           title="Payout Requests"
           icon={Wallet}
-          total="42"
+          total={donuts.payouts?.total || '0'}
           onViewAll={() => setIsPayoutModalOpen(true)}
-          items={[
-            { label: 'Paid', count: 28, percentage: 67, color: '#10b981' },
-            { label: 'Pending', count: 8, percentage: 19, color: '#f59e0b' },
-            { label: 'Rejected', count: 6, percentage: 14, color: '#ef4444' }
-          ]}
+          items={donuts.payouts?.items || []}
         />
 
-        {/* Order Status */}
         <StatusDonutCard
           title="Order Status"
           icon={Boxes}
-          total="642"
+          total={donuts.orders?.total || '0'}
           onViewAll={() => setIsOrderStatusModalOpen(true)}
-          items={[
-            { label: 'Completed', count: 512, percentage: 80, color: '#10b981' },
-            { label: 'Pending', count: 86, percentage: 13, color: '#f59e0b' },
-            { label: 'Failed', count: 44, percentage: 7, color: '#ef4444' }
-          ]}
+          items={donuts.orders?.items || []}
         />
       </div>
 
       {/* Row 4: Two Recent Activity Tables */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5 sm:gap-4 lg:gap-5 items-stretch">
-        <RecentUsersTable onViewAll={() => setIsRecentUsersModalOpen(true)} />
-        <RecentOrdersTable onViewAll={() => setIsRecentOrdersModalOpen(true)} />
+        <RecentUsersTable
+          users={recentUsers}
+          loading={loading}
+          onViewAll={() => setIsRecentUsersModalOpen(true)}
+        />
+        <RecentOrdersTable
+          orders={recentOrders}
+          loading={loading}
+          onViewAll={() => setIsRecentOrdersModalOpen(true)}
+        />
       </div>
 
       {/* Modals Window Boxes */}

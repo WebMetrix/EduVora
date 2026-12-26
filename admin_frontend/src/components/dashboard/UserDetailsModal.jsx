@@ -7,6 +7,8 @@ import {
   Award, Clock, AlertCircle
 } from 'lucide-react';
 
+import { DashboardAvatar } from './DashboardAvatar';
+
 export default function UserDetailsModal({ user, isOpen, onClose, onViewKyc }) {
   const [activeTab, setActiveTab] = useState('profile');
   const [copiedLink, setCopiedLink] = useState(false);
@@ -26,21 +28,20 @@ export default function UserDetailsModal({ user, isOpen, onClose, onViewKyc }) {
 
   if (!isOpen || !user || typeof document === 'undefined') return null;
 
-  // Resolve user fields with realistic defaults matching Image 4
-  const userName = user.name || 'Rajesh Kumar';
-  const userId = user.userId || 'EVU001248';
-  const userAvatar = user.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&auto=format&fit=crop&q=80';
-  const userEmail = user.email || 'rajesh@gmail.com';
-  const userMobile = user.mobile || '+91 98765 43210';
-  const registrationDate = user.registrationDate || '31 Aug 2026, 10:24 AM';
+  const userName = user.name || 'User';
+  const userId = user.userId || '-';
+  const userAvatar = user.avatar || null;
+  const userEmail = user.email || '-';
+  const userMobile = user.mobile || '-';
+  const registrationDate = user.registrationDate || '-';
   const accountStatus = user.accountStatus || user.status || 'Active';
-  const kycStatus = user.kycStatus || 'Verified';
-  const packageName = user.package || 'Business Starter';
-  const dob = user.dob || '15 Oct 2000';
-  const gender = user.gender || 'Male';
-  const address = user.address || '123, MG Road, Andheri West, Mumbai, Maharashtra - 400053';
+  const kycStatus = user.kycStatus || 'Pending';
+  const packageName = user.package || 'No Package';
+  const dob = user.dob || '-';
+  const gender = user.gender || '-';
+  const address = user.address || '-';
   const referralId = user.referralId || userId;
-  const referralLink = `https://eduvora.com/r/${referralId}`;
+  const referralLink = `${window.location.origin}/r/${referralId}`;
 
   const handleCopyLink = () => {
     navigator.clipboard?.writeText(referralLink);
@@ -103,10 +104,10 @@ export default function UserDetailsModal({ user, isOpen, onClose, onViewKyc }) {
             <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               {/* User Avatar + Name + ID + Email + Mobile */}
               <div className="flex items-center gap-3 min-w-0">
-                <img
+                <DashboardAvatar
                   src={userAvatar}
-                  alt={userName}
-                  className="w-11 h-11 sm:w-12 sm:h-12 rounded-full object-cover border-2 border-indigo-100 shadow-2xs shrink-0 group-hover:scale-105 transition-transform duration-300"
+                  name={userName}
+                  className="w-11 h-11 sm:w-12 sm:h-12 border-2 border-indigo-100"
                 />
                 <div className="flex flex-col min-w-0">
                   <div className="flex items-center gap-2">

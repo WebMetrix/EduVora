@@ -118,13 +118,13 @@ const navItems = [
       { id: 'achievement-rules', label: 'Achievement Rules', path: '/ranks/achievement-rules' },
     ]
   },
-  {
-    id: 'kyc',
-    label: 'KYC Verification',
-    icon: ShieldCheck,
-    hasSub: true,
-    subItems: ['Pending Verifications', 'Approved List', 'Rejection History']
-  },
+  // {
+  //   id: 'kyc',
+  //   label: 'KYC Verification',
+  //   icon: ShieldCheck,
+  //   hasSub: true,
+  //   subItems: ['Pending Verifications', 'Approved List', 'Rejection History']
+  // },
   {
     id: 'content',
     label: 'Content & Legal',
@@ -177,13 +177,13 @@ const navItems = [
       { id: 'settings-history', label: 'System Configuration History', path: '/settings/history' },
     ]
   },
-  {
-    id: 'system',
-    label: 'System Monitoring & Audit',
-    icon: Sliders,
-    hasSub: true,
-    subItems: ['System Health', 'Audit Trail', 'API Logs']
-  }
+  // {
+  //   id: 'system',
+  //   label: 'System Monitoring & Audit',
+  //   icon: Sliders,
+  //   hasSub: true,
+  //   subItems: ['System Health', 'Audit Trail', 'API Logs']
+  // }
 ];
 
 export default function Sidebar({ isOpen, setIsOpen }) {

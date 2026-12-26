@@ -39,7 +39,7 @@ export default function WalletStatsCards({ kpis = {} }) {
       id: 'total-wallet-balance',
       title: 'Total Wallet Balance',
       value: formatINR(kpis.totalBalance),
-      changePct: Number(kpis.totalBalanceChangePct ?? 12.5).toFixed(1),
+      changePct: Number(kpis.totalBalanceChangePct ?? 0),
       icon: Wallet,
       iconBg: 'bg-indigo-50',
       iconColor: 'text-indigo-600',
@@ -52,7 +52,7 @@ export default function WalletStatsCards({ kpis = {} }) {
       id: 'available-balance',
       title: 'Available Balance',
       value: formatINR(kpis.availableBalance),
-      changePct: Number(kpis.availableBalanceChangePct ?? 14.2).toFixed(1),
+      changePct: Number(kpis.availableBalanceChangePct ?? 0),
       icon: Coins,
       iconBg: 'bg-emerald-50',
       iconColor: 'text-emerald-600',
@@ -65,7 +65,7 @@ export default function WalletStatsCards({ kpis = {} }) {
       id: 'on-hold-balance',
       title: 'On Hold Balance',
       value: formatINR(kpis.onHoldBalance),
-      changePct: Number(kpis.onHoldBalanceChangePct ?? 8.1).toFixed(1),
+      changePct: Number(kpis.onHoldBalanceChangePct ?? 0),
       icon: PauseCircle,
       iconBg: 'bg-orange-50',
       iconColor: 'text-orange-500',
@@ -78,7 +78,7 @@ export default function WalletStatsCards({ kpis = {} }) {
       id: 'total-transactions',
       title: 'Total Transactions',
       value: formatInt(kpis.totalTransactions),
-      changePct: Number(kpis.transactionsChangePct ?? 10.7).toFixed(1),
+      changePct: Number(kpis.transactionsChangePct ?? 0),
       icon: ArrowLeftRight,
       iconBg: 'bg-violet-50',
       iconColor: 'text-violet-600',
@@ -123,10 +123,22 @@ export default function WalletStatsCards({ kpis = {} }) {
 
             {/* Bottom section: Delta label + Mini Sparkline wave */}
             <div className="relative z-10 flex items-end justify-between gap-2 pt-0.5">
-              <p className="text-[11px] sm:text-[11.5px] font-medium text-slate-500 leading-tight truncate">
-                <span className="font-bold text-emerald-600">↑ +{card.changePct}%</span>{' '}
-                <span>vs previous 30 days</span>
-              </p>
+              {(() => {
+                const isNeg = card.changePct < 0;
+                const isZero = card.changePct === 0;
+                const pctText = `${isNeg ? '↓ ' : '↑ +'}${Math.abs(card.changePct).toFixed(1)}%`;
+                const pctClass = isNeg
+                  ? 'text-rose-600'
+                  : isZero
+                  ? 'text-slate-500'
+                  : 'text-emerald-600';
+                return (
+                  <p className="text-[11px] sm:text-[11.5px] font-medium text-slate-500 leading-tight truncate">
+                    <span className={`font-bold ${pctClass}`}>{pctText}</span>{' '}
+                    <span>vs previous 30 days</span>
+                  </p>
+                );
+              })()}
 
               <SparklineWave
                 id={`spark-${card.id}`}
