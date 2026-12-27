@@ -1,11 +1,11 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   Search,
   Plus,
   Users,
-  GitBranch,
-  Calendar,
+  IndianRupee,
+  BadgeCheck,
   Gift,
   Check,
   XCircle,
@@ -20,7 +20,12 @@ import RankManagementStatsCards from './RankManagementStatsCards';
 import RankFormModal from './RankFormModal';
 import EditRankModal from './EditRankModal';
 import DeleteRankModal from './DeleteRankModal';
-import { addRank, updateRank, deleteRank } from '../../redux/slices/rankSlice';
+import {
+  fetchRanksList,
+  createRank,
+  updateRank,
+  deleteRank,
+} from '../../redux/slices/rankSlice';
 
 const CATEGORY_PILLS = {
   Entry: 'bg-indigo-50 text-indigo-700 border-indigo-200/70',
@@ -51,7 +56,11 @@ const PAGE_SIZE_OPTIONS = [
 
 export default function RankManagementSection({ onToast }) {
   const dispatch = useDispatch();
-  const { ranks = [], managementStats = {} } = useSelector((state) => state.rank);
+  const {
+    ranks = [],
+    managementStats = {},
+    ranksPagination = { page: 1, limit: 10, total: 0, totalPages: 1 },
+  } = useSelector((state) => state.rank);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -63,24 +72,32 @@ export default function RankManagementSection({ onToast }) {
   const [editTarget, setEditTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
-  const filteredRanks = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return ranks.filter((rank) => {
-      if (q && !rank.name.toLowerCase().includes(q) && !rank.category.toLowerCase().includes(q)) {
-        return false;
-      }
-      if (statusFilter !== 'all' && rank.status !== statusFilter) return false;
-      if (categoryFilter !== 'all' && rank.category !== categoryFilter) return false;
-      return true;
-    });
-  }, [ranks, searchQuery, statusFilter, categoryFilter]);
+  useEffect(() => {
+    dispatch(
+      fetchRanksList({
+        search: searchQuery,
+        status: statusFilter,
+        category: categoryFilter,
+        page,
+        limit: pageSize,
+      })
+    );
+  }, [dispatch, searchQuery, statusFilter, categoryFilter, page, pageSize]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredRanks.length / pageSize));
+  const reloadRanks = () =>
+    dispatch(
+      fetchRanksList({
+        search: searchQuery,
+        status: statusFilter,
+        category: categoryFilter,
+        page,
+        limit: pageSize,
+      })
+    );
+
+  const totalPages = Math.max(1, Number(ranksPagination.totalPages || 1));
   const safePage = Math.min(page, totalPages);
-  const paginatedRanks = useMemo(() => {
-    const start = (safePage - 1) * pageSize;
-    return filteredRanks.slice(start, start + pageSize);
-  }, [filteredRanks, safePage, pageSize]);
+  const paginatedRanks = ranks;
 
   const handleOpenCreate = () => {
     setIsAddModalOpen(true);
@@ -90,25 +107,45 @@ export default function RankManagementSection({ onToast }) {
     setEditTarget(rank);
   };
 
-  const handleCreateRank = (payload) => {
-    dispatch(addRank(payload));
-    onToast?.('success', `"${payload.name}" rank added successfully.`);
+  const handleCreateRank = async (payload) => {
+    try {
+      await dispatch(createRank(payload)).unwrap();
+      await reloadRanks();
+      onToast?.('success', `"${payload.name}" rank added successfully.`);
+    } catch (err) {
+      onToast?.('info', err || 'Failed to add rank.');
+    }
   };
 
-  const handleUpdateRank = (payload) => {
-    dispatch(updateRank(payload));
-    onToast?.('success', `"${payload.name}" rank updated successfully.`);
+  const handleUpdateRank = async (payload) => {
+    try {
+      await dispatch(updateRank(payload)).unwrap();
+      await reloadRanks();
+      onToast?.('success', `"${payload.name}" rank updated successfully.`);
+    } catch (err) {
+      onToast?.('info', err || 'Failed to update rank.');
+    }
   };
 
-  const handleConfirmDelete = (rank) => {
-    dispatch(deleteRank(rank.id));
-    onToast?.('info', `"${rank.name}" rank removed.`);
+  const handleConfirmDelete = async (rank) => {
+    try {
+      const res = await dispatch(deleteRank(rank.rankId || rank.id)).unwrap();
+      await reloadRanks();
+      onToast?.('info', res?.message || `"${rank.name}" rank removed.`);
+    } catch (err) {
+      onToast?.('info', err || 'Failed to remove rank.');
+    }
   };
 
-  const handleToggleStatus = (rank) => {
+  const handleToggleStatus = async (rank) => {
     const nextStatus = rank.status === 'Active' ? 'Inactive' : 'Active';
-    dispatch(updateRank({ ...rank, status: nextStatus }));
-    onToast?.('success', `"${rank.name}" rank marked as ${nextStatus}.`);
+    try {
+      await dispatch(updateRank({ ...rank, status: nextStatus })).unwrap();
+      await reloadRanks();
+      onToast?.('success', `"${rank.name}" rank marked as ${nextStatus}.`);
+    } catch (err) {
+      onToast?.('info', err || 'Failed to toggle rank status.');
+    }
   };
 
   const pageNumbers = Array.from({ length: totalPages }, (_, idx) => idx + 1);
@@ -117,10 +154,10 @@ export default function RankManagementSection({ onToast }) {
     <div className="flex flex-col gap-4 sm:gap-5">
       {/* Row 1: 4 Summary Stat Cards */}
       <RankManagementStatsCards
-        totalRanks={ranks.length}
-        membersWithRank={managementStats.membersWithRank ?? 8462}
-        thisMonthUpgrades={managementStats.thisMonthUpgrades ?? 1248}
-        thisMonthDowngrades={managementStats.thisMonthDowngrades ?? 56}
+        totalRanks={managementStats.totalRanks ?? ranks.length}
+        membersWithRank={managementStats.membersWithRank ?? 0}
+        thisMonthUpgrades={managementStats.thisMonthUpgrades ?? 0}
+        thisMonthDowngrades={managementStats.thisMonthDowngrades ?? 0}
       />
 
       {/* Row 2: Filter Toolbar */}
@@ -255,16 +292,18 @@ export default function RankManagementSection({ onToast }) {
                             </span>
                           </div>
                           <div className="flex items-center gap-1.5">
-                            <GitBranch className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                            <IndianRupee className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                             <span>
-                              Total Team (Level 1+2):{' '}
-                              <strong className="text-slate-900">≥ {row.totalTeam}</strong>
+                              Min Business:{' '}
+                              <strong className="text-slate-900">
+                                ≥ ₹ {Number(row.minimumBusiness || 0).toLocaleString('en-IN')}
+                              </strong>
                             </span>
                           </div>
                           <div className="flex items-center gap-1.5">
-                            <Calendar className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                            <BadgeCheck className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                             <span>
-                              Package Purchase:{' '}
+                              Qualified Directs:{' '}
                               <strong className="text-slate-900">≥ {row.packagePurchase}</strong>
                             </span>
                           </div>
@@ -400,8 +439,8 @@ export default function RankManagementSection({ onToast }) {
 
                   <div className="space-y-1 text-[11.5px] font-medium text-slate-700">
                     <p>Direct Referrals: <strong>≥ {row.directReferrals}</strong></p>
-                    <p>Total Team (Level 1+2): <strong>≥ {row.totalTeam}</strong></p>
-                    <p>Package Purchase: <strong>≥ {row.packagePurchase}</strong></p>
+                    <p>Min Business: <strong>≥ ₹ {Number(row.minimumBusiness || 0).toLocaleString('en-IN')}</strong></p>
+                    <p>Qualified Directs: <strong>≥ {row.packagePurchase}</strong></p>
                   </div>
 
                   <div className="p-2.5 rounded-xl bg-slate-50/80 border border-slate-100 space-y-1">

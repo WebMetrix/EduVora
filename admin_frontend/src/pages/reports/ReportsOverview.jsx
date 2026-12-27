@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useSelector } from 'react-redux';
-import { Calendar, CheckCircle2, Info, X } from 'lucide-react';
+import { useDispatch, useSelector } from 'react-redux';
+import { AlertCircle, Calendar, CheckCircle2, Info, X } from 'lucide-react';
 import ExcelJS from 'exceljs';
+import { fetchBusinessOverview } from '../../redux/slices/reportSlice';
 import CustomSelect from '../../components/common/CustomSelect';
 import ReportStatsCards from '../../components/reports/ReportStatsCards';
 import PlatformOverviewChart from '../../components/reports/PlatformOverviewChart';
@@ -76,29 +77,23 @@ const SUB_PAGE_META = {
 };
 
 const PERIOD_OPTIONS = [
-  { label: 'Last 30 Days (13 Nov – 12 Dec 2026)', value: 'last_30_days' },
-  { label: 'Last 7 Days (06 Dec – 12 Dec 2026)', value: 'last_7_days' },
-  { label: 'Last 90 Days (14 Sep – 12 Dec 2026)', value: 'last_90_days' },
+  { label: 'All Time', value: 'all_time' },
+  { label: 'Last 7 Days', value: 'last_7_days' },
+  { label: 'Last 30 Days', value: 'last_30_days' },
+  { label: 'Last 90 Days', value: 'last_90_days' },
 ];
 
 export default function ReportsOverview({ defaultTab = 'overview' }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const {
-    periodDatasets,
-    userDistribution,
+    overview,
+    overviewLoading,
+    overviewError,
     recentExports,
     exportHistory,
     exportHistorySummary,
-    userGrowthReport,
-    salesRevenueReport,
-    networkReferralReport,
-    commissionReport,
-    walletPayoutReport,
-    paymentRefundReport,
-    kycComplianceReport,
-    productEngagementReport,
-    rankAchievementReport,
     exportHistoryPage,
   } = useSelector((state) => state.report);
 
@@ -119,7 +114,7 @@ export default function ReportsOverview({ defaultTab = 'overview' }) {
   };
 
   const [activeTab, setActiveTab] = useState(() => resolveTabFromPath(location.pathname));
-  const [selectedPeriod, setSelectedPeriod] = useState('last_30_days');
+  const [selectedPeriod, setSelectedPeriod] = useState('all_time');
   const [isUserDistModalOpen, setIsUserDistModalOpen] = useState(false);
   const [isExportHistoryModalOpen, setIsExportHistoryModalOpen] = useState(false);
   const [toast, setToast] = useState(null);
@@ -128,6 +123,12 @@ export default function ReportsOverview({ defaultTab = 'overview' }) {
   useEffect(() => {
     setActiveTab(resolveTabFromPath(location.pathname));
   }, [location.pathname, defaultTab]);
+
+  useEffect(() => {
+    if (activeTab === 'overview') {
+      dispatch(fetchBusinessOverview({ dateRange: selectedPeriod }));
+    }
+  }, [activeTab, selectedPeriod, dispatch]);
 
   useEffect(() => {
     return () => {
@@ -179,7 +180,7 @@ export default function ReportsOverview({ defaultTab = 'overview' }) {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `${safeName}.${row.format === 'PDF' ? 'csv' : 'csv'}`;
+        a.download = `${safeName}.csv`;
         a.click();
         URL.revokeObjectURL(url);
       }
@@ -194,10 +195,11 @@ export default function ReportsOverview({ defaultTab = 'overview' }) {
     typeof document !== 'undefined' &&
     createPortal(
       <div
-        className={`fixed top-16 sm:top-[68px] left-4 right-4 sm:left-auto sm:right-5 z-[10050] flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-xl border max-w-md ${toast.type === 'success'
+        className={`fixed top-16 sm:top-[68px] left-4 right-4 sm:left-auto sm:right-5 z-[10050] flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-xl border max-w-md ${
+          toast.type === 'success'
             ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
             : 'bg-indigo-50 border-indigo-200 text-indigo-800'
-          }`}
+        }`}
       >
         <div className="flex items-center gap-2 text-[12px] font-bold">
           {toast.type === 'success' ? (
@@ -222,7 +224,7 @@ export default function ReportsOverview({ defaultTab = 'overview' }) {
     return (
       <>
         {toastPortal}
-        <UserGrowthReportsView data={userGrowthReport} onToast={showToast} />
+        <UserGrowthReportsView onToast={showToast} />
       </>
     );
   }
@@ -231,7 +233,7 @@ export default function ReportsOverview({ defaultTab = 'overview' }) {
     return (
       <>
         {toastPortal}
-        <SalesRevenueReportsView data={salesRevenueReport} onToast={showToast} />
+        <SalesRevenueReportsView onToast={showToast} />
       </>
     );
   }
@@ -240,7 +242,7 @@ export default function ReportsOverview({ defaultTab = 'overview' }) {
     return (
       <>
         {toastPortal}
-        <NetworkReferralReportsView data={networkReferralReport} onToast={showToast} />
+        <NetworkReferralReportsView onToast={showToast} />
       </>
     );
   }
@@ -249,7 +251,7 @@ export default function ReportsOverview({ defaultTab = 'overview' }) {
     return (
       <>
         {toastPortal}
-        <CommissionReportsView data={commissionReport} onToast={showToast} />
+        <CommissionReportsView onToast={showToast} />
       </>
     );
   }
@@ -258,7 +260,7 @@ export default function ReportsOverview({ defaultTab = 'overview' }) {
     return (
       <>
         {toastPortal}
-        <WalletPayoutReportsView data={walletPayoutReport} onToast={showToast} />
+        <WalletPayoutReportsView onToast={showToast} />
       </>
     );
   }
@@ -267,7 +269,7 @@ export default function ReportsOverview({ defaultTab = 'overview' }) {
     return (
       <>
         {toastPortal}
-        <PaymentRefundReportsView data={paymentRefundReport} onToast={showToast} />
+        <PaymentRefundReportsView onToast={showToast} />
       </>
     );
   }
@@ -276,7 +278,7 @@ export default function ReportsOverview({ defaultTab = 'overview' }) {
     return (
       <>
         {toastPortal}
-        <KycComplianceReportsView data={kycComplianceReport} onToast={showToast} />
+        <KycComplianceReportsView onToast={showToast} />
       </>
     );
   }
@@ -285,7 +287,7 @@ export default function ReportsOverview({ defaultTab = 'overview' }) {
     return (
       <>
         {toastPortal}
-        <ProductEngagementReportsView data={productEngagementReport} onToast={showToast} />
+        <ProductEngagementReportsView onToast={showToast} />
       </>
     );
   }
@@ -294,7 +296,7 @@ export default function ReportsOverview({ defaultTab = 'overview' }) {
     return (
       <>
         {toastPortal}
-        <RankAchievementReportsView data={rankAchievementReport} onToast={showToast} />
+        <RankAchievementReportsView onToast={showToast} />
       </>
     );
   }
@@ -317,8 +319,6 @@ export default function ReportsOverview({ defaultTab = 'overview' }) {
     return <ReportSectionPlaceholder title={meta.title} subtitle={meta.subtitle} />;
   }
 
-  const dataset = periodDatasets?.[selectedPeriod] || periodDatasets?.last_30_days || {};
-
   return (
     <div className="flex flex-col gap-4 sm:gap-5 animate-fade-in relative pb-1 sm:pb-2">
       {toastPortal}
@@ -334,7 +334,7 @@ export default function ReportsOverview({ defaultTab = 'overview' }) {
           </p>
         </div>
 
-        <div className="w-full sm:w-[300px] shrink-0">
+        <div className="w-full sm:w-[220px] shrink-0">
           <CustomSelect
             options={PERIOD_OPTIONS}
             value={selectedPeriod}
@@ -346,18 +346,25 @@ export default function ReportsOverview({ defaultTab = 'overview' }) {
         </div>
       </div>
 
+      {overviewError && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50/90 px-4 py-3 text-[12.5px] font-semibold text-rose-700 flex items-center gap-2.5 shadow-2xs">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{overviewError}</span>
+        </div>
+      )}
+
       {/* Row 1: 4 Summary KPI Cards */}
-      <ReportStatsCards kpis={dataset.kpis} />
+      <ReportStatsCards kpis={overview.kpis} loading={overviewLoading} />
 
       {/* Row 2: Platform Overview Multi-Line Area Chart + User Distribution Donut */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
         <div className="lg:col-span-8 flex">
-          <PlatformOverviewChart data={dataset.trendSeries} />
+          <PlatformOverviewChart data={overview.trendSeries} />
         </div>
 
         <div className="lg:col-span-4 flex">
           <UserDistributionCard
-            distribution={userDistribution}
+            distribution={overview.userDistribution}
             onViewReport={() => setIsUserDistModalOpen(true)}
           />
         </div>
@@ -371,7 +378,7 @@ export default function ReportsOverview({ defaultTab = 'overview' }) {
         }}
       />
 
-      {/* Row 4: Recent Report Exports Table / Mobile Cards */}
+      {/* Row 4: Recent Report Exports Table / Mobile Cards (left as-is) */}
       <RecentReportExportsCard
         exportsList={recentExports}
         onViewHistory={() => setIsExportHistoryModalOpen(true)}
@@ -382,7 +389,6 @@ export default function ReportsOverview({ defaultTab = 'overview' }) {
       <UserDistributionReportModal
         isOpen={isUserDistModalOpen}
         onClose={() => setIsUserDistModalOpen(false)}
-        distribution={userDistribution}
         onToast={showToast}
       />
 

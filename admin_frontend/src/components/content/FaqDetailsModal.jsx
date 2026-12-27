@@ -8,6 +8,22 @@ const STATUS_BADGES = {
   Archived: 'bg-rose-50 border-rose-200 text-rose-700',
 };
 
+function formatFaqDate(value) {
+  if (!value || value === '-') return '—';
+  const raw = String(value).trim();
+  if (!/^\d{4}-\d{2}-\d{2}(?:[T\s]\d{2}:\d{2})/.test(raw)) return raw;
+  const dt = new Date(raw);
+  if (Number.isNaN(dt.getTime())) return raw;
+  return dt.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+}
+
 export default function FaqDetailsModal({ faq, onClose, onEdit, onDuplicate }) {
   if (!faq) return null;
 
@@ -87,7 +103,7 @@ export default function FaqDetailsModal({ faq, onClose, onEdit, onDuplicate }) {
                 <Calendar className="w-3.5 h-3.5" />
                 <span>Last Updated</span>
               </div>
-              <p className="text-[12.5px] font-bold text-slate-800 mt-1">{faq.lastUpdated}</p>
+              <p className="text-[12.5px] font-bold text-slate-800 mt-1">{formatFaqDate(faq.lastUpdated)}</p>
             </div>
 
             <div>

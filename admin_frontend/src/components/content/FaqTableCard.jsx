@@ -16,17 +16,18 @@ import {
   ChevronLeft,
   ChevronRight,
   HelpCircle,
+  BookOpen,
+  Wallet,
+  Users,
+  ShieldCheck,
 } from 'lucide-react';
 import CustomSelect from '../common/CustomSelect';
 
-const CATEGORY_OPTIONS = [
-  { label: 'All Categories', value: 'all' },
-  { label: 'Account', value: 'Account' },
-  { label: 'Packages', value: 'Packages' },
-  { label: 'Payments', value: 'Payments' },
-  { label: 'Referrals', value: 'Referrals' },
-  { label: 'Wallet', value: 'Wallet' },
-  { label: 'Others', value: 'Others' },
+const DEFAULT_CATEGORIES = [
+  'Courses',
+  'Wallet & Payouts',
+  'Network & Referrals',
+  'Account & KYC',
 ];
 
 const STATUS_OPTIONS = [
@@ -43,6 +44,22 @@ const PAGE_SIZE_OPTIONS = [
 ];
 
 const CATEGORY_BADGES = {
+  Courses: {
+    cls: 'bg-sky-50 text-sky-700 border-sky-200/70',
+    Icon: BookOpen,
+  },
+  'Wallet & Payouts': {
+    cls: 'bg-emerald-50 text-emerald-700 border-emerald-200/70',
+    Icon: Wallet,
+  },
+  'Network & Referrals': {
+    cls: 'bg-violet-50 text-violet-700 border-violet-200/70',
+    Icon: Users,
+  },
+  'Account & KYC': {
+    cls: 'bg-indigo-50 text-indigo-700 border-indigo-200/70',
+    Icon: ShieldCheck,
+  },
   Account: {
     cls: 'bg-indigo-50 text-indigo-700 border-indigo-200/70',
     Icon: User,
@@ -75,8 +92,25 @@ const STATUS_BADGES = {
   Archived: 'bg-rose-50 text-rose-700 border-rose-200/70',
 };
 
+function formatFaqDate(value) {
+  if (!value || value === '-') return '—';
+  const raw = String(value).trim();
+  if (!/^\d{4}-\d{2}-\d{2}(?:[T\s]\d{2}:\d{2})/.test(raw)) return raw;
+  const dt = new Date(raw);
+  if (Number.isNaN(dt.getTime())) return raw;
+  return dt.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+}
+
 export default function FaqTableCard({
   faqs = [],
+  categories = [],
   totalRecords = 0,
   searchQuery = '',
   categoryFilter = 'all',
@@ -99,6 +133,12 @@ export default function FaqTableCard({
   totalPages = 1,
   onPageChange,
 }) {
+  const categoryList = categories.length > 0 ? categories : DEFAULT_CATEGORIES;
+  const categoryOptions = [
+    { label: 'All Categories', value: 'all' },
+    ...categoryList.map((c) => ({ label: c, value: c })),
+  ];
+
   const allVisibleSelected =
     faqs.length > 0 && faqs.every((f) => selectedIds.includes(f.id));
 
@@ -161,7 +201,7 @@ export default function FaqTableCard({
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap lg:flex-nowrap items-center gap-2 shrink-0">
           <div className="w-full sm:w-[148px]">
             <CustomSelect
-              options={CATEGORY_OPTIONS}
+              options={categoryOptions}
               value={categoryFilter}
               onChange={onCategoryChange}
               buttonClassName="w-full h-10 flex items-center justify-between gap-2 px-3 bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl shadow-2xs transition-all"
@@ -285,7 +325,7 @@ export default function FaqTableCard({
                         {renderStatusBadge(faq.status)}
                       </td>
                       <td className="py-3 px-3 font-medium text-slate-600 whitespace-nowrap">
-                        {faq.lastUpdated}
+                        {formatFaqDate(faq.lastUpdated)}
                       </td>
                       <td
                         className="py-3 pl-3 pr-5 text-center whitespace-nowrap"
@@ -419,7 +459,7 @@ export default function FaqTableCard({
                   </div>
 
                   <p className="text-[10.5px] text-slate-400 font-medium">
-                    Last Updated: {faq.lastUpdated}
+                    Last Updated: {formatFaqDate(faq.lastUpdated)}
                   </p>
                 </div>
               );

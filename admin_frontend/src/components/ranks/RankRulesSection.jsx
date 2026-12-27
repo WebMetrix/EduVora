@@ -22,10 +22,10 @@ import RankRulesStatsCards from './RankRulesStatsCards';
 import RankRuleFormModal from './RankRuleFormModal';
 import DeleteRankRuleModal from './DeleteRankRuleModal';
 import {
-  addRankRule,
-  updateRankRule,
+  fetchRankRules,
+  saveRankRule,
   duplicateRankRule,
-  deleteRankRule,
+  deleteRank,
 } from '../../redux/slices/rankSlice';
 
 const STATUS_OPTIONS = [
@@ -36,7 +36,11 @@ const STATUS_OPTIONS = [
 
 export default function RankRulesSection({ onToast }) {
   const dispatch = useDispatch();
-  const { rankRules = [] } = useSelector((state) => state.rank);
+  const {
+    rankRules = [],
+    rankRulesStats = {},
+    rankRulesPagination = { page: 1, limit: 5, total: 0, totalPages: 1 },
+  } = useSelector((state) => state.rank);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -44,7 +48,7 @@ export default function RankRulesSection({ onToast }) {
   const [page, setPage] = useState(1);
   const itemsPerPage = 5;
 
-  const [selectedRuleId, setSelectedRuleId] = useState(() => rankRules[2]?.id || rankRules[0]?.id || null);
+  const [selectedRuleId, setSelectedRuleId] = useState(null);
   const [ruleForm, setRuleForm] = useState({
     isOpen: false,
     mode: 'edit',
@@ -52,16 +56,28 @@ export default function RankRulesSection({ onToast }) {
   });
   const [deleteTarget, setDeleteTarget] = useState(null);
 
-  const filteredRules = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return rankRules.filter((rule) => {
-      if (q && !rule.rankName.toLowerCase().includes(q) && !rule.rewardType.toLowerCase().includes(q)) {
-        return false;
-      }
-      if (statusFilter !== 'all' && rule.status !== statusFilter) return false;
-      return true;
-    });
-  }, [rankRules, searchQuery, statusFilter]);
+  useEffect(() => {
+    dispatch(
+      fetchRankRules({
+        search: searchQuery,
+        status: statusFilter,
+        page,
+        limit: itemsPerPage,
+      })
+    );
+  }, [dispatch, searchQuery, statusFilter, page]);
+
+  const reloadRules = () =>
+    dispatch(
+      fetchRankRules({
+        search: searchQuery,
+        status: statusFilter,
+        page,
+        limit: itemsPerPage,
+      })
+    );
+
+  const filteredRules = rankRules;
 
   useEffect(() => {
     if (!filteredRules.length) {
@@ -76,66 +92,74 @@ export default function RankRulesSection({ onToast }) {
   const selectedRule = useMemo(
     () =>
       filteredRules.find((r) => r.id === selectedRuleId) ||
-      rankRules.find((r) => r.id === selectedRuleId) ||
       filteredRules[0] ||
       null,
-    [filteredRules, rankRules, selectedRuleId]
+    [filteredRules, selectedRuleId]
   );
 
-  const totalPages = Math.max(1, Math.ceil(filteredRules.length / itemsPerPage));
+  const totalRecords = Number(rankRulesPagination.total ?? filteredRules.length);
+  const totalPages = Math.max(1, Number(rankRulesPagination.totalPages || 1));
   const safePage = Math.min(page, totalPages);
-  const paginatedRules = useMemo(() => {
-    const start = (safePage - 1) * itemsPerPage;
-    return filteredRules.slice(start, start + itemsPerPage);
-  }, [filteredRules, safePage]);
+  const paginatedRules = filteredRules;
 
-  const activeCount = useMemo(
-    () => rankRules.filter((r) => r.status === 'Active').length,
-    [rankRules]
-  );
-  const anyAutoAssignment = useMemo(
-    () => rankRules.some((r) => r.status === 'Active' && r.autoAssignment),
-    [rankRules]
-  );
-
-  const handleSaveRule = (payload) => {
-    if (ruleForm.mode === 'edit' && payload.id) {
-      dispatch(updateRankRule(payload));
-      onToast?.('success', `Rank rule for "${payload.rankName}" updated successfully.`);
-    } else {
-      dispatch(addRankRule(payload));
-      onToast?.('success', `Rank rule for "${payload.rankName}" created successfully.`);
+  const handleSaveRule = async (payload) => {
+    try {
+      await dispatch(saveRankRule(payload)).unwrap();
+      await reloadRules();
+      onToast?.(
+        'success',
+        ruleForm.mode === 'edit'
+          ? `Rank rule for "${payload.rankName}" updated successfully.`
+          : `Rank rule for "${payload.rankName}" created successfully.`
+      );
+    } catch (err) {
+      onToast?.('info', err || 'Unable to save rank rule.');
     }
   };
 
-  const handleDuplicate = (rule) => {
-    dispatch(duplicateRankRule(rule.id));
-    onToast?.('success', `Duplicated rank rule for "${rule.rankName}".`);
+  const handleDuplicate = async (rule) => {
+    try {
+      await dispatch(duplicateRankRule(rule.rankId || rule.id)).unwrap();
+      await reloadRules();
+      onToast?.('success', `Duplicated rank rule for "${rule.rankName}".`);
+    } catch (err) {
+      onToast?.('info', err || 'Unable to duplicate rank rule.');
+    }
   };
 
-  const handleConfirmDelete = (rule) => {
-    dispatch(deleteRankRule(rule.id));
-    onToast?.('info', `Deleted rank rule for "${rule.rankName}".`);
+  const handleConfirmDelete = async (rule) => {
+    try {
+      const res = await dispatch(deleteRank(rule.rankId || rule.id)).unwrap();
+      await reloadRules();
+      onToast?.('info', res?.message || `Deleted rank rule for "${rule.rankName}".`);
+    } catch (err) {
+      onToast?.('info', err || 'Unable to delete rank rule.');
+    }
   };
 
-  const handleToggleStatus = (rule) => {
+  const handleToggleStatus = async (rule) => {
     const nextStatus = rule.status === 'Active' ? 'Inactive' : 'Active';
-    dispatch(updateRankRule({ ...rule, status: nextStatus }));
-    onToast?.('success', `"${rule.rankName}" rule marked as ${nextStatus}.`);
+    try {
+      await dispatch(saveRankRule({ ...rule, status: nextStatus })).unwrap();
+      await reloadRules();
+      onToast?.('success', `"${rule.rankName}" rule marked as ${nextStatus}.`);
+    } catch (err) {
+      onToast?.('info', err || 'Unable to update rank rule status.');
+    }
   };
 
-  const startRow = filteredRules.length === 0 ? 0 : (safePage - 1) * itemsPerPage + 1;
-  const endRow = Math.min(safePage * itemsPerPage, filteredRules.length);
+  const startRow = totalRecords === 0 ? 0 : (safePage - 1) * itemsPerPage + 1;
+  const endRow = Math.min(safePage * itemsPerPage, totalRecords);
   const pageNumbers = Array.from({ length: totalPages }, (_, idx) => idx + 1);
 
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
       {/* Row 1: 4 Summary KPI Cards */}
       <RankRulesStatsCards
-        totalRanks={rankRules.length}
-        activeRules={activeCount}
-        autoAssignmentEnabled={anyAutoAssignment}
-        totalRewards={rankRules.length}
+        totalRanks={rankRulesStats.totalRanks ?? rankRules.length}
+        activeRules={rankRulesStats.activeRules ?? 0}
+        autoAssignmentEnabled={rankRulesStats.autoAssignmentEnabled ?? false}
+        totalRewards={rankRulesStats.totalRewards ?? 0}
       />
 
       {/* Row 2: Master–Detail Split (8 cols Left Table + 4 cols Right Details Panel) */}
@@ -428,7 +452,7 @@ export default function RankRulesSection({ onToast }) {
           {/* Pagination Footer */}
           <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-5 py-3.5 border-t border-slate-100 bg-slate-50/40 mt-auto">
             <p className="text-[12px] font-semibold text-slate-500">
-              Showing {startRow} – {endRow} of {filteredRules.length}
+              Showing {startRow} – {endRow} of {totalRecords}
             </p>
 
             <div className="flex items-center gap-1.5">

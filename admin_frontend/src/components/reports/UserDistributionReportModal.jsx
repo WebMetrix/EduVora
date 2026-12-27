@@ -1,10 +1,10 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   Users,
   UserCheck,
   UserX,
   Hourglass,
-  Ban,
   Search,
   RotateCcw,
   Download,
@@ -29,39 +29,16 @@ import {
   Cell,
 } from 'recharts';
 import ExcelJS from 'exceljs';
+import { fetchUserDistributionReport } from '../../redux/slices/reportSlice';
 import ModalShell from '../common/ModalShell';
 import CustomSelect from '../common/CustomSelect';
 import UserDetailsReportModal from './UserDetailsReportModal';
 
 const DATE_RANGE_OPTIONS = [
-  { label: 'Last 30 Days (13 Nov – 12 Dec 2026)', value: 'last_30_days' },
-  { label: 'Last 7 Days (06 Dec – 12 Dec 2026)', value: 'last_7_days' },
-  { label: 'Last 90 Days (14 Sep – 12 Dec 2026)', value: 'last_90_days' },
-];
-
-const PACKAGE_OPTIONS = [
-  { label: 'All Packages', value: 'all' },
-  { label: 'Basic', value: 'Basic' },
-  { label: 'Pro', value: 'Pro' },
-  { label: 'Premium', value: 'Premium' },
-  { label: 'Diamond', value: 'Diamond' },
-];
-
-const RANK_OPTIONS = [
-  { label: 'All Ranks', value: 'all' },
-  { label: 'Member', value: 'Member' },
-  { label: 'Bronze', value: 'Bronze' },
-  { label: 'Silver', value: 'Silver' },
-  { label: 'Gold', value: 'Gold' },
-  { label: 'Platinum', value: 'Platinum' },
-];
-
-const STATUS_OPTIONS = [
-  { label: 'All Status', value: 'all' },
-  { label: 'Active', value: 'Active' },
-  { label: 'Inactive', value: 'Inactive' },
-  { label: 'Pending', value: 'Pending' },
-  { label: 'Blocked', value: 'Blocked' },
+  { label: 'All Time', value: 'all_time' },
+  { label: 'Last 7 Days', value: 'last_7_days' },
+  { label: 'Last 30 Days', value: 'last_30_days' },
+  { label: 'Last 90 Days', value: 'last_90_days' },
 ];
 
 const PAGE_SIZE_OPTIONS = [
@@ -72,15 +49,15 @@ const PAGE_SIZE_OPTIONS = [
 
 const KYC_BADGE = {
   Verified: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
-  'Under Review': 'bg-amber-50 text-amber-700 border-amber-200/80',
-  'Not Submitted': 'bg-rose-50 text-rose-700 border-rose-200/80',
+  Pending: 'bg-amber-50 text-amber-700 border-amber-200/80',
+  Rejected: 'bg-rose-50 text-rose-700 border-rose-200/80',
+  'Not Submitted': 'bg-slate-100 text-slate-600 border-slate-200/80',
 };
 
 const ACCOUNT_BADGE = {
   Active: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
   Pending: 'bg-amber-50 text-amber-700 border-amber-200/80',
   Inactive: 'bg-indigo-50 text-indigo-700 border-indigo-200/80',
-  Blocked: 'bg-rose-50 text-rose-700 border-rose-200/80',
 };
 
 const splitDateTime = (value = '') => {
@@ -119,10 +96,7 @@ const CustomTrendTooltip = ({ active, payload, label }) => {
       {payload.map((entry) => (
         <div key={entry.dataKey} className="flex items-center justify-between gap-3.5 text-[11px]">
           <span className="flex items-center gap-1.5 text-slate-200">
-            <span
-              className="w-2 h-2 rounded-full"
-              style={{ backgroundColor: entry.color }}
-            />
+            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color }} />
             {entry.name}
           </span>
           <span className="font-black text-white tabular-nums">
@@ -134,22 +108,22 @@ const CustomTrendTooltip = ({ active, payload, label }) => {
   );
 };
 
-export default function UserDistributionReportModal({
-  isOpen,
-  onClose,
-  distribution = {},
-  onToast,
-}) {
+export default function UserDistributionReportModal({ isOpen, onClose, onToast }) {
+  const dispatch = useDispatch();
+  const { userDistributionModal: data, userDistributionLoading: isLoading } = useSelector(
+    (state) => state.report
+  );
+
   const [draftFilters, setDraftFilters] = useState({
-    dateRange: 'last_30_days',
-    packageName: 'all',
-    rank: 'all',
+    dateRange: 'all_time',
+    packageId: 'all',
+    rankId: 'all',
     status: 'all',
   });
   const [appliedFilters, setAppliedFilters] = useState({
-    dateRange: 'last_30_days',
-    packageName: 'all',
-    rank: 'all',
+    dateRange: 'all_time',
+    packageId: 'all',
+    rankId: 'all',
     status: 'all',
   });
   const [statusTab, setStatusTab] = useState('all');
@@ -158,23 +132,43 @@ export default function UserDistributionReportModal({
   const [pageSize, setPageSize] = useState(10);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [inspectedUser, setInspectedUser] = useState(null);
-
   const [visibleTrend, setVisibleTrend] = useState({
     active: true,
     inactive: true,
     pending: true,
-    blocked: true,
   });
 
-  const items = distribution.items || [];
-  const totalUsers = Number(distribution.totalUsers ?? 12846);
-  const statusTrend = distribution.statusTrend || [];
-  const allUsers = distribution.usersList || [];
+  useEffect(() => {
+    if (!isOpen) return;
+    const effectiveStatus = statusTab !== 'all' ? statusTab : appliedFilters.status;
+    dispatch(
+      fetchUserDistributionReport({
+        dateRange: appliedFilters.dateRange,
+        packageId: appliedFilters.packageId,
+        rankId: appliedFilters.rankId,
+        statusName: effectiveStatus,
+        search: searchQuery,
+        page,
+        pageSize,
+      })
+    );
+  }, [isOpen, appliedFilters, statusTab, searchQuery, page, pageSize, dispatch]);
 
-  const activeItem = items.find((i) => i.name.startsWith('Active')) || { count: 8642, pct: 67.3 };
-  const inactiveItem = items.find((i) => i.name.startsWith('Inactive')) || { count: 2154, pct: 16.8 };
-  const pendingItem = items.find((i) => i.name.startsWith('Pending')) || { count: 1206, pct: 9.4 };
-  const blockedItem = items.find((i) => i.name.startsWith('Blocked')) || { count: 844, pct: 6.6 };
+  const items = data?.items || [];
+  const totalUsers = Number(data?.totalUsers ?? 0);
+  const activeCount = Number(data?.activeUsers ?? 0);
+  const inactiveCount = Number(data?.inactiveUsers ?? 0);
+  const pendingCount = Number(data?.pendingUsers ?? 0);
+  const totalRecords = Number(data?.totalRecords ?? 0);
+  const statusTrend = data?.statusTrend || [];
+  const usersList = data?.usersList || [];
+  const filterOpts = data?.filterOptions || { packages: [], ranks: [], statuses: [] };
+
+  const packageOptions = [{ label: 'All Packages', value: 'all' }, ...(filterOpts.packages || [])];
+  const rankOptions = [{ label: 'All Ranks', value: 'all' }, ...(filterOpts.ranks || [])];
+  const statusOptions = [{ label: 'All Status', value: 'all' }, ...(filterOpts.statuses || [])];
+
+  const pctOf = (cnt) => (totalUsers > 0 ? ((cnt / totalUsers) * 100).toFixed(1) : '0.0');
 
   const kpiCards = [
     {
@@ -186,97 +180,77 @@ export default function UserDistributionReportModal({
       iconCls: 'bg-indigo-50 text-indigo-600',
       flareColor: 'bg-indigo-400/12',
     },
-    {
-      id: 'active',
-      label: 'Active Users',
-      value: Number(activeItem.count).toLocaleString('en-IN'),
-      pct: `${Number(activeItem.pct).toFixed(1)}%`,
-      Icon: UserCheck,
-      iconCls: 'bg-emerald-50 text-emerald-600',
-      flareColor: 'bg-emerald-400/12',
-    },
-    {
-      id: 'inactive',
-      label: 'Inactive Users',
-      value: Number(inactiveItem.count).toLocaleString('en-IN'),
-      pct: `${Number(inactiveItem.pct).toFixed(1)}%`,
-      Icon: UserX,
-      iconCls: 'bg-violet-50 text-violet-600',
-      flareColor: 'bg-violet-400/12',
-    },
-    {
-      id: 'pending',
-      label: 'Pending (KYC)',
-      value: Number(pendingItem.count).toLocaleString('en-IN'),
-      pct: `${Number(pendingItem.pct).toFixed(1)}%`,
-      Icon: Hourglass,
-      iconCls: 'bg-amber-50 text-amber-500',
-      flareColor: 'bg-amber-400/12',
-    },
-    {
-      id: 'blocked',
-      label: 'Blocked Users',
-      value: Number(blockedItem.count).toLocaleString('en-IN'),
-      pct: `${Number(blockedItem.pct).toFixed(1)}%`,
-      Icon: Ban,
-      iconCls: 'bg-slate-100 text-slate-500',
-      flareColor: 'bg-slate-400/15',
-    },
+    ...(activeCount > 0 || filterOpts.statuses?.some((s) => s.value === 'Active')
+      ? [
+          {
+            id: 'active',
+            label: 'Active Users',
+            value: activeCount.toLocaleString('en-IN'),
+            pct: `${pctOf(activeCount)}%`,
+            Icon: UserCheck,
+            iconCls: 'bg-emerald-50 text-emerald-600',
+            flareColor: 'bg-emerald-400/12',
+          },
+        ]
+      : []),
+    ...(inactiveCount > 0 || filterOpts.statuses?.some((s) => s.value === 'Inactive')
+      ? [
+          {
+            id: 'inactive',
+            label: 'Inactive Users',
+            value: inactiveCount.toLocaleString('en-IN'),
+            pct: `${pctOf(inactiveCount)}%`,
+            Icon: UserX,
+            iconCls: 'bg-violet-50 text-violet-600',
+            flareColor: 'bg-violet-400/12',
+          },
+        ]
+      : []),
+    ...(pendingCount > 0 || filterOpts.statuses?.some((s) => s.value === 'Pending')
+      ? [
+          {
+            id: 'pending',
+            label: 'Pending (KYC)',
+            value: pendingCount.toLocaleString('en-IN'),
+            pct: `${pctOf(pendingCount)}%`,
+            Icon: Hourglass,
+            iconCls: 'bg-amber-50 text-amber-500',
+            flareColor: 'bg-amber-400/12',
+          },
+        ]
+      : []),
   ];
 
   const statusTabs = [
     { id: 'all', label: `User Details (${totalUsers.toLocaleString('en-IN')})` },
-    { id: 'Active', label: `Active (${Number(activeItem.count).toLocaleString('en-IN')})` },
-    { id: 'Inactive', label: `Inactive (${Number(inactiveItem.count).toLocaleString('en-IN')})` },
-    { id: 'Pending', label: `Pending (${Number(pendingItem.count).toLocaleString('en-IN')})` },
-    { id: 'Blocked', label: `Blocked (${Number(blockedItem.count).toLocaleString('en-IN')})` },
+    ...(filterOpts.statuses || []).map((s) => {
+      const count =
+        s.value === 'Active' ? activeCount : s.value === 'Inactive' ? inactiveCount : pendingCount;
+      return {
+        id: s.value,
+        label: `${s.label} (${count.toLocaleString('en-IN')})`,
+      };
+    }),
   ];
 
-  const filteredUsers = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return allUsers.filter((u) => {
-      if (appliedFilters.packageName !== 'all' && u.packageName !== appliedFilters.packageName) {
-        return false;
-      }
-      if (appliedFilters.rank !== 'all' && u.rank !== appliedFilters.rank) {
-        return false;
-      }
-      const effectiveStatus = statusTab !== 'all' ? statusTab : appliedFilters.status;
-      if (effectiveStatus !== 'all' && u.accountStatus !== effectiveStatus) {
-        return false;
-      }
-      if (q) {
-        const hit =
-          u.userId.toLowerCase().includes(q) ||
-          u.name.toLowerCase().includes(q) ||
-          u.email.toLowerCase().includes(q) ||
-          u.mobile.toLowerCase().includes(q);
-        if (!hit) return false;
-      }
-      return true;
-    });
-  }, [allUsers, appliedFilters, statusTab, searchQuery]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
+  const totalPages = Math.max(1, Math.ceil(totalRecords / pageSize));
   const safePage = Math.min(page, totalPages);
-  const paginatedUsers = useMemo(() => {
-    const start = (safePage - 1) * pageSize;
-    return filteredUsers.slice(start, start + pageSize);
-  }, [filteredUsers, safePage, pageSize]);
 
   const handleApply = () => {
     setAppliedFilters(draftFilters);
     if (draftFilters.status !== 'all') {
       setStatusTab(draftFilters.status);
+    } else {
+      setStatusTab('all');
     }
     setPage(1);
   };
 
   const handleReset = () => {
     const reset = {
-      dateRange: 'last_30_days',
-      packageName: 'all',
-      rank: 'all',
+      dateRange: 'all_time',
+      packageId: 'all',
+      rankId: 'all',
       status: 'all',
     };
     setDraftFilters(reset);
@@ -294,18 +268,18 @@ export default function UserDistributionReportModal({
         const wb = new ExcelJS.Workbook();
         const ws = wb.addWorksheet('User Distribution');
         ws.columns = [
-          { header: 'User ID', key: 'userId', width: 14 },
-          { header: 'Name', key: 'name', width: 20 },
-          { header: 'Email', key: 'email', width: 26 },
+          { header: 'User ID', key: 'userId', width: 16 },
+          { header: 'Name', key: 'name', width: 22 },
+          { header: 'Email', key: 'email', width: 28 },
           { header: 'Mobile', key: 'mobile', width: 18 },
-          { header: 'Package', key: 'packageName', width: 12 },
-          { header: 'Rank', key: 'rank', width: 12 },
+          { header: 'Package', key: 'packageName', width: 18 },
+          { header: 'Rank', key: 'rank', width: 14 },
           { header: 'KYC Status', key: 'kycStatus', width: 16 },
           { header: 'Account Status', key: 'accountStatus', width: 15 },
-          { header: 'Registered On', key: 'registeredOn', width: 22 },
+          { header: 'Registered On', key: 'registrationDate', width: 22 },
         ];
         ws.getRow(1).font = { bold: true };
-        filteredUsers.forEach((u) => ws.addRow(u));
+        usersList.forEach((u) => ws.addRow(u));
         const buf = await wb.xlsx.writeBuffer();
         const blob = new Blob([buf], {
           type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -330,7 +304,7 @@ export default function UserDistributionReportModal({
         ];
         const csv = [
           headers.join(','),
-          ...filteredUsers.map((u) =>
+          ...usersList.map((u) =>
             [
               u.userId,
               u.name,
@@ -340,7 +314,7 @@ export default function UserDistributionReportModal({
               u.rank,
               u.kycStatus,
               u.accountStatus,
-              u.registeredOn,
+              u.registrationDate,
             ]
               .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
               .join(',')
@@ -354,7 +328,7 @@ export default function UserDistributionReportModal({
         a.click();
         URL.revokeObjectURL(url);
       }
-      onToast?.('success', `Exported ${filteredUsers.length} user record(s) as ${format}.`);
+      onToast?.('success', `Exported ${usersList.length} user record(s) as ${format}.`);
     } catch {
       onToast?.('info', 'Unable to export report right now.');
     }
@@ -368,11 +342,10 @@ export default function UserDistributionReportModal({
     { key: 'active', label: 'Active', color: '#22C55E' },
     { key: 'inactive', label: 'Inactive', color: '#7C3AED' },
     { key: 'pending', label: 'Pending (KYC)', color: '#FACC15' },
-    { key: 'blocked', label: 'Blocked', color: '#94A3B8' },
   ];
 
-  const startRow = filteredUsers.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
-  const endRow = Math.min(safePage * pageSize, filteredUsers.length);
+  const startRow = totalRecords === 0 ? 0 : (safePage - 1) * pageSize + 1;
+  const endRow = Math.min(safePage * pageSize, totalRecords);
   const pageNumbers = Array.from({ length: totalPages }, (_, idx) => idx + 1);
 
   return (
@@ -386,7 +359,7 @@ export default function UserDistributionReportModal({
       headerExtra={
         <div className="relative z-20 px-3.5 sm:px-5 py-2.5 border-b border-slate-100 bg-white/95 shrink-0">
           <div className="grid grid-cols-2 lg:flex lg:items-end gap-2">
-            <div className="col-span-2 lg:flex-1 lg:min-w-[235px]">
+            <div className="col-span-2 lg:flex-1 lg:min-w-[180px]">
               <label className="block text-[10.5px] font-bold text-slate-500 mb-1">
                 Date Range
               </label>
@@ -400,38 +373,38 @@ export default function UserDistributionReportModal({
               />
             </div>
 
-            <div className="lg:w-[132px] lg:shrink-0">
+            <div className="lg:w-[148px] lg:shrink-0">
               <label className="block text-[10.5px] font-bold text-slate-500 mb-1">
                 Package
               </label>
               <CustomSelect
-                options={PACKAGE_OPTIONS}
-                value={draftFilters.packageName}
-                onChange={(val) => setDraftFilters((p) => ({ ...p, packageName: val }))}
+                options={packageOptions}
+                value={draftFilters.packageId}
+                onChange={(val) => setDraftFilters((p) => ({ ...p, packageId: val }))}
                 textClassName="text-[11px] font-semibold text-slate-800"
                 buttonClassName="w-full h-[34px] flex items-center justify-between gap-1.5 px-2.5 rounded-xl border border-slate-200/90 bg-white cursor-pointer"
               />
             </div>
 
-            <div className="lg:w-[116px] lg:shrink-0">
+            <div className="lg:w-[122px] lg:shrink-0">
               <label className="block text-[10.5px] font-bold text-slate-500 mb-1">
                 Rank
               </label>
               <CustomSelect
-                options={RANK_OPTIONS}
-                value={draftFilters.rank}
-                onChange={(val) => setDraftFilters((p) => ({ ...p, rank: val }))}
+                options={rankOptions}
+                value={draftFilters.rankId}
+                onChange={(val) => setDraftFilters((p) => ({ ...p, rankId: val }))}
                 textClassName="text-[11px] font-semibold text-slate-800"
                 buttonClassName="w-full h-[34px] flex items-center justify-between gap-1.5 px-2.5 rounded-xl border border-slate-200/90 bg-white cursor-pointer"
               />
             </div>
 
-            <div className="col-span-2 lg:w-[118px] lg:shrink-0">
+            <div className="col-span-2 lg:w-[128px] lg:shrink-0">
               <label className="block text-[10.5px] font-bold text-slate-500 mb-1">
                 User Status
               </label>
               <CustomSelect
-                options={STATUS_OPTIONS}
+                options={statusOptions}
                 value={draftFilters.status}
                 onChange={(val) => setDraftFilters((p) => ({ ...p, status: val }))}
                 textClassName="text-[11px] font-semibold text-slate-800"
@@ -458,7 +431,6 @@ export default function UserDistributionReportModal({
                 <span>Reset</span>
               </button>
 
-              {/* Export Dropdown */}
               <div className="relative">
                 <button
                   type="button"
@@ -503,8 +475,8 @@ export default function UserDistributionReportModal({
       }
     >
       <div className="space-y-3.5">
-        {/* 5 Summary KPI Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+        {/* Dynamic Summary KPI Cards */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           {kpiCards.map((c) => {
             const Icon = c.Icon;
             return (
@@ -512,17 +484,14 @@ export default function UserDistributionReportModal({
                 key={c.id}
                 className="relative overflow-hidden rounded-2xl bg-linear-to-br from-white/90 to-indigo-50/40 backdrop-blur-xl border border-indigo-100/60 p-3 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.15)] hover:border-indigo-300 hover:-translate-y-1 transition-all duration-300 group flex items-center gap-2.5"
               >
-                {/* Decorative hover gradient flare */}
                 <div
                   className={`absolute top-0 right-0 w-36 h-36 ${c.flareColor} rounded-full blur-[50px] -translate-y-1/2 translate-x-1/3 pointer-events-none group-hover:scale-125 transition-transform duration-700`}
                 />
-
                 <div
                   className={`relative z-10 w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-xs group-hover:scale-110 group-hover:shadow-md transition-all duration-300 ${c.iconCls}`}
                 >
                   <Icon className="w-4.5 h-4.5 transition-transform duration-300 group-hover:rotate-3" />
                 </div>
-
                 <div className="relative z-10 min-w-0">
                   <p className="text-[11px] font-semibold text-slate-500 truncate group-hover:text-slate-700 transition-colors">
                     {c.label}
@@ -543,12 +512,13 @@ export default function UserDistributionReportModal({
           })}
         </div>
 
-        {/* Charts Row: User Distribution Donut + User Status Trend */}
+        {/* Charts Row */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-          {/* Left Donut */}
           <div className="lg:col-span-5 relative overflow-hidden rounded-2xl bg-white border border-slate-200/80 p-3.5 sm:p-4 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.12)] hover:border-indigo-300 transition-all duration-300 group flex flex-col justify-between">
             <div className="absolute top-0 right-0 w-40 h-40 bg-violet-400/8 rounded-full blur-[55px] -translate-y-1/2 translate-x-1/3 pointer-events-none group-hover:scale-125 transition-transform duration-700" />
-            <h4 className="relative z-10 text-[13.5px] font-black text-indigo-950 mb-2">User Distribution</h4>
+            <h4 className="relative z-10 text-[13.5px] font-black text-indigo-950 mb-2">
+              User Distribution
+            </h4>
 
             <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-3 my-auto">
               <div className="relative w-[138px] h-[138px] shrink-0 flex items-center justify-center">
@@ -606,7 +576,6 @@ export default function UserDistributionReportModal({
             </div>
           </div>
 
-          {/* Right Status Trend */}
           <div className="lg:col-span-7 relative overflow-hidden rounded-2xl bg-white border border-slate-200/80 p-3.5 sm:p-4 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.12)] hover:border-indigo-300 transition-all duration-300 group flex flex-col justify-between">
             <div className="absolute top-0 right-0 w-48 h-48 bg-indigo-400/8 rounded-full blur-[60px] -translate-y-1/2 translate-x-1/3 pointer-events-none group-hover:scale-125 transition-transform duration-700" />
             <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
@@ -622,9 +591,7 @@ export default function UserDistributionReportModal({
                       onClick={() =>
                         setVisibleTrend((p) => {
                           const next = { ...p, [item.key]: !p[item.key] };
-                          if (!next.active && !next.inactive && !next.pending && !next.blocked) {
-                            return p;
-                          }
+                          if (!next.active && !next.inactive && !next.pending) return p;
                           return next;
                         })
                       }
@@ -663,10 +630,10 @@ export default function UserDistributionReportModal({
                     minTickGap={16}
                   />
                   <YAxis
-                    tickFormatter={(v) => (v === 0 ? '0' : `${Math.round(v / 1000)}K`)}
                     tick={{ fill: '#64748B', fontSize: 10, fontWeight: 600 }}
                     axisLine={false}
                     tickLine={false}
+                    allowDecimals={false}
                   />
                   <Tooltip content={<CustomTrendTooltip />} />
                   {visibleTrend.active && (
@@ -700,17 +667,6 @@ export default function UserDistributionReportModal({
                       strokeWidth={1.8}
                       fill="none"
                       dot={{ r: 2, fill: '#FFFFFF', stroke: '#FACC15', strokeWidth: 1.5 }}
-                    />
-                  )}
-                  {visibleTrend.blocked && (
-                    <Area
-                      type="monotone"
-                      dataKey="blocked"
-                      name="Blocked"
-                      stroke="#94A3B8"
-                      strokeWidth={1.6}
-                      fill="none"
-                      dot={{ r: 2, fill: '#FFFFFF', stroke: '#94A3B8', strokeWidth: 1.5 }}
                     />
                   )}
                 </AreaChart>
@@ -747,7 +703,6 @@ export default function UserDistributionReportModal({
 
         {/* Table Container */}
         <div className="rounded-2xl bg-white border border-slate-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-[0_8px_30px_rgb(99,102,241,0.1)] hover:border-indigo-300 transition-all duration-300 overflow-hidden">
-          {/* Search & Page Size */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 border-b border-slate-100 bg-slate-50/40">
             <div className="relative flex-1 max-w-md">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -758,7 +713,7 @@ export default function UserDistributionReportModal({
                   setSearchQuery(e.target.value);
                   setPage(1);
                 }}
-                placeholder="Search by User ID, Name, Email or Mobile..."
+                placeholder="Search by User ID, Name or Email..."
                 className="w-full h-[34px] pl-8.5 pr-3 rounded-xl border border-slate-200 bg-white text-[12px] font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-indigo-400"
               />
             </div>
@@ -796,12 +751,18 @@ export default function UserDistributionReportModal({
                 </tr>
               </thead>
               <tbody className="divide-y divide-indigo-100/30 text-[11px]">
-                {paginatedUsers.length > 0 ? (
-                  paginatedUsers.map((row, idx) => {
-                    const regDateTime = splitDateTime(row.registeredOn);
+                {isLoading ? (
+                  <tr>
+                    <td colSpan={11} className="py-8 text-center text-slate-400 font-semibold">
+                      Loading users from database...
+                    </td>
+                  </tr>
+                ) : usersList.length > 0 ? (
+                  usersList.map((row, idx) => {
+                    const regDateTime = splitDateTime(row.registrationDate);
                     return (
                       <tr
-                        key={row.userId}
+                        key={row.uuid || row.userId}
                         className="group/row hover:bg-white hover:shadow-md hover:-translate-y-0.5 hover:z-10 relative transition-all duration-300"
                       >
                         <td className="py-2 pl-3 pr-1.5 font-bold text-slate-500 tabular-nums">
@@ -831,7 +792,7 @@ export default function UserDistributionReportModal({
                         <td className="py-2 px-1.5 text-center whitespace-nowrap">
                           <span
                             className={`inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold border ${
-                              KYC_BADGE[row.kycStatus] || KYC_BADGE.Verified
+                              KYC_BADGE[row.kycStatus] || KYC_BADGE['Not Submitted']
                             }`}
                           >
                             {row.kycStatus}
@@ -882,10 +843,10 @@ export default function UserDistributionReportModal({
 
           {/* Mobile Stacked Cards */}
           <div className="md:hidden p-3 space-y-2.5">
-            {paginatedUsers.length > 0 ? (
-              paginatedUsers.map((row) => (
+            {usersList.length > 0 ? (
+              usersList.map((row) => (
                 <div
-                  key={row.userId}
+                  key={row.uuid || row.userId}
                   onClick={() => setInspectedUser(row)}
                   className="p-3 rounded-xl border border-slate-200/80 bg-white shadow-2xs space-y-2 cursor-pointer hover:border-indigo-300 hover:shadow-md transition-all"
                 >
@@ -912,12 +873,12 @@ export default function UserDistributionReportModal({
                   <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100 text-[10.5px]">
                     <span
                       className={`inline-flex items-center px-2 py-0.5 rounded-md font-bold border ${
-                        KYC_BADGE[row.kycStatus] || KYC_BADGE.Verified
+                        KYC_BADGE[row.kycStatus] || KYC_BADGE['Not Submitted']
                       }`}
                     >
                       KYC: {row.kycStatus}
                     </span>
-                    <span className="text-slate-400 font-medium">{row.registeredOn}</span>
+                    <span className="text-slate-400 font-medium">{row.registrationDate}</span>
                   </div>
                 </div>
               ))
@@ -931,7 +892,7 @@ export default function UserDistributionReportModal({
           {/* Pagination Footer */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 px-4 py-3 border-t border-slate-100 bg-slate-50/40">
             <p className="text-[11.5px] font-semibold text-slate-500">
-              Showing {startRow} – {endRow} of {filteredUsers.length} users
+              Showing {startRow} – {endRow} of {totalRecords} users
             </p>
 
             <div className="flex items-center gap-1.5">

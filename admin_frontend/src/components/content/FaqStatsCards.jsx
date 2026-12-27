@@ -8,7 +8,7 @@ export default function FaqStatsCards({ stats = {} }) {
     {
       id: 'total-faqs',
       title: 'Total FAQs',
-      value: formatInt(stats.total ?? 26),
+      value: formatInt(stats.total ?? 0),
       icon: HelpCircle,
       iconBg: 'bg-indigo-50',
       iconColor: 'text-indigo-600',
@@ -17,7 +17,7 @@ export default function FaqStatsCards({ stats = {} }) {
     {
       id: 'published-faqs',
       title: 'Published',
-      value: formatInt(stats.published ?? 20),
+      value: formatInt(stats.published ?? 0),
       icon: ShieldCheck,
       iconBg: 'bg-emerald-50',
       iconColor: 'text-emerald-600',
@@ -26,7 +26,7 @@ export default function FaqStatsCards({ stats = {} }) {
     {
       id: 'draft-faqs',
       title: 'Draft',
-      value: formatInt(stats.draft ?? 4),
+      value: formatInt(stats.draft ?? 0),
       icon: Pencil,
       iconBg: 'bg-amber-50',
       iconColor: 'text-amber-500',
@@ -35,7 +35,7 @@ export default function FaqStatsCards({ stats = {} }) {
     {
       id: 'archived-faqs',
       title: 'Archived',
-      value: formatInt(stats.archived ?? 2),
+      value: formatInt(stats.archived ?? 0),
       icon: Archive,
       iconBg: 'bg-sky-50',
       iconColor: 'text-sky-600',

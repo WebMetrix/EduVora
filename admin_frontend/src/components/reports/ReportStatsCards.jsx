@@ -5,14 +5,14 @@ const formatInt = (num) => Number(num || 0).toLocaleString('en-IN');
 const formatINR = (num) => `₹${Number(num || 0).toLocaleString('en-IN')}`;
 
 export default function ReportStatsCards({ kpis = {} }) {
-  const compareLabel = kpis.compareLabel || 'vs. previous 30 days';
+  const compareLabel = kpis.compareLabel || 'all time total';
 
   const cards = [
     {
       id: 'total-users',
       title: 'Total Users',
-      value: formatInt(kpis.totalUsers ?? 12846),
-      growth: kpis.usersGrowthPct ?? 12.4,
+      value: formatInt(kpis.totalUsers ?? 0),
+      growth: Number(kpis.usersGrowthPct ?? 0),
       sublabel: compareLabel,
       icon: Users,
       iconBg: 'bg-indigo-50',
@@ -22,8 +22,8 @@ export default function ReportStatsCards({ kpis = {} }) {
     {
       id: 'total-orders',
       title: 'Total Orders',
-      value: formatInt(kpis.totalOrders ?? 4218),
-      growth: kpis.ordersGrowthPct ?? 18.7,
+      value: formatInt(kpis.totalOrders ?? 0),
+      growth: Number(kpis.ordersGrowthPct ?? 0),
       sublabel: compareLabel,
       icon: ShoppingCart,
       iconBg: 'bg-violet-50',
@@ -33,9 +33,9 @@ export default function ReportStatsCards({ kpis = {} }) {
     {
       id: 'total-revenue',
       title: 'Total Revenue',
-      value: formatINR(kpis.totalRevenue ?? 3276500),
-      growth: kpis.revenueGrowthPct ?? 22.8,
-      sublabel: '',
+      value: formatINR(kpis.totalRevenue ?? 0),
+      growth: Number(kpis.revenueGrowthPct ?? 0),
+      sublabel: compareLabel,
       icon: Coins,
       iconBg: 'bg-amber-50',
       iconColor: 'text-amber-500',
@@ -44,8 +44,8 @@ export default function ReportStatsCards({ kpis = {} }) {
     {
       id: 'total-referrals',
       title: 'Total Referrals',
-      value: formatInt(kpis.totalReferrals ?? 25430),
-      growth: kpis.referralsGrowthPct ?? 15.9,
+      value: formatInt(kpis.totalReferrals ?? 0),
+      growth: Number(kpis.referralsGrowthPct ?? 0),
       sublabel: compareLabel,
       icon: Share2,
       iconBg: 'bg-purple-50',
@@ -58,6 +58,10 @@ export default function ReportStatsCards({ kpis = {} }) {
     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4 items-stretch">
       {cards.map((card) => {
         const Icon = card.icon;
+        const isNegative = card.growth < 0;
+        const growthCls = isNegative ? 'text-rose-600' : 'text-emerald-600';
+        const growthArrow = isNegative ? '↓' : '↑';
+        const growthSign = card.growth > 0 ? '+' : '';
         return (
           <div
             key={card.id}
@@ -87,8 +91,9 @@ export default function ReportStatsCards({ kpis = {} }) {
                 </h3>
 
                 <div className="text-right leading-tight shrink-0">
-                  <span className="block text-[11.5px] font-extrabold text-emerald-600 tabular-nums">
-                    ↑ +{Number(card.growth).toFixed(1)}%
+                  <span className={`block text-[11.5px] font-extrabold tabular-nums ${growthCls}`}>
+                    {growthArrow} {growthSign}
+                    {card.growth.toFixed(1)}%
                   </span>
                   {card.sublabel && (
                     <span className="block text-[10px] font-medium text-slate-400 whitespace-nowrap">

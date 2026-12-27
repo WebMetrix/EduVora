@@ -82,19 +82,23 @@ const ICON_PRESETS = [
 const inferInitialConditions = (rule) => {
   if (rule?.conditions?.length) return rule.conditions;
   const text = String(rule?.criteriaText || '');
-  if (rule?.name === 'First Purchase' || /purchase count/i.test(text)) {
+  if (/direct.*package|purchase/i.test(text)) {
     return [
       {
         id: 'c-1',
         criteria: 'Purchase Count',
         condition: 'Greater than or equal to (≥)',
-        value: '1',
+        value: text.match(/\d+/)?.[0] || '1',
       },
+    ];
+  }
+  if (/level 2/i.test(text)) {
+    return [
       {
-        id: 'c-2',
-        criteria: 'Package Status',
-        condition: 'Equals',
-        value: 'Active',
+        id: 'c-1',
+        criteria: 'Level 2 Members',
+        condition: 'Greater than or equal to (≥)',
+        value: text.match(/\d+/)?.[0] || '1',
       },
     ];
   }
@@ -118,7 +122,7 @@ const inferInitialConditions = (rule) => {
       },
     ];
   }
-  if (/team business volume/i.test(text)) {
+  if (/commission|team business volume/i.test(text)) {
     return [
       {
         id: 'c-1',
@@ -372,6 +376,8 @@ export default function AchievementRuleFormModal({
     onSave?.({
       ...(rule || {}),
       id: rule?.id,
+      achievementId: rule?.achievementId,
+      categoryId: rule?.categoryId,
       name: name.trim(),
       type,
       description: description.trim() || `Earn ${name.trim()} achievement.`,
@@ -387,7 +393,7 @@ export default function AchievementRuleFormModal({
       autoAssignment,
       status,
       createdBy: rule?.createdBy || 'Admin User',
-      createdOn: rule?.createdOn || '10 Nov 2026, 11:24 AM',
+      createdOn: rule?.createdOn || '-',
       lastUpdatedBy: 'Admin User',
       lastUpdatedOn: new Date().toLocaleDateString('en-GB', {
         day: '2-digit',
@@ -430,7 +436,7 @@ export default function AchievementRuleFormModal({
                   <strong className="text-slate-700">{rule?.createdBy || 'Admin User'}</strong>{' '}
                   <span className="mx-1 text-slate-300">|</span> Created On:{' '}
                   <strong className="text-slate-700">
-                    {rule?.createdOn || '10 Nov 2026, 11:24 AM'}
+                    {rule?.createdOn || '-'}
                   </strong>
                 </p>
                 <p>
@@ -438,7 +444,7 @@ export default function AchievementRuleFormModal({
                   <strong className="text-slate-700">{rule?.lastUpdatedBy || 'Admin User'}</strong>{' '}
                   <span className="mx-1 text-slate-300">|</span> Last Updated On:{' '}
                   <strong className="text-slate-700">
-                    {rule?.lastUpdatedOn || '19 Nov 2026, 04:36 PM'}
+                    {rule?.lastUpdatedOn || '-'}
                   </strong>
                 </p>
               </div>

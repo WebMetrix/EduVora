@@ -4,10 +4,10 @@ import { Layers, Settings, BadgeCheck, Gift } from 'lucide-react';
 const formatInt = (num) => Number(num || 0).toLocaleString('en-IN');
 
 export default function RankRulesStatsCards({
-  totalRanks = 5,
-  activeRules = 5,
-  autoAssignmentEnabled = true,
-  totalRewards = 5,
+  totalRanks = 0,
+  activeRules = 0,
+  autoAssignmentEnabled = false,
+  totalRewards = 0,
 }) {
   const cards = [
     {

@@ -20,13 +20,7 @@ const CustomDistributionTooltip = ({ active, payload }) => {
 };
 
 export default function RankDistributionCard({ distribution = {} }) {
-  const rows = distribution.items || [
-    { name: 'Bronze', count: 4820, pct: 39.1, color: '#7C3AED' },
-    { name: 'Silver', count: 3210, pct: 26.0, color: '#2563EB' },
-    { name: 'Gold', count: 2430, pct: 19.7, color: '#84CC16' },
-    { name: 'Platinum', count: 1420, pct: 11.5, color: '#FACC15' },
-    { name: 'Diamond', count: 460, pct: 3.7, color: '#F97316' },
-  ];
+  const rows = distribution.items || [];
 
   const totalMembers = Number(
     distribution.totalMembers ?? rows.reduce((sum, item) => sum + Number(item.count || 0), 0)

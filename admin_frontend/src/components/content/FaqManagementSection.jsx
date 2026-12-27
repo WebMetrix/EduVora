@@ -1,26 +1,27 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { useDispatch, useSelector } from 'react-redux';
-import { CheckCircle2, Info, X } from 'lucide-react';
+import { useDispatch } from 'react-redux';
+import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 import {
   addFaqItem,
   updateFaqItem,
-  duplicateFaqItem,
   deleteFaqItem,
 } from '../../redux/slices/contentSlice';
+import { faqApi } from '../../services/faqApi';
 import FaqStatsCards from './FaqStatsCards';
 import FaqTableCard from './FaqTableCard';
 import FaqDetailsModal from './FaqDetailsModal';
 import FaqFormModal from './FaqFormModal';
 import DeleteContentModal from './DeleteContentModal';
 
-const CATEGORY_TABS = ['Account', 'Packages', 'Payments', 'Referrals', 'Wallet', 'Others'];
-
 export default function FaqManagementSection() {
   const dispatch = useDispatch();
-  const allFaqs = useSelector((state) => state.content?.faqs || []);
 
+  const [dbFaqs, setDbFaqs] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -35,47 +36,96 @@ export default function FaqManagementSection() {
     faq: null,
   });
   const [toast, setToast] = useState(null);
+  const toastTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    setIsLoading(true);
+    setLoadError('');
+    faqApi
+      .listAdminFaqs()
+      .then(({ faqs = [], categories: apiCategories = [] }) => {
+        if (!active) return;
+        setDbFaqs(faqs);
+        setCategories(apiCategories);
+      })
+      .catch((err) => {
+        if (!active) return;
+        console.error('Failed to load FAQs from faqs.json API:', err);
+        setLoadError(err?.message || 'Failed to load FAQs from server.');
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const showToast = (type, message) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     setToast({ type, message });
-    setTimeout(() => setToast(null), 3500);
+    toastTimerRef.current = setTimeout(() => setToast(null), 3500);
   };
+
+  const resolvedCategories = useMemo(() => {
+    const seen = new Set();
+    const list = [];
+    for (const cat of categories) {
+      const clean = String(cat || '').trim();
+      if (clean && clean.toLowerCase() !== 'all' && !seen.has(clean.toLowerCase())) {
+        seen.add(clean.toLowerCase());
+        list.push(clean);
+      }
+    }
+    for (const faq of dbFaqs) {
+      const clean = String(faq.category || '').trim();
+      if (clean && clean.toLowerCase() !== 'all' && !seen.has(clean.toLowerCase())) {
+        seen.add(clean.toLowerCase());
+        list.push(clean);
+      }
+    }
+    return list;
+  }, [categories, dbFaqs]);
 
   const stats = useMemo(() => {
     let published = 0;
     let draft = 0;
     let archived = 0;
     const categoryCounts = {};
-    CATEGORY_TABS.forEach((c) => {
+    resolvedCategories.forEach((c) => {
       categoryCounts[c] = 0;
     });
 
-    allFaqs.forEach((f) => {
+    dbFaqs.forEach((f) => {
       if (f.status === 'Published') published += 1;
       else if (f.status === 'Draft') draft += 1;
       else if (f.status === 'Archived') archived += 1;
 
-      if (categoryCounts[f.category] !== undefined) {
-        categoryCounts[f.category] += 1;
-      } else {
-        categoryCounts.Others += 1;
-      }
+      const cat = f.category || 'Others';
+      categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
     });
 
     return {
-      total: allFaqs.length,
+      total: dbFaqs.length,
       published,
       draft,
       archived,
       categoryCounts,
     };
-  }, [allFaqs]);
+  }, [dbFaqs, resolvedCategories]);
 
   const filteredFaqs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return allFaqs.filter((faq) => {
+    return dbFaqs.filter((faq) => {
       if (q) {
-        const hay = `${faq.question} ${faq.answer || ''} ${faq.category}`.toLowerCase();
+        const hay = `${faq.question || ''} ${faq.answer || ''} ${faq.category || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       if (categoryFilter !== 'all' && faq.category !== categoryFilter) {
@@ -86,7 +136,7 @@ export default function FaqManagementSection() {
       }
       return true;
     });
-  }, [allFaqs, searchQuery, categoryFilter, statusFilter]);
+  }, [dbFaqs, searchQuery, categoryFilter, statusFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filteredFaqs.length / pageSize));
   const safePage = Math.min(currentPage, totalPages);
@@ -136,32 +186,68 @@ export default function FaqManagementSection() {
     });
   };
 
-  const handleSaveFaq = (payload) => {
-    if (formState.mode === 'edit' && payload.id) {
-      dispatch(updateFaqItem(payload));
-      showToast('success', 'FAQ updated successfully.');
-    } else {
-      dispatch(addFaqItem(payload));
-      setCurrentPage(1);
-      showToast('success', `FAQ added to ${payload.category}.`);
+  const handleSaveFaq = async (payload) => {
+    try {
+      if (formState.mode === 'edit' && payload.id !== undefined && payload.id !== null) {
+        const res = await faqApi.updateFaq(payload.id, payload);
+        const nextFaq = res.faq || payload;
+        dispatch(updateFaqItem(nextFaq));
+        setDbFaqs((prev) => prev.map((f) => (String(f.id) === String(nextFaq.id) ? nextFaq : f)));
+        if (Array.isArray(res.categories)) setCategories(res.categories);
+        showToast('success', 'FAQ updated successfully.');
+      } else {
+        const res = await faqApi.createFaq(payload);
+        const nextFaq = res.faq || payload;
+        dispatch(addFaqItem(nextFaq));
+        setDbFaqs((prev) => [...prev, nextFaq]);
+        if (Array.isArray(res.categories)) setCategories(res.categories);
+        setCurrentPage(1);
+        showToast('success', `FAQ added to ${nextFaq.category}.`);
+      }
+    } catch (err) {
+      showToast('info', err?.message || 'Failed to save FAQ.');
     }
   };
 
-  const handleDuplicate = (faq) => {
-    dispatch(duplicateFaqItem(faq.id));
-    setCurrentPage(1);
-    showToast('success', `Created a Draft copy of "${faq.question}".`);
+  const handleDuplicate = async (faq) => {
+    if (!faq) return;
+    try {
+      const res = await faqApi.createFaq({
+        question: `${faq.question} (Copy)`,
+        answer: faq.answer,
+        category: faq.category || resolvedCategories[0] || 'Others',
+        status: 'Draft',
+        sortOrder: faq.sortOrder ?? 0,
+      });
+      if (res.faq) {
+        dispatch(addFaqItem(res.faq));
+        setDbFaqs((prev) => [...prev, res.faq]);
+      }
+      if (Array.isArray(res.categories)) setCategories(res.categories);
+      setCurrentPage(1);
+      showToast('success', `Created a Draft copy of "${faq.question}".`);
+    } catch (err) {
+      showToast('info', err?.message || 'Failed to duplicate FAQ.');
+    }
   };
 
-  const handleConfirmDelete = (target) => {
-    dispatch(deleteFaqItem(target.id));
-    setSelectedIds((prev) => prev.filter((id) => id !== target.id));
-    showToast('info', `FAQ "${target.title}" deleted.`);
+  const handleConfirmDelete = async (target) => {
+    if (!target?.id) return;
+    try {
+      await faqApi.setFaqActive(target.id, false);
+      dispatch(deleteFaqItem(target.id));
+      setDbFaqs((prev) => prev.filter((f) => String(f.id) !== String(target.id)));
+      setSelectedIds((prev) => prev.filter((id) => String(id) !== String(target.id)));
+      setDeleteTarget(null);
+      showToast('info', `FAQ "${target.title}" removed.`);
+    } catch (err) {
+      showToast('info', err?.message || 'Failed to remove FAQ.');
+    }
   };
 
   const categoryTabs = [
     { id: 'all', label: `All FAQs (${stats.total})` },
-    ...CATEGORY_TABS.map((cat) => ({
+    ...resolvedCategories.map((cat) => ({
       id: cat,
       label: `${cat} (${stats.categoryCounts[cat] || 0})`,
     })),
@@ -226,6 +312,13 @@ export default function FaqManagementSection() {
         </nav>
       </div>
 
+      {loadError && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50/90 px-4 py-3 text-[12.5px] font-semibold text-rose-700 flex items-center gap-2.5 shadow-2xs">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{loadError}</span>
+        </div>
+      )}
+
       {/* Row 1: 4 Summary Stat Cards */}
       <FaqStatsCards stats={stats} />
 
@@ -256,49 +349,56 @@ export default function FaqManagementSection() {
       </div>
 
       {/* Row 3: Search Toolbar + Table + Mobile Cards + Pagination */}
-      <FaqTableCard
-        faqs={paginatedFaqs}
-        totalRecords={filteredFaqs.length}
-        searchQuery={searchQuery}
-        categoryFilter={categoryFilter}
-        statusFilter={statusFilter}
-        selectedIds={selectedIds}
-        onSearchChange={(val) => {
-          setSearchQuery(val);
-          setCurrentPage(1);
-        }}
-        onCategoryChange={(val) => {
-          setCategoryFilter(val);
-          setCurrentPage(1);
-        }}
-        onStatusChange={(val) => {
-          setStatusFilter(val);
-          setCurrentPage(1);
-        }}
-        onReset={handleReset}
-        onOpenCreate={handleOpenCreate}
-        onToggleSelect={handleToggleSelect}
-        onToggleSelectAll={handleToggleSelectAll}
-        onView={setSelectedFaq}
-        onEdit={handleOpenEdit}
-        onDuplicate={handleDuplicate}
-        onDelete={(faq) =>
-          setDeleteTarget({
-            id: faq.id,
-            title: faq.question,
-            category: `${faq.category} FAQ`,
-            status: faq.status,
-          })
-        }
-        pageSize={pageSize}
-        onPageSizeChange={(size) => {
-          setPageSize(size);
-          setCurrentPage(1);
-        }}
-        currentPage={safePage}
-        totalPages={totalPages}
-        onPageChange={setCurrentPage}
-      />
+      {isLoading ? (
+        <div className="rounded-2xl sm:rounded-3xl bg-white/90 border border-indigo-100/60 p-8 text-center text-[13px] font-semibold text-slate-500 shadow-2xs">
+          Loading FAQs...
+        </div>
+      ) : (
+        <FaqTableCard
+          faqs={paginatedFaqs}
+          categories={resolvedCategories}
+          totalRecords={filteredFaqs.length}
+          searchQuery={searchQuery}
+          categoryFilter={categoryFilter}
+          statusFilter={statusFilter}
+          selectedIds={selectedIds}
+          onSearchChange={(val) => {
+            setSearchQuery(val);
+            setCurrentPage(1);
+          }}
+          onCategoryChange={(val) => {
+            setCategoryFilter(val);
+            setCurrentPage(1);
+          }}
+          onStatusChange={(val) => {
+            setStatusFilter(val);
+            setCurrentPage(1);
+          }}
+          onReset={handleReset}
+          onOpenCreate={handleOpenCreate}
+          onToggleSelect={handleToggleSelect}
+          onToggleSelectAll={handleToggleSelectAll}
+          onView={setSelectedFaq}
+          onEdit={handleOpenEdit}
+          onDuplicate={handleDuplicate}
+          onDelete={(faq) =>
+            setDeleteTarget({
+              id: faq.id,
+              title: faq.question,
+              category: `${faq.category} FAQ`,
+              status: faq.status,
+            })
+          }
+          pageSize={pageSize}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setCurrentPage(1);
+          }}
+          currentPage={safePage}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+        />
+      )}
 
       {/* View FAQ Modal */}
       <FaqDetailsModal
@@ -313,6 +413,7 @@ export default function FaqManagementSection() {
         isOpen={formState.isOpen}
         mode={formState.mode}
         initialFaq={formState.faq}
+        categories={resolvedCategories}
         defaultCategory={categoryFilter}
         onClose={() => setFormState((prev) => ({ ...prev, isOpen: false }))}
         onSave={handleSaveFaq}

@@ -4,10 +4,10 @@ import { Layers, Settings, PauseCircle, Gift } from 'lucide-react';
 const formatInt = (num) => Number(num || 0).toLocaleString('en-IN');
 
 export default function AchievementRulesStatsCards({
-  totalRules = 8,
-  activeRules = 7,
-  inactiveRules = 1,
-  totalAchievements = 12,
+  totalRules = 0,
+  activeRules = 0,
+  inactiveRules = 0,
+  totalAchievements = 0,
 }) {
   const cards = [
     {

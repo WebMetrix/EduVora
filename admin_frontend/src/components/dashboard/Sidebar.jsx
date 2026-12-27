@@ -419,9 +419,8 @@ export default function Sidebar({ isOpen, setIsOpen }) {
 
       {/* Sidebar Container */}
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-50 w-[240px] h-full flex flex-col bg-white border-r border-slate-200/70 shadow-[4px_0_24px_rgba(0,0,0,0.02)] transition-transform duration-300 lg:translate-x-0 ${
-          isOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        className={`fixed lg:static inset-y-0 left-0 z-50 w-[240px] h-full flex flex-col bg-white border-r border-slate-200/70 shadow-[4px_0_24px_rgba(0,0,0,0.02)] transition-transform duration-300 lg:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
       >
         {/* Logo Area */}
         <div className="h-14 flex items-center justify-between px-5 border-b border-slate-100 shrink-0">
@@ -475,11 +474,10 @@ export default function Sidebar({ isOpen, setIsOpen }) {
                       setIsOpen(false);
                     }
                   }}
-                  className={`w-full group relative flex items-center justify-between px-3 py-2.5 rounded-xl text-[12.5px] font-bold transition-all duration-200 cursor-pointer ${
-                    isSelected
-                      ? 'text-indigo-600 bg-indigo-50/70 shadow-2xs font-extrabold'
-                      : 'text-slate-600 hover:text-indigo-600 hover:bg-slate-50'
-                  }`}
+                  className={`w-full group relative flex items-center justify-between px-3 py-2.5 rounded-xl text-[12.5px] font-bold transition-all duration-200 cursor-pointer ${isSelected
+                    ? 'text-indigo-600 bg-indigo-50/70 shadow-2xs font-extrabold'
+                    : 'text-slate-600 hover:text-indigo-600 hover:bg-slate-50'
+                    }`}
                 >
                   {/* Left indicator bar matching user design */}
                   {isSelected && (
@@ -488,9 +486,8 @@ export default function Sidebar({ isOpen, setIsOpen }) {
 
                   <div className="flex items-center gap-3 min-w-0">
                     <Icon
-                      className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
-                        isSelected ? 'text-indigo-600' : 'text-slate-400 group-hover:text-indigo-600'
-                      }`}
+                      className={`w-4 h-4 shrink-0 transition-transform duration-200 ${isSelected ? 'text-indigo-600' : 'text-slate-400 group-hover:text-indigo-600'
+                        }`}
                     />
                     <span className="truncate">{item.label}</span>
                   </div>
@@ -502,9 +499,8 @@ export default function Sidebar({ isOpen, setIsOpen }) {
                       className="shrink-0 ml-1.5"
                     >
                       <ChevronDown
-                        className={`w-3.5 h-3.5 transition-colors ${
-                          isSelected ? 'text-indigo-600' : 'text-slate-400 group-hover:text-slate-600'
-                        }`}
+                        className={`w-3.5 h-3.5 transition-colors ${isSelected ? 'text-indigo-600' : 'text-slate-400 group-hover:text-slate-600'
+                          }`}
                       />
                     </motion.div>
                   )}
@@ -548,11 +544,10 @@ export default function Sidebar({ isOpen, setIsOpen }) {
                                   }
                                   if (window.innerWidth < 1024) setIsOpen(false);
                                 }}
-                                className={`w-full group relative flex items-center gap-2 px-3 py-2 rounded-xl text-[12px] font-bold transition-all duration-200 text-left truncate cursor-pointer ${
-                                  isSubActive
-                                    ? 'bg-indigo-50/80 text-indigo-600 shadow-2xs font-extrabold'
-                                    : 'text-slate-700 hover:text-indigo-600 hover:bg-indigo-50/40'
-                                }`}
+                                className={`w-full group relative flex items-center gap-2 px-3 py-2 rounded-xl text-[12px] font-bold transition-all duration-200 text-left truncate cursor-pointer ${isSubActive
+                                  ? 'bg-indigo-50/80 text-indigo-600 shadow-2xs font-extrabold'
+                                  : 'text-slate-700 hover:text-indigo-600 hover:bg-indigo-50/40'
+                                  }`}
                               >
                                 {/* Active vertical accent bar on the left connecting tree guideline */}
                                 {isSubActive && (
@@ -561,11 +556,10 @@ export default function Sidebar({ isOpen, setIsOpen }) {
 
                                 {SubIcon && (
                                   <SubIcon
-                                    className={`w-3.5 h-3.5 shrink-0 transition-colors ${
-                                      isSubActive
-                                        ? 'text-indigo-600'
-                                        : 'text-slate-400 group-hover:text-indigo-600'
-                                    }`}
+                                    className={`w-3.5 h-3.5 shrink-0 transition-colors ${isSubActive
+                                      ? 'text-indigo-600'
+                                      : 'text-slate-400 group-hover:text-indigo-600'
+                                      }`}
                                   />
                                 )}
                                 <span className="truncate">{subLabel}</span>

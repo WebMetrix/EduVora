@@ -29,15 +29,19 @@ import AchievementBadgeIcon from './AchievementBadgeIcon';
 import AchievementFormModal from './AchievementFormModal';
 import DeleteAchievementModal from './DeleteAchievementModal';
 import {
-  addAchievement,
+  fetchAchievementsList,
+  createAchievement,
   updateAchievement,
   duplicateAchievement,
   deleteAchievement,
 } from '../../redux/slices/rankSlice';
 
 const CATEGORY_PILLS = {
-  Onboarding: 'bg-violet-50 text-violet-700 border-violet-200/70',
+  Sales: 'bg-violet-50 text-violet-700 border-violet-200/70',
   Network: 'bg-sky-50 text-sky-700 border-sky-200/70',
+  Earnings: 'bg-emerald-50 text-emerald-700 border-emerald-200/70',
+  Rank: 'bg-amber-50 text-amber-700 border-amber-200/70',
+  Onboarding: 'bg-violet-50 text-violet-700 border-violet-200/70',
   Growth: 'bg-emerald-50 text-emerald-700 border-emerald-200/70',
   Performance: 'bg-amber-50 text-amber-700 border-amber-200/70',
   Engagement: 'bg-rose-50 text-rose-700 border-rose-200/70',
@@ -49,15 +53,6 @@ const STATUS_OPTIONS = [
   { label: 'Status: Inactive', value: 'Inactive' },
 ];
 
-const CATEGORY_OPTIONS = [
-  { label: 'Category: All', value: 'all' },
-  { label: 'Onboarding', value: 'Onboarding' },
-  { label: 'Network', value: 'Network' },
-  { label: 'Growth', value: 'Growth' },
-  { label: 'Performance', value: 'Performance' },
-  { label: 'Engagement', value: 'Engagement' },
-];
-
 export default function AchievementManagementSection({
   onToast,
   createOpen = false,
@@ -65,7 +60,13 @@ export default function AchievementManagementSection({
   onOpenRules,
 }) {
   const dispatch = useDispatch();
-  const { achievements = [], achievementStats = {} } = useSelector((state) => state.rank);
+  const {
+    achievements = [],
+    achievementStats = {},
+    achievementAnalytics = [],
+    categories = [],
+    achievementsPagination = { page: 1, limit: 6, total: 0, totalPages: 1 },
+  } = useSelector((state) => state.rank);
 
   const [subTab, setSubTab] = useState('list');
   const [searchQuery, setSearchQuery] = useState('');
@@ -81,43 +82,55 @@ export default function AchievementManagementSection({
   });
   const [deleteTarget, setDeleteTarget] = useState(null);
 
+  const categoryOptions = useMemo(
+    () => [
+      { label: 'Category: All', value: 'all' },
+      ...categories.map((c) => ({
+        label: c.categoryName,
+        value: String(c.categoryId),
+      })),
+    ],
+    [categories]
+  );
+
+  useEffect(() => {
+    dispatch(
+      fetchAchievementsList({
+        search: searchQuery,
+        status: statusFilter,
+        categoryId: categoryFilter,
+        page,
+        limit: itemsPerPage,
+      })
+    );
+  }, [dispatch, searchQuery, statusFilter, categoryFilter, page]);
+
   useEffect(() => {
     if (createOpen) {
       setFormState({ isOpen: true, mode: 'create', achievement: null });
     }
   }, [createOpen]);
 
-  const filteredAchievements = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return achievements.filter((item) => {
-      if (q) {
-        const match =
-          item.name.toLowerCase().includes(q) ||
-          item.id.toLowerCase().includes(q) ||
-          item.criteriaSummary.toLowerCase().includes(q) ||
-          item.category.toLowerCase().includes(q);
-        if (!match) return false;
-      }
-      if (statusFilter !== 'all' && item.status !== statusFilter) return false;
-      if (categoryFilter !== 'all' && item.category !== categoryFilter) return false;
-      return true;
-    });
-  }, [achievements, searchQuery, statusFilter, categoryFilter]);
+  const reloadAchievements = () =>
+    dispatch(
+      fetchAchievementsList({
+        search: searchQuery,
+        status: statusFilter,
+        categoryId: categoryFilter,
+        page,
+        limit: itemsPerPage,
+      })
+    );
 
-  const totalPages = Math.max(1, Math.ceil(filteredAchievements.length / itemsPerPage));
+  const totalRecords = Number(achievementsPagination.total ?? achievements.length);
+  const totalPages = Math.max(1, Number(achievementsPagination.totalPages || 1));
   const safePage = Math.min(page, totalPages);
-  const paginatedRows = useMemo(() => {
-    const start = (safePage - 1) * itemsPerPage;
-    return filteredAchievements.slice(start, start + itemsPerPage);
-  }, [filteredAchievements, safePage]);
+  const paginatedRows = achievements;
 
-  const analyticsData = useMemo(() => {
-    const map = {};
-    achievements.forEach((a) => {
-      map[a.category] = (map[a.category] || 0) + Number(a.earnedCount || 0);
-    });
-    return Object.entries(map).map(([category, earned]) => ({ category, earned }));
-  }, [achievements]);
+  const analyticsData = useMemo(
+    () => achievementAnalytics || [],
+    [achievementAnalytics]
+  );
 
   const handleCloseForm = () => {
     setFormState((prev) => ({ ...prev, isOpen: false }));
@@ -128,30 +141,55 @@ export default function AchievementManagementSection({
     setFormState({ isOpen: true, mode: 'edit', achievement: item });
   };
 
-  const handleSave = (payload) => {
-    if (formState.mode === 'edit' && payload.id) {
-      dispatch(updateAchievement(payload));
-      onToast?.('success', `"${payload.name}" achievement updated successfully.`);
-    } else {
-      dispatch(addAchievement(payload));
-      onToast?.('success', `"${payload.name}" achievement created successfully.`);
+  const handleSave = async (payload) => {
+    try {
+      if (formState.mode === 'edit' && (payload.achievementId || payload.id)) {
+        await dispatch(updateAchievement(payload)).unwrap();
+        onToast?.('success', `"${payload.name}" achievement updated successfully.`);
+      } else {
+        await dispatch(createAchievement(payload)).unwrap();
+        onToast?.('success', `"${payload.name}" achievement created successfully.`);
+      }
+      await reloadAchievements();
+    } catch (err) {
+      onToast?.('info', err || 'Unable to save achievement.');
     }
   };
 
-  const handleDuplicate = (item) => {
-    dispatch(duplicateAchievement(item.id));
-    onToast?.('success', `Duplicated "${item.name}" achievement.`);
+  const handleDuplicate = async (item) => {
+    try {
+      await dispatch(duplicateAchievement(item.achievementId || item.id)).unwrap();
+      await reloadAchievements();
+      onToast?.('success', `Duplicated "${item.name}" achievement.`);
+    } catch (err) {
+      onToast?.('info', err || 'Unable to duplicate achievement.');
+    }
   };
 
-  const handleConfirmDelete = (item) => {
-    dispatch(deleteAchievement(item.id));
-    onToast?.('info', `"${item.name}" achievement deleted.`);
+  const handleConfirmDelete = async (item) => {
+    try {
+      const res = await dispatch(deleteAchievement(item.achievementId || item.id)).unwrap();
+      await reloadAchievements();
+      onToast?.('info', res?.message || `"${item.name}" achievement deleted.`);
+    } catch (err) {
+      onToast?.('info', err || 'Unable to delete achievement.');
+    }
   };
 
-  const handleToggleStatus = (item) => {
+  const handleToggleStatus = async (item) => {
     const nextStatus = item.status === 'Active' ? 'Inactive' : 'Active';
-    dispatch(updateAchievement({ ...item, status: nextStatus }));
-    onToast?.('success', `"${item.name}" marked as ${nextStatus}.`);
+    try {
+      await dispatch(
+        updateAchievement({
+          achievementId: item.achievementId || item.id,
+          status: nextStatus,
+        })
+      ).unwrap();
+      await reloadAchievements();
+      onToast?.('success', `"${item.name}" marked as ${nextStatus}.`);
+    } catch (err) {
+      onToast?.('info', err || 'Unable to update achievement status.');
+    }
   };
 
   const handleReset = () => {
@@ -162,8 +200,8 @@ export default function AchievementManagementSection({
   };
 
   const pageNumbers = Array.from({ length: totalPages }, (_, idx) => idx + 1);
-  const startRow = filteredAchievements.length === 0 ? 0 : (safePage - 1) * itemsPerPage + 1;
-  const endRow = Math.min(safePage * itemsPerPage, filteredAchievements.length);
+  const startRow = totalRecords === 0 ? 0 : (safePage - 1) * itemsPerPage + 1;
+  const endRow = Math.min(safePage * itemsPerPage, totalRecords);
 
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
@@ -310,7 +348,8 @@ export default function AchievementManagementSection({
               {/* Category Filter */}
               <div className="sm:col-span-3">
                 <CustomSelect
-                  options={CATEGORY_OPTIONS}
+                  options={categoryOptions}
+                  value={categoryFilter}
                   value={categoryFilter}
                   onChange={(val) => {
                     setCategoryFilter(val);
@@ -555,7 +594,7 @@ export default function AchievementManagementSection({
           {/* Pagination Footer */}
           <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-5 py-3.5 border-t border-slate-100 bg-slate-50/40">
             <p className="text-[12px] font-semibold text-slate-500">
-              Showing {startRow} – {endRow} of {filteredAchievements.length} achievements
+              Showing {startRow} – {endRow} of {totalRecords} achievements
             </p>
 
             <div className="flex items-center gap-1.5">

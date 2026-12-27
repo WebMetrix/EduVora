@@ -1,15 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { HelpCircle, PlusCircle, Save, AlertCircle, Tag } from 'lucide-react';
 import ModalShell from '../common/ModalShell';
 import CustomSelect from '../common/CustomSelect';
 
-const CATEGORY_OPTIONS = [
-  { label: 'Account', value: 'Account' },
-  { label: 'Packages', value: 'Packages' },
-  { label: 'Payments', value: 'Payments' },
-  { label: 'Referrals', value: 'Referrals' },
-  { label: 'Wallet', value: 'Wallet' },
-  { label: 'Others', value: 'Others' },
+const DEFAULT_CATEGORIES = [
+  'Courses',
+  'Wallet & Payouts',
+  'Network & Referrals',
+  'Account & KYC',
 ];
 
 const STATUS_OPTIONS = [
@@ -28,12 +26,26 @@ export default function FaqFormModal({
   isOpen,
   mode = 'create',
   initialFaq = null,
-  defaultCategory = 'Account',
+  categories = [],
+  defaultCategory = 'all',
   onClose,
   onSave,
 }) {
+  const categoryList = useMemo(() => {
+    const base = categories.length > 0 ? [...categories] : [...DEFAULT_CATEGORIES];
+    if (mode === 'edit' && initialFaq?.category && !base.includes(initialFaq.category)) {
+      base.push(initialFaq.category);
+    }
+    return base;
+  }, [categories, mode, initialFaq]);
+  const categoryOptions = useMemo(
+    () => categoryList.map((c) => ({ label: c, value: c })),
+    [categoryList]
+  );
+  const fallbackCategory = categoryList[0] || 'Courses';
+
   const [question, setQuestion] = useState('');
-  const [category, setCategory] = useState(defaultCategory);
+  const [category, setCategory] = useState(fallbackCategory);
   const [status, setStatus] = useState('Published');
   const [answer, setAnswer] = useState('');
   const [error, setError] = useState('');
@@ -43,16 +55,18 @@ export default function FaqFormModal({
     setError('');
     if (mode === 'edit' && initialFaq) {
       setQuestion(initialFaq.question || '');
-      setCategory(initialFaq.category || 'Account');
+      setCategory(initialFaq.category || fallbackCategory);
       setStatus(initialFaq.status || 'Published');
       setAnswer(initialFaq.answer || '');
     } else {
       setQuestion('');
-      setCategory(defaultCategory === 'all' ? 'Account' : defaultCategory || 'Account');
+      setCategory(
+        defaultCategory && defaultCategory !== 'all' ? defaultCategory : fallbackCategory
+      );
       setStatus('Published');
       setAnswer('');
     }
-  }, [isOpen, mode, initialFaq, defaultCategory]);
+  }, [isOpen, mode, initialFaq, defaultCategory, fallbackCategory]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -145,7 +159,7 @@ export default function FaqFormModal({
                   Category <span className="text-rose-500">*</span>
                 </label>
                 <CustomSelect
-                  options={CATEGORY_OPTIONS}
+                  options={categoryOptions}
                   value={category}
                   onChange={setCategory}
                   buttonClassName="w-full h-10 flex items-center justify-between gap-2 px-3 bg-white border border-slate-200/90 hover:border-indigo-300 rounded-xl shadow-2xs transition-all"

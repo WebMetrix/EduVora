@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useSelector } from 'react-redux';
 import {
   Trophy,
   AlignLeft,
@@ -11,21 +12,13 @@ import ModalShell from '../common/ModalShell';
 import CustomSelect from '../common/CustomSelect';
 import AchievementBadgeIcon from './AchievementBadgeIcon';
 
-const CATEGORY_OPTIONS = [
-  { label: 'Onboarding', value: 'Onboarding' },
-  { label: 'Network', value: 'Network' },
-  { label: 'Growth', value: 'Growth' },
-  { label: 'Performance', value: 'Performance' },
-  { label: 'Engagement', value: 'Engagement' },
-];
-
 const CRITERIA_TYPE_OPTIONS = [
-  { label: 'Package Purchase', value: 'Package Purchase' },
-  { label: 'Direct Referrals', value: 'Direct Referrals' },
-  { label: 'Reach Rank', value: 'Reach Rank' },
-  { label: 'Team Business', value: 'Team Business' },
-  { label: 'Login Streak', value: 'Login Streak' },
-  { label: 'Course Completion', value: 'Course Completion' },
+  { label: 'Direct Package Sales', value: 'PACKAGE_PURCHASE' },
+  { label: 'Direct Referrals', value: 'DIRECT_REFERRALS' },
+  { label: 'Total Team', value: 'TEAM_MEMBERS' },
+  { label: 'Level 2 Members', value: 'LEVEL2_MEMBERS' },
+  { label: 'Total Commission', value: 'TOTAL_COMMISSION' },
+  { label: 'Rank Level', value: 'RANK_REACHED' },
 ];
 
 const CONDITION_OPTIONS = [
@@ -150,13 +143,28 @@ export default function AchievementFormModal({
   onSave,
   onDelete,
 }) {
+  const dbCategories = useSelector((state) => state.rank?.categories || []);
+  const categoryOptions = useMemo(
+    () =>
+      (dbCategories.length > 0
+        ? dbCategories
+        : [
+            { categoryId: 1, categoryName: 'Sales' },
+            { categoryId: 2, categoryName: 'Network' },
+            { categoryId: 3, categoryName: 'Earnings' },
+            { categoryId: 4, categoryName: 'Rank' },
+          ]
+      ).map((c) => ({ label: c.categoryName, value: String(c.categoryId) })),
+    [dbCategories]
+  );
+
   const [name, setName] = useState('');
   const [shortDescription, setShortDescription] = useState('');
   const [iconType, setIconType] = useState('star');
   const [iconImageUrl, setIconImageUrl] = useState('');
 
-  const [category, setCategory] = useState('Onboarding');
-  const [criteriaType, setCriteriaType] = useState('Package Purchase');
+  const [categoryId, setCategoryId] = useState('1');
+  const [criteriaType, setCriteriaType] = useState('PACKAGE_PURCHASE');
   const [condition, setCondition] = useState('Equal to or Greater than');
   const [criteriaValue, setCriteriaValue] = useState('1');
   const [applicableLevel, setApplicableLevel] = useState('All Levels');
@@ -171,15 +179,15 @@ export default function AchievementFormModal({
     setError('');
     if (mode === 'edit' && initialAchievement) {
       setName(initialAchievement.name || '');
-      setShortDescription((initialAchievement.criteriaSummary || '').slice(0, 200));
+      setShortDescription((initialAchievement.criteriaSummary || initialAchievement.description || '').slice(0, 200));
       setIconType(initialAchievement.iconType || 'star');
       setIconImageUrl(initialAchievement.iconImageUrl || '');
-      setCategory(initialAchievement.category || 'Onboarding');
+      setCategoryId(String(initialAchievement.categoryId || '1'));
 
       const inferredCrit = inferCriteriaFromRow(initialAchievement);
-      setCriteriaType(inferredCrit.criteriaType);
+      setCriteriaType(initialAchievement.metricType || 'DIRECT_REFERRALS');
       setCondition(inferredCrit.condition);
-      setCriteriaValue(inferredCrit.value);
+      setCriteriaValue(String(initialAchievement.targetValue ?? inferredCrit.value ?? '1'));
       setApplicableLevel(inferredCrit.applicableLevel);
 
       const inferredRew = inferRewardFromRow(initialAchievement);
@@ -191,8 +199,8 @@ export default function AchievementFormModal({
       setShortDescription('');
       setIconType('star');
       setIconImageUrl('');
-      setCategory('Onboarding');
-      setCriteriaType('Package Purchase');
+      setCategoryId('1');
+      setCriteriaType('PACKAGE_PURCHASE');
       setCondition('Equal to or Greater than');
       setCriteriaValue('1');
       setApplicableLevel('All Levels');
@@ -269,13 +277,18 @@ export default function AchievementFormModal({
 
     onSave?.({
       id: initialAchievement?.id,
+      achievementId: initialAchievement?.achievementId,
       name: name.trim(),
+      description: shortDescription.trim(),
+      criteria: shortDescription.trim(),
       criteriaSummary: shortDescription.trim(),
       iconType,
       iconImageUrl,
-      category,
+      categoryId: Number(categoryId) || 1,
+      metricType: criteriaType,
       criteriaType,
       condition,
+      targetValue: String(criteriaValue).trim(),
       criteriaValue: String(criteriaValue).trim(),
       applicableLevel,
       rewardType,
@@ -452,9 +465,9 @@ export default function AchievementFormModal({
                 Category <span className="text-rose-500">*</span>
               </label>
               <CustomSelect
-                options={CATEGORY_OPTIONS}
-                value={category}
-                onChange={setCategory}
+                options={categoryOptions}
+                value={categoryId}
+                onChange={setCategoryId}
                 buttonClassName="w-full h-[38px] flex items-center justify-between gap-2 px-3 rounded-xl border border-slate-200 bg-white hover:border-indigo-300 text-[12.5px] font-semibold text-slate-800 cursor-pointer"
               />
             </div>

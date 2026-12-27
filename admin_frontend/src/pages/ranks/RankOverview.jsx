@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
+import { fetchRanksOverview } from '../../redux/slices/rankSlice';
 import {
   Home,
   Trophy,
@@ -9,6 +10,7 @@ import {
   Sliders,
   Settings,
   CheckCircle2,
+  AlertCircle,
   Info,
   Plus,
   X,
@@ -73,7 +75,8 @@ const TABS = [
 export default function RankOverview({ defaultTab = 'overview' }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { overview } = useSelector((state) => state.rank);
+  const dispatch = useDispatch();
+  const { overview, error } = useSelector((state) => state.rank);
 
   const resolveTabFromPath = (pathname) => {
     if (pathname.includes('/management')) return 'management';
@@ -95,6 +98,12 @@ export default function RankOverview({ defaultTab = 'overview' }) {
     setActiveTab(resolveTabFromPath(location.pathname));
     setCreateAchievementOpen(false);
   }, [location.pathname, defaultTab]);
+
+  useEffect(() => {
+    if (activeTab === 'overview') {
+      dispatch(fetchRanksOverview());
+    }
+  }, [dispatch, activeTab]);
 
   useEffect(() => {
     return () => {
@@ -211,6 +220,13 @@ export default function RankOverview({ defaultTab = 'overview' }) {
           })}
         </div>
       </div>
+
+      {error && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-rose-700 text-[12.5px] font-semibold flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
 
       {activeTab === 'overview' ? (
         <>

@@ -8,7 +8,7 @@ export default function RankStatsCards({ kpis = {} }) {
     {
       id: 'total-members',
       title: 'Total Members',
-      value: formatInt(kpis.totalMembers ?? 12340),
+      value: formatInt(kpis.totalMembers ?? 0),
       icon: Users,
       iconBg: 'bg-indigo-50',
       iconColor: 'text-indigo-600',
@@ -18,7 +18,7 @@ export default function RankStatsCards({ kpis = {} }) {
     {
       id: 'ranked-members',
       title: 'Ranked Members',
-      value: formatInt(kpis.rankedMembers ?? 8462),
+      value: formatInt(kpis.rankedMembers ?? 0),
       icon: Crown,
       iconBg: 'bg-emerald-50',
       iconColor: 'text-emerald-600',
@@ -28,7 +28,7 @@ export default function RankStatsCards({ kpis = {} }) {
     {
       id: 'total-achievements',
       title: 'Total Achievements',
-      value: formatInt(kpis.totalAchievements ?? 24860),
+      value: formatInt(kpis.totalAchievements ?? 0),
       icon: Star,
       iconBg: 'bg-sky-50',
       iconColor: 'text-sky-600',
@@ -38,7 +38,7 @@ export default function RankStatsCards({ kpis = {} }) {
     {
       id: 'this-month-progression',
       title: 'This Month Progression',
-      value: `+ ${formatInt(kpis.thisMonthProgression ?? 1248)}`,
+      value: `+ ${formatInt(kpis.thisMonthProgression ?? 0)}`,
       icon: TrendingUp,
       iconBg: 'bg-rose-50',
       iconColor: 'text-rose-500',

@@ -5,7 +5,7 @@ export default function RankProgressOverviewCard({
   progressOverview = {},
   onViewDetails,
 }) {
-  const membersNearNextRank = Number(progressOverview.membersNearNextRank ?? 1248);
+  const membersNearNextRank = Number(progressOverview.membersNearNextRank ?? 0);
   const transitions = progressOverview.transitions || [];
 
   return (
@@ -50,27 +50,33 @@ export default function RankProgressOverviewCard({
 
       {/* Transition Progress Bars */}
       <div className="relative z-10 space-y-2.5 my-auto">
-        {transitions.map((row) => (
-          <div
-            key={row.id}
-            className="flex items-center gap-2.5 sm:gap-3 px-2 py-1 -mx-2 rounded-xl hover:bg-indigo-50/35 transition-colors group/row"
-          >
-            <span className="text-[11px] sm:text-[12px] font-semibold text-slate-700 w-[104px] sm:w-[132px] shrink-0 truncate group-hover/row:text-indigo-700 transition-colors">
-              {row.label}
-            </span>
+        {transitions.length > 0 ? (
+          transitions.map((row) => (
+            <div
+              key={row.id}
+              className="flex items-center gap-2.5 sm:gap-3 px-2 py-1 -mx-2 rounded-xl hover:bg-indigo-50/35 transition-colors group/row"
+            >
+              <span className="text-[11px] sm:text-[12px] font-semibold text-slate-700 w-[104px] sm:w-[132px] shrink-0 truncate group-hover/row:text-indigo-700 transition-colors">
+                {row.label}
+              </span>
 
-            <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
-              <div
-                className="h-full rounded-full bg-linear-to-r from-indigo-600 to-violet-500 transition-all duration-500 group-hover/row:from-indigo-500 group-hover/row:to-purple-500"
-                style={{ width: `${Math.min(100, Math.max(0, Number(row.progress || 0)))}%` }}
-              />
+              <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-linear-to-r from-indigo-600 to-violet-500 transition-all duration-500 group-hover/row:from-indigo-500 group-hover/row:to-purple-500"
+                  style={{ width: `${Math.min(100, Math.max(0, Number(row.progress || 0)))}%` }}
+                />
+              </div>
+
+              <span className="text-[11.5px] sm:text-[12px] font-extrabold text-slate-800 w-9 text-right shrink-0 tabular-nums">
+                {row.progress}%
+              </span>
             </div>
-
-            <span className="text-[11.5px] sm:text-[12px] font-extrabold text-slate-800 w-9 text-right shrink-0 tabular-nums">
-              {row.progress}%
-            </span>
+          ))
+        ) : (
+          <div className="py-6 text-center text-[12px] font-semibold text-slate-400">
+            No rank progression transitions configured.
           </div>
-        ))}
+        )}
       </div>
     </div>
   );

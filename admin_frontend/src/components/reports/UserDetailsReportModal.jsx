@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   User,
   Layers,
@@ -14,19 +15,20 @@ import {
   BarChart3,
   Calendar,
 } from 'lucide-react';
+import { fetchUserDetailsReport, clearUserDetailsReport } from '../../redux/slices/reportSlice';
 import ModalShell from '../common/ModalShell';
 
 const ACCOUNT_BADGE = {
   Active: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
   Pending: 'bg-amber-50 text-amber-700 border-amber-200/80',
   Inactive: 'bg-indigo-50 text-indigo-700 border-indigo-200/80',
-  Blocked: 'bg-rose-50 text-rose-700 border-rose-200/80',
 };
 
 const KYC_BADGE = {
   Verified: 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
-  'Under Review': 'bg-amber-50 text-amber-700 border-amber-200/80',
-  'Not Submitted': 'bg-rose-50 text-rose-700 border-rose-200/80',
+  Pending: 'bg-amber-50 text-amber-700 border-amber-200/80',
+  Rejected: 'bg-rose-50 text-rose-700 border-rose-200/80',
+  'Not Submitted': 'bg-slate-100 text-slate-600 border-slate-200/80',
 };
 
 const TABS = [
@@ -59,7 +61,7 @@ function InfoRow({ label, value, copyValue, copiedKey, onCopy }) {
       <span className="font-semibold text-slate-600">{label}</span>
       <span className="font-bold text-slate-400 text-center">:</span>
       <div className="font-semibold text-slate-900 min-w-0 flex items-center gap-1.5 flex-wrap">
-        <span className="break-all sm:break-words">{value}</span>
+        <span className="break-all sm:break-words">{value || '-'}</span>
         {copyValue && (
           <button
             type="button"
@@ -92,43 +94,31 @@ function SectionCard({ icon: Icon, title, children }) {
 }
 
 export default function UserDetailsReportModal({ isOpen, onClose, user, onToast }) {
+  const dispatch = useDispatch();
+  const { userDetailsModal: detail, userDetailsLoading: isLoading } = useSelector(
+    (state) => state.report
+  );
   const [activeTab, setActiveTab] = useState('profile');
   const [copiedKey, setCopiedKey] = useState(null);
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && user?.uuid) {
       setActiveTab('profile');
       setCopiedKey(null);
+      dispatch(fetchUserDetailsReport(user.uuid));
+    } else if (!isOpen) {
+      dispatch(clearUserDetailsReport());
     }
-  }, [isOpen, user?.userId]);
+  }, [isOpen, user?.uuid, dispatch]);
 
   if (!user) return null;
 
-  const u = {
-    gender: 'Not Specified',
-    dob: 'Not Provided',
-    referralCode: user.userId,
-    sponsor: 'EV1001820 – Platform Sponsor',
-    registrationIp: '103.21.58.201',
-    address: 'Flat 12B, Lotus Residency, Sector 6',
-    city: 'Mumbai',
-    state: 'Maharashtra',
-    country: 'India',
-    pinCode: '400001',
-    accountHolder: user.name,
-    accountNumber: '123456789012',
-    ifscCode: 'HDFC0001234',
-    bankName: 'HDFC Bank',
-    branch: 'Main Branch, Mumbai',
-    totalReferrals: 18,
-    l1Referrals: 12,
-    l2Referrals: 6,
-    totalEarnings: 6400,
-    walletBalance: 1850,
-    packageActivatedOn: user.registeredOn,
-    lastLogin: user.registeredOn,
-    ...user,
-  };
+  const u = detail && detail.uuid === user.uuid ? detail : user;
+  const kycInfo = u.kycDetails || {};
+  const orders = u.orders || [];
+  const walletTransactions = u.walletTransactions || [];
+  const referrals = u.referrals || [];
+  const activityLogs = u.activityLogs || [];
 
   const handleCopy = async (text, label) => {
     try {
@@ -141,14 +131,6 @@ export default function UserDetailsReportModal({ isOpen, onClose, user, onToast 
     }
   };
 
-  const packagePriceMap = {
-    Basic: 1499,
-    Pro: 2999,
-    Premium: 5999,
-    Diamond: 11999,
-  };
-  const pkgAmount = packagePriceMap[u.packageName] || 2999;
-
   return (
     <ModalShell
       isOpen={isOpen}
@@ -160,7 +142,6 @@ export default function UserDetailsReportModal({ isOpen, onClose, user, onToast 
       zIndexClass="z-[10010]"
       headerExtra={
         <div className="px-3.5 sm:px-5 pt-3 pb-2.5 border-b border-slate-100 bg-white shrink-0 space-y-3">
-          {/* User Banner + Quick Actions */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-linear-to-br from-indigo-500 to-violet-600 text-white font-black text-[17px] flex items-center justify-center shrink-0 shadow-sm ring-2 ring-indigo-100">
@@ -200,12 +181,11 @@ export default function UserDetailsReportModal({ isOpen, onClose, user, onToast 
                 </div>
 
                 <p className="text-[11px] font-medium text-slate-500">
-                  Registered On: {u.registeredOn}
+                  Registered On: {u.registrationDate || '-'}
                 </p>
               </div>
             </div>
 
-            {/* 4 Quick Section Buttons */}
             <div className="flex items-center gap-2 flex-wrap">
               {[
                 { label: 'View Network', tab: 'network', Icon: Share2 },
@@ -234,7 +214,6 @@ export default function UserDetailsReportModal({ isOpen, onClose, user, onToast 
             </div>
           </div>
 
-          {/* Sub Navigation Tabs */}
           <div className="overflow-x-auto no-scrollbar">
             <div className="flex items-center gap-2 min-w-max">
               {TABS.map((t) => {
@@ -276,296 +255,358 @@ export default function UserDetailsReportModal({ isOpen, onClose, user, onToast 
         </div>
       }
     >
-      {activeTab === 'profile' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
-          {/* Left Column (Basic, Address, Bank) */}
-          <div className="lg:col-span-8 space-y-3.5">
-            <SectionCard icon={User} title="Basic Information">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-0.5">
-                <div>
-                  <InfoRow label="Full Name" value={u.name} />
-                  <InfoRow label="Email" value={u.email} />
-                  <InfoRow label="Mobile" value={u.mobile} />
-                  <InfoRow label="Gender" value={u.gender} />
-                  <InfoRow label="Date of Birth" value={u.dob} />
-                </div>
-                <div>
-                  <InfoRow label="Package" value={u.packageName} />
-                  <InfoRow label="Rank" value={u.rank} />
-                  <InfoRow
-                    label="Referral Code"
-                    value={u.referralCode}
-                    copyValue={u.referralCode}
-                    copiedKey={copiedKey}
-                    onCopy={handleCopy}
-                  />
-                  <InfoRow label="Sponsor (L1)" value={u.sponsor} />
-                  <InfoRow label="Registration IP" value={u.registrationIp} />
-                </div>
-              </div>
-            </SectionCard>
-
-            <SectionCard icon={MapPin} title="Address Information">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-0.5">
-                <div>
-                  <InfoRow label="Address" value={u.address} />
-                  <InfoRow label="City" value={u.city} />
-                  <InfoRow label="State" value={u.state} />
-                </div>
-                <div>
-                  <InfoRow label="Country" value={u.country} />
-                  <InfoRow label="PIN Code" value={u.pinCode} />
-                </div>
-              </div>
-            </SectionCard>
-
-            <SectionCard icon={Landmark} title="Bank Information">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-0.5">
-                <div>
-                  <InfoRow label="Account Holder" value={u.accountHolder} />
-                  <InfoRow label="Account Number" value={u.accountNumber} />
-                  <InfoRow label="IFSC Code" value={u.ifscCode} />
-                </div>
-                <div>
-                  <InfoRow label="Bank Name" value={u.bankName} />
-                  <InfoRow label="Branch" value={u.branch} />
-                </div>
-              </div>
-            </SectionCard>
-          </div>
-
-          {/* Right Column (Quick Overview, Key Dates) */}
-          <div className="lg:col-span-4 space-y-3.5">
-            <SectionCard icon={BarChart3} title="Quick Overview">
-              <div className="space-y-0.5">
-                <InfoRow
-                  label="Account Status"
-                  value={
-                    <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${
-                        ACCOUNT_BADGE[u.accountStatus] || ACCOUNT_BADGE.Active
-                      }`}
-                    >
-                      {u.accountStatus}
-                    </span>
-                  }
-                />
-                <InfoRow
-                  label="KYC Status"
-                  value={
-                    <span
-                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${
-                        KYC_BADGE[u.kycStatus] || KYC_BADGE.Verified
-                      }`}
-                    >
-                      {u.kycStatus}
-                    </span>
-                  }
-                />
-                <InfoRow label="Package" value={u.packageName} />
-                <InfoRow label="Rank" value={u.rank} />
-                <InfoRow
-                  label="Total Referrals"
-                  value={
-                    <span>
-                      <strong>{u.totalReferrals}</strong>{' '}
-                      <span className="text-slate-500">
-                        (L1: {u.l1Referrals} | L2: {u.l2Referrals})
-                      </span>
-                    </span>
-                  }
-                />
-                <InfoRow
-                  label="Total Earnings"
-                  value={<span className="font-bold">{formatCurrency(u.totalEarnings)}</span>}
-                />
-                <InfoRow
-                  label="Wallet Balance"
-                  value={<span className="font-bold">{formatCurrency(u.walletBalance)}</span>}
-                />
-              </div>
-            </SectionCard>
-
-            <SectionCard icon={Calendar} title="Key Dates">
-              <div className="space-y-0.5">
-                <InfoRow label="Registered On" value={u.registeredOn} />
-                <InfoRow label="Package Activated On" value={u.packageActivatedOn} />
-                <InfoRow label="Last Login" value={u.lastLogin} />
-              </div>
-            </SectionCard>
-          </div>
+      {isLoading ? (
+        <div className="py-12 text-center text-[13px] font-semibold text-slate-500">
+          Loading user details from database...
         </div>
-      )}
+      ) : (
+        <>
+          {activeTab === 'profile' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
+              <div className="lg:col-span-8 space-y-3.5">
+                <SectionCard icon={User} title="Basic Information">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-0.5">
+                    <div>
+                      <InfoRow label="Full Name" value={u.name} />
+                      <InfoRow label="Email" value={u.email} />
+                      <InfoRow label="Mobile" value={u.mobile} />
+                      <InfoRow label="Gender" value={u.gender} />
+                      <InfoRow label="Date of Birth" value={u.dob} />
+                    </div>
+                    <div>
+                      <InfoRow label="Package" value={u.packageName} />
+                      <InfoRow label="Rank" value={u.rank} />
+                      <InfoRow
+                        label="Referral Code"
+                        value={u.referralCode || '-'}
+                        copyValue={u.referralCode && u.referralCode !== '-' ? u.referralCode : null}
+                        copiedKey={copiedKey}
+                        onCopy={handleCopy}
+                      />
+                      <InfoRow
+                        label="Sponsor"
+                        value={
+                          u.sponsorName && u.sponsorName !== '-'
+                            ? `${u.sponsorId} – ${u.sponsorName}`
+                            : u.sponsorId || '-'
+                        }
+                      />
+                    </div>
+                  </div>
+                </SectionCard>
 
-      {activeTab === 'orders' && (
-        <SectionCard icon={Layers} title="Package & Order History">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3.5">
-            <div className="p-3 rounded-xl bg-indigo-50/60 border border-indigo-100">
-              <p className="text-[11px] font-semibold text-slate-500">Active Package</p>
-              <p className="text-[16px] font-black text-indigo-950 mt-0.5">{u.packageName}</p>
-            </div>
-            <div className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-100">
-              <p className="text-[11px] font-semibold text-slate-500">Order Amount</p>
-              <p className="text-[16px] font-black text-emerald-700 mt-0.5">
-                {formatCurrency(pkgAmount)}
-              </p>
-            </div>
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-              <p className="text-[11px] font-semibold text-slate-500">Activated On</p>
-              <p className="text-[13px] font-bold text-slate-800 mt-1">{u.packageActivatedOn}</p>
-            </div>
-          </div>
+                <SectionCard icon={MapPin} title="Address Information">
+                  <InfoRow label="Address" value={u.address || '-'} />
+                </SectionCard>
 
-          <div className="rounded-xl border border-slate-200/80 overflow-x-auto">
-            <table className="w-full text-left border-collapse text-[12px]">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-100 text-[10.5px] font-bold text-slate-600 uppercase">
-                  <th className="py-2.5 px-3">Order ID</th>
-                  <th className="py-2.5 px-3">Package</th>
-                  <th className="py-2.5 px-3">Payment Method</th>
-                  <th className="py-2.5 px-3">Amount</th>
-                  <th className="py-2.5 px-3">Status</th>
-                  <th className="py-2.5 px-3">Date</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="border-b border-slate-100 last:border-0">
-                  <td className="py-2.5 px-3 font-extrabold text-indigo-700">
-                    ORD-{u.userId.replace('EV', '')}
-                  </td>
-                  <td className="py-2.5 px-3 font-bold text-slate-900">{u.packageName}</td>
-                  <td className="py-2.5 px-3 text-slate-600">Razorpay (UPI)</td>
-                  <td className="py-2.5 px-3 font-bold text-slate-900 tabular-nums">
-                    {formatCurrency(pkgAmount)}
-                  </td>
-                  <td className="py-2.5 px-3">
-                    <span className="inline-flex px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                      Completed
-                    </span>
-                  </td>
-                  <td className="py-2.5 px-3 text-slate-600">{u.packageActivatedOn}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </SectionCard>
-      )}
-
-      {activeTab === 'kyc' && (
-        <SectionCard icon={ShieldCheck} title="KYC Verification Details">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1">
-            <div>
-              <InfoRow
-                label="KYC Status"
-                value={
-                  <span
-                    className={`inline-flex px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${
-                      KYC_BADGE[u.kycStatus] || KYC_BADGE.Verified
-                    }`}
-                  >
-                    {u.kycStatus}
-                  </span>
-                }
-              />
-              <InfoRow label="Document Type" value="Aadhaar & PAN Card" />
-              <InfoRow label="PAN Number" value="ABCDE1234F" />
-            </div>
-            <div>
-              <InfoRow label="Bank Holder" value={u.accountHolder} />
-              <InfoRow label="Bank Name" value={u.bankName} />
-              <InfoRow label="IFSC Code" value={u.ifscCode} />
-            </div>
-          </div>
-        </SectionCard>
-      )}
-
-      {activeTab === 'wallet' && (
-        <SectionCard icon={Wallet} title="Wallet & Earnings Summary">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3.5">
-            <div className="p-3 rounded-xl bg-indigo-50/60 border border-indigo-100">
-              <p className="text-[11px] font-semibold text-slate-500">Available Wallet Balance</p>
-              <p className="text-[17px] font-black text-indigo-900 mt-0.5 tabular-nums">
-                {formatCurrency(u.walletBalance)}
-              </p>
-            </div>
-            <div className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-100">
-              <p className="text-[11px] font-semibold text-slate-500">Total Lifetime Earnings</p>
-              <p className="text-[17px] font-black text-emerald-700 mt-0.5 tabular-nums">
-                {formatCurrency(u.totalEarnings)}
-              </p>
-            </div>
-            <div className="p-3 rounded-xl bg-violet-50/60 border border-violet-100">
-              <p className="text-[11px] font-semibold text-slate-500">Total Withdrawn</p>
-              <p className="text-[17px] font-black text-violet-700 mt-0.5 tabular-nums">
-                {formatCurrency(Math.max(0, Number(u.totalEarnings) - Number(u.walletBalance)))}
-              </p>
-            </div>
-          </div>
-          <p className="text-[11.5px] font-medium text-slate-500">
-            Settled commissions and approved withdrawals are automatically reconciled with the linked{' '}
-            <strong className="text-slate-700">{u.bankName}</strong> account ({u.accountNumber}).
-          </p>
-        </SectionCard>
-      )}
-
-      {activeTab === 'network' && (
-        <SectionCard icon={Share2} title="Network & Referral Breakdown">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
-            <div className="p-3 rounded-xl bg-indigo-50/60 border border-indigo-100">
-              <p className="text-[11px] font-semibold text-slate-500">Total Network Team</p>
-              <p className="text-[18px] font-black text-indigo-950 mt-0.5">{u.totalReferrals}</p>
-            </div>
-            <div className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-100">
-              <p className="text-[11px] font-semibold text-slate-500">Direct Referrals (L1)</p>
-              <p className="text-[18px] font-black text-emerald-700 mt-0.5">{u.l1Referrals}</p>
-            </div>
-            <div className="p-3 rounded-xl bg-amber-50/60 border border-amber-100">
-              <p className="text-[11px] font-semibold text-slate-500">Level 2 Team (L2)</p>
-              <p className="text-[18px] font-black text-amber-700 mt-0.5">{u.l2Referrals}</p>
-            </div>
-          </div>
-          <InfoRow label="Sponsor (L1)" value={u.sponsor} />
-          <InfoRow
-            label="Referral Code"
-            value={u.referralCode}
-            copyValue={u.referralCode}
-            copiedKey={copiedKey}
-            onCopy={handleCopy}
-          />
-        </SectionCard>
-      )}
-
-      {activeTab === 'activity' && (
-        <SectionCard icon={History} title="Recent Account Activity">
-          <div className="space-y-2.5 text-[12px]">
-            {[
-              { event: 'Last Login Session', detail: `IP ${u.registrationIp}`, time: u.lastLogin },
-              {
-                event: `Activated ${u.packageName} Package`,
-                detail: `Rank assigned: ${u.rank}`,
-                time: u.packageActivatedOn,
-              },
-              {
-                event: 'Account Registered',
-                detail: `Sponsor: ${u.sponsor}`,
-                time: u.registeredOn,
-              },
-            ].map((item, idx) => (
-              <div
-                key={idx}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 p-2.5 rounded-xl bg-slate-50/80 border border-slate-100"
-              >
-                <div>
-                  <p className="font-bold text-slate-900">{item.event}</p>
-                  <p className="text-[11px] text-slate-500">{item.detail}</p>
-                </div>
-                <span className="text-[11px] font-semibold text-slate-500 shrink-0">
-                  {item.time}
-                </span>
+                <SectionCard icon={Landmark} title="Bank Information">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-0.5">
+                    <div>
+                      <InfoRow label="Account Holder" value={u.accountHolderName || '-'} />
+                      <InfoRow label="Account Number" value={u.accountNumber || '-'} />
+                    </div>
+                    <div>
+                      <InfoRow label="Bank Name" value={u.bankName || '-'} />
+                      <InfoRow label="IFSC Code" value={u.ifscCode || '-'} />
+                    </div>
+                  </div>
+                </SectionCard>
               </div>
-            ))}
-          </div>
-        </SectionCard>
+
+              <div className="lg:col-span-4 space-y-3.5">
+                <SectionCard icon={BarChart3} title="Quick Overview">
+                  <div className="space-y-0.5">
+                    <InfoRow
+                      label="Account Status"
+                      value={
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${
+                            ACCOUNT_BADGE[u.accountStatus] || ACCOUNT_BADGE.Active
+                          }`}
+                        >
+                          {u.accountStatus}
+                        </span>
+                      }
+                    />
+                    <InfoRow
+                      label="KYC Status"
+                      value={
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${
+                            KYC_BADGE[u.kycStatus] || KYC_BADGE['Not Submitted']
+                          }`}
+                        >
+                          {u.kycStatus}
+                        </span>
+                      }
+                    />
+                    <InfoRow label="Package" value={u.packageName} />
+                    <InfoRow label="Rank" value={u.rank} />
+                    <InfoRow
+                      label="Referrals"
+                      value={
+                        <span>
+                          <strong>{Number(u.level1Count || 0) + Number(u.level2Count || 0)}</strong>{' '}
+                          <span className="text-slate-500">
+                            (L1: {u.level1Count || 0} | L2: {u.level2Count || 0})
+                          </span>
+                        </span>
+                      }
+                    />
+                    <InfoRow
+                      label="Total Earned"
+                      value={<span className="font-bold">{formatCurrency(u.totalEarned)}</span>}
+                    />
+                    <InfoRow
+                      label="Wallet Balance"
+                      value={<span className="font-bold">{formatCurrency(u.walletBalance)}</span>}
+                    />
+                  </div>
+                </SectionCard>
+
+                <SectionCard icon={Calendar} title="Key Dates">
+                  <div className="space-y-0.5">
+                    <InfoRow label="Registered On" value={u.registrationDate || '-'} />
+                    <InfoRow label="KYC Submitted" value={kycInfo.submittedOn || '-'} />
+                    <InfoRow
+                      label="Last Login"
+                      value={activityLogs[0]?.loginAt || '-'}
+                    />
+                  </div>
+                </SectionCard>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'orders' && (
+            <SectionCard icon={Layers} title={`Package & Order History (${orders.length})`}>
+              <div className="rounded-xl border border-slate-200/80 overflow-x-auto">
+                <table className="w-full text-left border-collapse text-[12px]">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-100 text-[10.5px] font-bold text-slate-600 uppercase">
+                      <th className="py-2.5 px-3">Order ID</th>
+                      <th className="py-2.5 px-3">Package</th>
+                      <th className="py-2.5 px-3">Payment Method</th>
+                      <th className="py-2.5 px-3">Amount</th>
+                      <th className="py-2.5 px-3">Status</th>
+                      <th className="py-2.5 px-3">Date</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {orders.length > 0 ? (
+                      orders.map((o) => (
+                        <tr key={o.id} className="border-b border-slate-100 last:border-0">
+                          <td className="py-2.5 px-3 font-extrabold text-indigo-700">{o.orderId}</td>
+                          <td className="py-2.5 px-3 font-bold text-slate-900">{o.packageName}</td>
+                          <td className="py-2.5 px-3 text-slate-600">{o.paymentMethod}</td>
+                          <td className="py-2.5 px-3 font-bold text-slate-900 tabular-nums">
+                            {formatCurrency(o.amount)}
+                          </td>
+                          <td className="py-2.5 px-3">
+                            <span className="inline-flex px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                              {o.status}
+                            </span>
+                          </td>
+                          <td className="py-2.5 px-3 text-slate-600">{o.date}</td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={6} className="py-6 text-center text-slate-400 font-semibold">
+                          No orders found for this user.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </SectionCard>
+          )}
+
+          {activeTab === 'kyc' && (
+            <SectionCard icon={ShieldCheck} title="KYC Verification Details">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1">
+                <div>
+                  <InfoRow
+                    label="KYC Status"
+                    value={
+                      <span
+                        className={`inline-flex px-2 py-0.5 rounded-full text-[10.5px] font-bold border ${
+                          KYC_BADGE[u.kycStatus] || KYC_BADGE['Not Submitted']
+                        }`}
+                      >
+                        {u.kycStatus}
+                      </span>
+                    }
+                  />
+                  <InfoRow label="Application ID" value={kycInfo.applicationId || '-'} />
+                  <InfoRow label="Document Type" value={kycInfo.idType || '-'} />
+                  <InfoRow label="ID Number" value={kycInfo.idNumber || '-'} />
+                  <InfoRow label="PAN Number" value={kycInfo.panNumber || '-'} />
+                </div>
+                <div>
+                  <InfoRow label="Submitted On" value={kycInfo.submittedOn || '-'} />
+                  <InfoRow label="Modified On" value={kycInfo.verifiedOn || '-'} />
+                  <InfoRow label="Bank Holder" value={u.accountHolderName || '-'} />
+                  <InfoRow label="Bank Name" value={u.bankName || '-'} />
+                  <InfoRow label="IFSC Code" value={u.ifscCode || '-'} />
+                </div>
+              </div>
+            </SectionCard>
+          )}
+
+          {activeTab === 'wallet' && (
+            <SectionCard icon={Wallet} title={`Wallet & Earnings (${walletTransactions.length})`}>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3.5">
+                <div className="p-3 rounded-xl bg-indigo-50/60 border border-indigo-100">
+                  <p className="text-[11px] font-semibold text-slate-500">Available Balance</p>
+                  <p className="text-[17px] font-black text-indigo-900 mt-0.5 tabular-nums">
+                    {formatCurrency(u.walletBalance)}
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-100">
+                  <p className="text-[11px] font-semibold text-slate-500">Total Earned</p>
+                  <p className="text-[17px] font-black text-emerald-700 mt-0.5 tabular-nums">
+                    {formatCurrency(u.totalEarned)}
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-violet-50/60 border border-violet-100">
+                  <p className="text-[11px] font-semibold text-slate-500">Total Withdrawn</p>
+                  <p className="text-[17px] font-black text-violet-700 mt-0.5 tabular-nums">
+                    {formatCurrency(u.totalWithdrawn)}
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200/80 overflow-x-auto">
+                <table className="w-full text-left border-collapse text-[12px]">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-100 text-[10.5px] font-bold text-slate-600 uppercase">
+                      <th className="py-2 px-3">Date</th>
+                      <th className="py-2 px-3">Type</th>
+                      <th className="py-2 px-3">Description</th>
+                      <th className="py-2 px-3">Amount</th>
+                      <th className="py-2 px-3">Closing Bal.</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {walletTransactions.length > 0 ? (
+                      walletTransactions.map((tx) => (
+                        <tr key={tx.id} className="border-b border-slate-100 last:border-0">
+                          <td className="py-2 px-3 text-slate-600 whitespace-nowrap">{tx.date}</td>
+                          <td className="py-2 px-3 font-bold text-slate-800">{tx.type}</td>
+                          <td className="py-2 px-3 text-slate-600 max-w-[220px] truncate">{tx.description}</td>
+                          <td
+                            className={`py-2 px-3 font-bold tabular-nums ${
+                              tx.isCredit ? 'text-emerald-600' : 'text-rose-600'
+                            }`}
+                          >
+                            {tx.isCredit ? '+' : '-'}
+                            {formatCurrency(tx.amount)}
+                          </td>
+                          <td className="py-2 px-3 font-semibold text-slate-800 tabular-nums">
+                            {formatCurrency(tx.closingBalance)}
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={5} className="py-6 text-center text-slate-400 font-semibold">
+                          No wallet transactions found.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </SectionCard>
+          )}
+
+          {activeTab === 'network' && (
+            <SectionCard icon={Share2} title={`Network & Referrals (${referrals.length})`}>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+                <div className="p-3 rounded-xl bg-indigo-50/60 border border-indigo-100">
+                  <p className="text-[11px] font-semibold text-slate-500">Total Network Team</p>
+                  <p className="text-[18px] font-black text-indigo-950 mt-0.5">
+                    {Number(u.level1Count || 0) + Number(u.level2Count || 0)}
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-emerald-50/60 border border-emerald-100">
+                  <p className="text-[11px] font-semibold text-slate-500">Level 1 Referrals</p>
+                  <p className="text-[18px] font-black text-emerald-700 mt-0.5">
+                    {u.level1Count || 0}
+                  </p>
+                </div>
+                <div className="p-3 rounded-xl bg-amber-50/60 border border-amber-100">
+                  <p className="text-[11px] font-semibold text-slate-500">Level 2 Referrals</p>
+                  <p className="text-[18px] font-black text-amber-700 mt-0.5">
+                    {u.level2Count || 0}
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200/80 overflow-x-auto">
+                <table className="w-full text-left border-collapse text-[12px]">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-100 text-[10.5px] font-bold text-slate-600 uppercase">
+                      <th className="py-2 px-3">Member ID</th>
+                      <th className="py-2 px-3">Name</th>
+                      <th className="py-2 px-3">Level</th>
+                      <th className="py-2 px-3">Status</th>
+                      <th className="py-2 px-3">Registered On</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {referrals.length > 0 ? (
+                      referrals.map((r) => (
+                        <tr key={r.id} className="border-b border-slate-100 last:border-0">
+                          <td className="py-2 px-3 font-bold text-indigo-700">{r.userId}</td>
+                          <td className="py-2 px-3 font-semibold text-slate-900">{r.name}</td>
+                          <td className="py-2 px-3 text-slate-700">{r.level}</td>
+                          <td className="py-2 px-3 text-slate-700">{r.status}</td>
+                          <td className="py-2 px-3 text-slate-500">{r.date}</td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={5} className="py-6 text-center text-slate-400 font-semibold">
+                          No referrals recorded for this user.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </SectionCard>
+          )}
+
+          {activeTab === 'activity' && (
+            <SectionCard icon={History} title={`Recent Login Activity (${activityLogs.length})`}>
+              <div className="space-y-2.5 text-[12px]">
+                {activityLogs.length > 0 ? (
+                  activityLogs.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 p-2.5 rounded-xl bg-slate-50/80 border border-slate-100"
+                    >
+                      <div>
+                        <p className="font-bold text-slate-900">Session {item.sessionId}</p>
+                        <p className="text-[11px] text-slate-500">MAC: {item.macId}</p>
+                      </div>
+                      <span className="text-[11px] font-semibold text-slate-500 shrink-0">
+                        In: {item.loginAt} {item.logoutAt !== '-' ? `• Out: ${item.logoutAt}` : ''}
+                      </span>
+                    </div>
+                  ))
+                ) : (
+                  <p className="py-6 text-center text-slate-400 font-semibold">
+                    No activity logs recorded for this user.
+                  </p>
+                )}
+              </div>
+            </SectionCard>
+          )}
+        </>
       )}
     </ModalShell>
   );

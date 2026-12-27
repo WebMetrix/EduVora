@@ -4,10 +4,10 @@ import { Crown, Users, ArrowUp, ArrowDown } from 'lucide-react';
 const formatInt = (num) => Number(num || 0).toLocaleString('en-IN');
 
 export default function RankManagementStatsCards({
-  totalRanks = 5,
-  membersWithRank = 8462,
-  thisMonthUpgrades = 1248,
-  thisMonthDowngrades = 56,
+  totalRanks = 0,
+  membersWithRank = 0,
+  thisMonthUpgrades = 0,
+  thisMonthDowngrades = 0,
 }) {
   const cards = [
     {
@@ -42,7 +42,7 @@ export default function RankManagementStatsCards({
     },
     {
       id: 'this-month-downgrades',
-      title: 'This Month Downgrades',
+      title: 'Inactive Ranks',
       value: formatInt(thisMonthDowngrades),
       icon: ArrowDown,
       iconBg: 'bg-rose-50',

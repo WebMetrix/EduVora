@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   Search,
@@ -27,10 +27,11 @@ import AchievementRulesStatsCards from './AchievementRulesStatsCards';
 import AchievementRuleFormModal from './AchievementRuleFormModal';
 import DeleteAchievementRuleModal from './DeleteAchievementRuleModal';
 import {
-  addAchievementRule,
-  updateAchievementRule,
-  duplicateAchievementRule,
-  deleteAchievementRule,
+  fetchAchievementRules,
+  createAchievement,
+  updateAchievement,
+  duplicateAchievement,
+  deleteAchievement,
 } from '../../redux/slices/rankSlice';
 
 const TYPE_PILLS = {
@@ -132,7 +133,11 @@ function CriteriaIcon({ criteriaIcon }) {
 
 export default function AchievementRulesSection({ onToast }) {
   const dispatch = useDispatch();
-  const { achievementRules = [], achievements = [] } = useSelector((state) => state.rank);
+  const {
+    achievementRules = [],
+    achievementRulesStats = {},
+    achievementRulesPagination = { page: 1, limit: 8, total: 0, totalPages: 1 },
+  } = useSelector((state) => state.rank);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
@@ -147,63 +152,105 @@ export default function AchievementRulesSection({ onToast }) {
   });
   const [deleteTarget, setDeleteTarget] = useState(null);
 
-  const filteredRules = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return achievementRules.filter((rule) => {
-      if (q) {
-        const match =
-          rule.name.toLowerCase().includes(q) ||
-          rule.description.toLowerCase().includes(q) ||
-          rule.type.toLowerCase().includes(q) ||
-          rule.criteriaText.toLowerCase().includes(q);
-        if (!match) return false;
-      }
-      if (typeFilter !== 'all' && rule.type !== typeFilter) return false;
-      if (statusFilter !== 'all' && rule.status !== statusFilter) return false;
-      return true;
-    });
-  }, [achievementRules, searchQuery, typeFilter, statusFilter]);
+  useEffect(() => {
+    dispatch(
+      fetchAchievementRules({
+        search: searchQuery,
+        type: typeFilter,
+        status: statusFilter,
+        page,
+        limit: itemsPerPage,
+      })
+    );
+  }, [dispatch, searchQuery, typeFilter, statusFilter, page]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredRules.length / itemsPerPage));
+  const reloadRules = () =>
+    dispatch(
+      fetchAchievementRules({
+        search: searchQuery,
+        type: typeFilter,
+        status: statusFilter,
+        page,
+        limit: itemsPerPage,
+      })
+    );
+
+  const totalRecords = Number(achievementRulesPagination.total ?? achievementRules.length);
+  const totalPages = Math.max(1, Number(achievementRulesPagination.totalPages || 1));
   const safePage = Math.min(page, totalPages);
-  const paginatedRows = useMemo(() => {
-    const start = (safePage - 1) * itemsPerPage;
-    return filteredRules.slice(start, start + itemsPerPage);
-  }, [filteredRules, safePage]);
+  const paginatedRows = achievementRules;
 
-  const activeCount = useMemo(
-    () => achievementRules.filter((r) => r.status === 'Active').length,
-    [achievementRules]
-  );
-  const inactiveCount = useMemo(
-    () => achievementRules.filter((r) => r.status !== 'Active').length,
-    [achievementRules]
-  );
+  const handleSaveRule = async (payload) => {
+    try {
+      const categoryByType = {
+        Purchase: 1,
+        Referral: 2,
+        Network: 2,
+        Business: 3,
+        Rank: 4,
+        Milestone: 2,
+      };
+      const firstCond = payload.conditions?.[0] || {};
+      const requestBody = {
+        achievementId: payload.achievementId,
+        name: payload.name,
+        description: payload.description,
+        criteria: payload.criteriaText || payload.description,
+        categoryId: payload.categoryId || categoryByType[payload.type] || 1,
+        criteriaType: firstCond.criteria || payload.type,
+        targetValue: firstCond.value || payload.targetValue || 1,
+        reward: payload.reward,
+        iconType: payload.iconType,
+        status: payload.status,
+      };
 
-  const handleSaveRule = (payload) => {
-    if (ruleForm.mode === 'edit' && payload.id) {
-      dispatch(updateAchievementRule(payload));
-      onToast?.('success', `Achievement rule "${payload.name}" updated successfully.`);
-    } else {
-      dispatch(addAchievementRule(payload));
-      onToast?.('success', `Achievement rule "${payload.name}" created successfully.`);
+      if (ruleForm.mode === 'edit' && (payload.achievementId || payload.id)) {
+        await dispatch(updateAchievement(requestBody)).unwrap();
+        onToast?.('success', `Achievement rule "${payload.name}" updated successfully.`);
+      } else {
+        await dispatch(createAchievement(requestBody)).unwrap();
+        onToast?.('success', `Achievement rule "${payload.name}" created successfully.`);
+      }
+      await reloadRules();
+    } catch (err) {
+      onToast?.('info', err || 'Unable to save achievement rule.');
     }
   };
 
-  const handleDuplicate = (rule) => {
-    dispatch(duplicateAchievementRule(rule.id));
-    onToast?.('success', `Duplicated "${rule.name}" rule.`);
+  const handleDuplicate = async (rule) => {
+    try {
+      await dispatch(duplicateAchievement(rule.achievementId || rule.id)).unwrap();
+      await reloadRules();
+      onToast?.('success', `Duplicated "${rule.name}" rule.`);
+    } catch (err) {
+      onToast?.('info', err || 'Unable to duplicate rule.');
+    }
   };
 
-  const handleConfirmDelete = (rule) => {
-    dispatch(deleteAchievementRule(rule.id));
-    onToast?.('info', `Deleted "${rule.name}" rule.`);
+  const handleConfirmDelete = async (rule) => {
+    try {
+      const res = await dispatch(deleteAchievement(rule.achievementId || rule.id)).unwrap();
+      await reloadRules();
+      onToast?.('info', res?.message || `Deleted "${rule.name}" rule.`);
+    } catch (err) {
+      onToast?.('info', err || 'Unable to delete rule.');
+    }
   };
 
-  const handleToggleStatus = (rule) => {
+  const handleToggleStatus = async (rule) => {
     const nextStatus = rule.status === 'Active' ? 'Inactive' : 'Active';
-    dispatch(updateAchievementRule({ ...rule, status: nextStatus }));
-    onToast?.('success', `"${rule.name}" marked as ${nextStatus}.`);
+    try {
+      await dispatch(
+        updateAchievement({
+          achievementId: rule.achievementId || rule.id,
+          status: nextStatus,
+        })
+      ).unwrap();
+      await reloadRules();
+      onToast?.('success', `"${rule.name}" marked as ${nextStatus}.`);
+    } catch (err) {
+      onToast?.('info', err || 'Unable to update rule status.');
+    }
   };
 
   const handleReset = () => {
@@ -213,18 +260,18 @@ export default function AchievementRulesSection({ onToast }) {
     setPage(1);
   };
 
-  const startRow = filteredRules.length === 0 ? 0 : (safePage - 1) * itemsPerPage + 1;
-  const endRow = Math.min(safePage * itemsPerPage, filteredRules.length);
+  const startRow = totalRecords === 0 ? 0 : (safePage - 1) * itemsPerPage + 1;
+  const endRow = Math.min(safePage * itemsPerPage, totalRecords);
   const pageNumbers = Array.from({ length: totalPages }, (_, idx) => idx + 1);
 
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
       {/* Row 1: 4 Summary KPI Cards */}
       <AchievementRulesStatsCards
-        totalRules={achievementRules.length}
-        activeRules={activeCount}
-        inactiveRules={inactiveCount}
-        totalAchievements={Math.max(12, achievements.length)}
+        totalRules={achievementRulesStats.totalRules ?? achievementRules.length}
+        activeRules={achievementRulesStats.activeRules ?? 0}
+        inactiveRules={achievementRulesStats.inactiveRules ?? 0}
+        totalAchievements={achievementRulesStats.totalAchievements ?? 0}
       />
 
       {/* Row 2: Main Card */}
@@ -544,7 +591,7 @@ export default function AchievementRulesSection({ onToast }) {
         {/* Pagination Footer */}
         <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-5 py-3.5 border-t border-slate-100 bg-slate-50/40">
           <p className="text-[12px] font-semibold text-slate-500">
-            Showing {startRow} – {endRow} of {filteredRules.length}
+            Showing {startRow} – {endRow} of {totalRecords}
           </p>
 
           <div className="flex items-center gap-1.5">

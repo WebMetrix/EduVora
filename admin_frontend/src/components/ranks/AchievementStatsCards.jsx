@@ -8,7 +8,7 @@ export default function AchievementStatsCards({ stats = {} }) {
     {
       id: 'total-achievements',
       title: 'Total Achievements',
-      value: formatInt(stats.totalAchievements ?? 24860),
+      value: formatInt(stats.totalAchievements ?? 0),
       icon: Trophy,
       iconBg: 'bg-indigo-50',
       iconColor: 'text-indigo-600',
@@ -18,7 +18,7 @@ export default function AchievementStatsCards({ stats = {} }) {
     {
       id: 'active-achievements',
       title: 'Active Achievements',
-      value: formatInt(stats.activeAchievements ?? 22418),
+      value: formatInt(stats.activeAchievements ?? 0),
       icon: BadgeCheck,
       iconBg: 'bg-emerald-50',
       iconColor: 'text-emerald-600',
@@ -28,7 +28,7 @@ export default function AchievementStatsCards({ stats = {} }) {
     {
       id: 'members-earned',
       title: 'Members Earned',
-      value: formatInt(stats.membersEarned ?? 8462),
+      value: formatInt(stats.membersEarned ?? 0),
       icon: Users,
       iconBg: 'bg-sky-50',
       iconColor: 'text-sky-600',
@@ -38,7 +38,7 @@ export default function AchievementStatsCards({ stats = {} }) {
     {
       id: 'this-month-earned',
       title: 'This Month Earned',
-      value: `+ ${formatInt(stats.thisMonthEarned ?? 1248)}`,
+      value: `+ ${formatInt(stats.thisMonthEarned ?? 0)}`,
       icon: TrendingUp,
       iconBg: 'bg-rose-50',
       iconColor: 'text-rose-500',

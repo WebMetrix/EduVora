@@ -533,6 +533,111 @@ function normalizeSlugPath(rawValue, fallbackTitle = 'legal-document') {
   return `/${cleaned || 'legal-document'}`;
 }
 
+function formatDisplayDate(value, { includeTime = true } = {}) {
+  if (!value || value === '-') return '-';
+  const raw = String(value).trim();
+  // Preserve already human-formatted dates (e.g. "12 Dec 2026, 10:24 AM")
+  if (!/^\d{4}-\d{2}-\d{2}(?:[T\s]\d{2}:\d{2})/.test(raw)) {
+    return raw;
+  }
+  const dt = new Date(raw);
+  if (Number.isNaN(dt.getTime())) return raw;
+
+  if (!includeTime) {
+    return dt.toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+  }
+  return dt.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+}
+
+function stripHtmlToText(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  if (!/<[a-z][\s\S]*>/i.test(raw)) {
+    return raw.replace(/\s+/g, ' ').trim();
+  }
+  if (typeof DOMParser !== 'undefined') {
+    const parsed = new DOMParser().parseFromString(raw, 'text/html');
+    return (parsed.body?.textContent || '').replace(/\s+/g, ' ').trim();
+  }
+  return raw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function sanitizeHtmlContent(rawHtml) {
+  const raw = String(rawHtml || '').trim();
+  if (!raw || typeof DOMParser === 'undefined') return raw;
+
+  const parsed = new DOMParser().parseFromString(raw, 'text/html');
+  const blockedTags = new Set([
+    'script',
+    'style',
+    'iframe',
+    'object',
+    'embed',
+    'form',
+    'input',
+    'button',
+    'textarea',
+    'select',
+    'link',
+    'meta',
+    'base',
+  ]);
+
+  const walk = (node) => {
+    const children = Array.from(node.childNodes);
+    for (const child of children) {
+      if (child.nodeType !== 1) continue;
+      const tag = child.tagName.toLowerCase();
+      if (blockedTags.has(tag)) {
+        child.remove();
+        continue;
+      }
+      for (const attr of Array.from(child.attributes)) {
+        const name = attr.name.toLowerCase();
+        const val = attr.value.trim();
+        if (name.startsWith('on') || name === 'style') {
+          child.removeAttribute(attr.name);
+        } else if (
+          (name === 'href' || name === 'src') &&
+          /^(javascript|vbscript|data):/i.test(val)
+        ) {
+          child.removeAttribute(attr.name);
+        }
+      }
+      if (tag === 'a') {
+        child.setAttribute('target', '_blank');
+        child.setAttribute('rel', 'noopener noreferrer');
+      }
+      walk(child);
+    }
+  };
+
+  walk(parsed.body);
+  return parsed.body.innerHTML;
+}
+
+function buildShortDescription(doc, rawBody) {
+  const fallback = `${doc.title || 'Legal Document'} (${doc.documentType || 'Legal'}) for EduVora.`;
+  const cleanedSummary = stripHtmlToText(doc.summary);
+  if (cleanedSummary) return cleanedSummary;
+  const cleanedBody = stripHtmlToText(rawBody);
+  if (cleanedBody) {
+    return cleanedBody.length > 140 ? `${cleanedBody.slice(0, 137).trim()}...` : cleanedBody;
+  }
+  return fallback;
+}
+
 export default function LegalDocumentDetailsModal({
   document: doc,
   publicBaseUrl = '',
@@ -561,13 +666,16 @@ export default function LegalDocumentDetailsModal({
   const status = doc.status || 'Published';
   const statusCls = STATUS_BADGES[status] || STATUS_BADGES.Published;
   const version = doc.version || 'v1.0';
-  const publishedOn = doc.publishedOn || doc.lastUpdated || '-';
-  const lastUpdated = doc.lastUpdated || '-';
+  const rawBody = String(doc.body || doc.content || '').trim();
+  const publishedOn = formatDisplayDate(doc.publishedOn || doc.lastUpdated || '-');
+  const lastUpdated = formatDisplayDate(doc.lastUpdated || '-');
   const updatedBy = doc.author || 'Admin User';
   const slugPath = normalizeSlugPath(doc.urlPath || doc.slug, doc.title);
   const trimmedBase = String(publicBaseUrl || '').trim().replace(/\/+$/, '');
   const fullPublicUrl = trimmedBase ? `${trimmedBase}${slugPath}` : slugPath;
-  const shortDesc = doc.summary || `${doc.title} (${doc.documentType}) for EduVora.`;
+  const shortDesc = buildShortDescription(doc, rawBody);
+  const isHtmlBody = /<[a-z][\s\S]*>/i.test(rawBody);
+  const sanitizedHtml = isHtmlBody ? sanitizeHtmlContent(rawBody) : '';
 
   const handleCopyUrl = async () => {
     try {
@@ -620,7 +728,7 @@ export default function LegalDocumentDetailsModal({
           },
         ];
 
-  const blocks = String(doc.body || doc.content || shortDesc)
+  const blocks = (rawBody || shortDesc)
     .split('\n\n')
     .map((b) => b.trim())
     .filter(Boolean);
@@ -646,9 +754,9 @@ export default function LegalDocumentDetailsModal({
         </div>
       }
     >
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 lg:h-full items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 lg:h-full min-h-0 items-stretch">
         {/* Left Column: Title Card + 3 Tabs + Scrollable Document Content/History/Audit */}
-        <div className="lg:col-span-7 flex flex-col gap-3 min-h-0">
+        <div className="lg:col-span-7 flex flex-col gap-3 min-h-0 lg:h-full">
           {/* Document Summary Top Card */}
           <div className="rounded-2xl bg-white border border-slate-200/80 p-3.5 sm:p-4 shadow-2xs flex items-start gap-3 shrink-0">
             <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
@@ -665,7 +773,7 @@ export default function LegalDocumentDetailsModal({
                   {status}
                 </span>
               </div>
-              <p className="text-[11.5px] sm:text-[12px] font-medium text-slate-500 mt-1">
+              <p className="text-[11.5px] sm:text-[12px] font-medium text-slate-500 mt-1 line-clamp-2">
                 {shortDesc}
               </p>
             </div>
@@ -698,7 +806,14 @@ export default function LegalDocumentDetailsModal({
 
           {/* Scrollable Tab Body Container */}
           <div className="flex-1 min-h-[220px] max-h-[320px] lg:min-h-0 lg:max-h-none overflow-y-auto custom-scrollbar bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-2xs">
-            {activeTab === 'content' && (
+            {activeTab === 'content' && isHtmlBody && (
+              <div
+                className="text-[12.5px] text-slate-600 leading-relaxed space-y-3 [&_article]:space-y-3 [&_section]:space-y-2 [&_section]:pt-1 [&_h1]:text-[16px] [&_h1]:font-black [&_h1]:text-slate-900 [&_h2]:text-[14px] sm:[&_h2]:text-[15px] [&_h2]:font-black [&_h2]:text-slate-900 [&_h2]:pt-1 [&_h3]:text-[13px] [&_h3]:font-bold [&_h3]:text-slate-900 [&_p]:text-slate-600 [&_p]:font-medium [&_p]:leading-relaxed [&_strong]:font-bold [&_strong]:text-slate-800 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:space-y-1 [&_li]:text-slate-600 [&_li]:font-medium [&_hr]:border-slate-100 [&_hr]:my-3 [&_a]:text-indigo-600 [&_a]:font-semibold [&_a]:underline"
+                dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
+              />
+            )}
+
+            {activeTab === 'content' && !isHtmlBody && (
               <div className="space-y-4 text-[12.5px] text-slate-700 leading-relaxed">
                 {blocks.map((block, idx) => {
                   const lines = block
@@ -751,6 +866,8 @@ export default function LegalDocumentDetailsModal({
                   {versionHistory.map((ver, idx) => {
                     const verStatus = ver.status || 'Published';
                     const verCls = STATUS_BADGES[verStatus] || STATUS_BADGES.Superseded;
+                    const verDate = formatDisplayDate(ver.publishedOn || ver.timestamp);
+                    const verNotes = stripHtmlToText(ver.notes);
                     return (
                       <div
                         key={idx}
@@ -768,12 +885,12 @@ export default function LegalDocumentDetailsModal({
                             </span>
                           </div>
                           <span className="text-[11px] font-semibold text-slate-500">
-                            {ver.publishedOn || ver.timestamp}
+                            {verDate}
                           </span>
                         </div>
-                        {ver.notes && (
+                        {verNotes && (
                           <p className="text-[12px] font-medium text-slate-600">
-                            {ver.notes}
+                            {verNotes}
                           </p>
                         )}
                         <p className="text-[11px] font-semibold text-slate-400">
@@ -792,26 +909,29 @@ export default function LegalDocumentDetailsModal({
                   Document Audit Log ({auditLogs.length})
                 </h4>
                 <div className="space-y-2.5">
-                  {auditLogs.map((entry) => (
-                    <div
-                      key={entry.id}
-                      className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3 space-y-1 hover:border-indigo-200 transition-colors"
-                    >
-                      <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <span className="inline-flex items-center gap-1.5 text-[12.5px] font-extrabold text-slate-900">
-                          <ShieldCheck className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                          {entry.action}
-                        </span>
-                        <span className="text-[11px] font-semibold text-slate-500">
-                          {entry.timestamp}
-                        </span>
+                  {auditLogs.map((entry) => {
+                    const entryRemarks = stripHtmlToText(entry.remarks);
+                    return (
+                      <div
+                        key={entry.id}
+                        className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3 space-y-1 hover:border-indigo-200 transition-colors"
+                      >
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <span className="inline-flex items-center gap-1.5 text-[12.5px] font-extrabold text-slate-900">
+                            <ShieldCheck className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                            {entry.action}
+                          </span>
+                          <span className="text-[11px] font-semibold text-slate-500">
+                            {formatDisplayDate(entry.timestamp)}
+                          </span>
+                        </div>
+                        <p className="text-[12px] font-medium text-slate-600">{entryRemarks}</p>
+                        <p className="text-[11px] font-semibold text-slate-400">
+                          Performed by {entry.actor}
+                        </p>
                       </div>
-                      <p className="text-[12px] font-medium text-slate-600">{entry.remarks}</p>
-                      <p className="text-[11px] font-semibold text-slate-400">
-                        Performed by {entry.actor}
-                      </p>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -819,14 +939,14 @@ export default function LegalDocumentDetailsModal({
         </div>
 
         {/* Right Column: Document Information + Quick Actions + Compact Version History */}
-        <div className="lg:col-span-5 flex flex-col gap-3 min-h-0">
+        <div className="lg:col-span-5 flex flex-col gap-2.5 min-h-0 lg:h-full lg:overflow-y-auto lg:pr-1 custom-scrollbar">
           {/* Document Information */}
-          <div className="rounded-2xl bg-white border border-slate-200/80 p-3.5 sm:p-4 shadow-2xs hover:border-indigo-200 transition-colors">
-            <h4 className="text-[13px] sm:text-[13.5px] font-black text-indigo-700 pb-2 border-b border-slate-100">
+          <div className="rounded-2xl bg-white border border-slate-200/80 p-3 sm:p-3.5 shadow-2xs hover:border-indigo-200 transition-colors shrink-0">
+            <h4 className="text-[13px] sm:text-[13.5px] font-black text-indigo-700 pb-1.5 border-b border-slate-100">
               Document Information
             </h4>
 
-            <div className="pt-2.5 space-y-1.5 text-[11.5px]">
+            <div className="pt-2 space-y-1.5 text-[11.5px]">
               <div className="grid grid-cols-12 gap-2 items-start">
                 <span className="col-span-5 font-semibold text-slate-500">Document Type</span>
                 <span className="col-span-7 font-bold text-slate-900">
@@ -845,7 +965,7 @@ export default function LegalDocumentDetailsModal({
 
               <div className="grid grid-cols-12 gap-2 items-start">
                 <span className="col-span-5 font-semibold text-slate-500">Slug (URL)</span>
-                <div className="col-span-7 flex flex-col gap-1.5 min-w-0">
+                <div className="col-span-7 flex flex-col gap-1 min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="text-slate-400 font-sans hidden sm:inline">:</span>
                     <code className="font-mono font-semibold text-indigo-700 break-all">
@@ -856,7 +976,7 @@ export default function LegalDocumentDetailsModal({
                     <button
                       type="button"
                       onClick={handleCopyUrl}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-200 text-slate-700 hover:text-indigo-700 text-[10.5px] font-bold transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-200 text-slate-700 hover:text-indigo-700 text-[10.5px] font-bold transition-colors cursor-pointer"
                     >
                       {copiedUrl ? (
                         <>
@@ -875,7 +995,7 @@ export default function LegalDocumentDetailsModal({
                         href={fullPublicUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10.5px] font-bold transition-colors"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10.5px] font-bold transition-colors"
                       >
                         <ExternalLink className="w-3 h-3" />
                         <span>Open Live</span>
@@ -923,7 +1043,7 @@ export default function LegalDocumentDetailsModal({
 
               <div className="grid grid-cols-12 gap-2 items-start">
                 <span className="col-span-5 font-semibold text-slate-500">Short Description</span>
-                <span className="col-span-7 font-medium text-slate-600 leading-snug">
+                <span className="col-span-7 font-medium text-slate-600 leading-snug line-clamp-2">
                   <span className="text-slate-400 mr-1.5 hidden sm:inline">:</span>
                   {shortDesc}
                 </span>
@@ -932,22 +1052,22 @@ export default function LegalDocumentDetailsModal({
           </div>
 
           {/* Quick Actions */}
-          <div className="rounded-2xl bg-white border border-slate-200/80 p-3.5 sm:p-4 shadow-2xs hover:border-indigo-200 transition-colors">
-            <div className="flex items-center gap-1.5 pb-2 border-b border-slate-100">
+          <div className="rounded-2xl bg-white border border-slate-200/80 p-3 sm:p-3.5 shadow-2xs hover:border-indigo-200 transition-colors shrink-0">
+            <div className="flex items-center gap-1.5 pb-1.5 border-b border-slate-100">
               <Zap className="w-3.5 h-3.5 text-indigo-600 stroke-[2.2]" />
               <h4 className="text-[13px] sm:text-[13.5px] font-black text-indigo-700">
                 Quick Actions
               </h4>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 pt-2.5">
+            <div className="grid grid-cols-2 gap-2.5 pt-2">
               <button
                 type="button"
                 onClick={() => {
                   onClose?.();
                   onEdit?.(doc);
                 }}
-                className="h-9.5 px-3 rounded-xl border border-indigo-200/90 bg-white hover:bg-indigo-50/70 hover:border-indigo-300 text-indigo-700 font-bold text-[12px] flex items-center justify-center gap-1.5 shadow-2xs transition-all cursor-pointer active:scale-98"
+                className="h-9 px-3 rounded-xl border border-indigo-200/90 bg-white hover:bg-indigo-50/70 hover:border-indigo-300 text-indigo-700 font-bold text-[12px] flex items-center justify-center gap-1.5 shadow-2xs transition-all cursor-pointer active:scale-98"
               >
                 <Pencil className="w-3.5 h-3.5" />
                 <span>Edit Document</span>
@@ -959,7 +1079,7 @@ export default function LegalDocumentDetailsModal({
                   onDuplicate?.(doc);
                   onClose?.();
                 }}
-                className="h-9.5 px-3 rounded-xl border border-indigo-200/90 bg-white hover:bg-indigo-50/70 hover:border-indigo-300 text-indigo-700 font-bold text-[12px] flex items-center justify-center gap-1.5 shadow-2xs transition-all cursor-pointer active:scale-98"
+                className="h-9 px-3 rounded-xl border border-indigo-200/90 bg-white hover:bg-indigo-50/70 hover:border-indigo-300 text-indigo-700 font-bold text-[12px] flex items-center justify-center gap-1.5 shadow-2xs transition-all cursor-pointer active:scale-98"
               >
                 <Copy className="w-3.5 h-3.5" />
                 <span>Duplicate</span>
@@ -968,8 +1088,8 @@ export default function LegalDocumentDetailsModal({
           </div>
 
           {/* Compact Version History Card */}
-          <div className="rounded-2xl bg-white border border-slate-200/80 p-3.5 sm:p-4 shadow-2xs hover:border-indigo-200 transition-colors flex-1 flex flex-col min-h-0">
-            <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 shrink-0">
+          <div className="rounded-2xl bg-white border border-slate-200/80 p-3 sm:p-3.5 shadow-2xs hover:border-indigo-200 transition-colors shrink-0 flex flex-col min-h-0">
+            <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100 shrink-0">
               <h4 className="text-[13px] sm:text-[13.5px] font-black text-indigo-700">
                 Version History
               </h4>
@@ -982,7 +1102,7 @@ export default function LegalDocumentDetailsModal({
               </button>
             </div>
 
-            <div className="pt-2 flex-1">
+            <div className="pt-1.5">
               {/* Desktop Mini Table */}
               <div className="hidden sm:block overflow-x-auto custom-scrollbar">
                 <table className="w-full text-left text-[11px]">
@@ -998,22 +1118,25 @@ export default function LegalDocumentDetailsModal({
                     {versionHistory.slice(0, 3).map((ver, idx) => {
                       const verStatus = ver.status || 'Published';
                       const verCls = STATUS_BADGES[verStatus] || STATUS_BADGES.Superseded;
+                      const verShortDate = formatDisplayDate(ver.publishedOn || ver.timestamp, {
+                        includeTime: false,
+                      });
                       return (
                         <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
-                          <td className="py-2 pr-2 font-bold text-slate-900 whitespace-nowrap">
+                          <td className="py-1.5 pr-2 font-bold text-slate-900 whitespace-nowrap">
                             {ver.version}
                           </td>
-                          <td className="py-2 px-1.5 whitespace-nowrap">
+                          <td className="py-1.5 px-1.5 whitespace-nowrap">
                             <span
                               className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold border ${verCls}`}
                             >
                               {verStatus}
                             </span>
                           </td>
-                          <td className="py-2 px-1.5 font-medium text-slate-600 whitespace-nowrap">
-                            {ver.publishedOn || ver.timestamp}
+                          <td className="py-1.5 px-1.5 font-medium text-slate-600 whitespace-nowrap">
+                            {verShortDate}
                           </td>
-                          <td className="py-2 pl-1.5 font-semibold text-slate-700 whitespace-nowrap">
+                          <td className="py-1.5 pl-1.5 font-semibold text-slate-700 whitespace-nowrap">
                             {ver.updatedBy || ver.actor || updatedBy}
                           </td>
                         </tr>
@@ -1028,6 +1151,9 @@ export default function LegalDocumentDetailsModal({
                 {versionHistory.slice(0, 3).map((ver, idx) => {
                   const verStatus = ver.status || 'Published';
                   const verCls = STATUS_BADGES[verStatus] || STATUS_BADGES.Superseded;
+                  const verShortDate = formatDisplayDate(ver.publishedOn || ver.timestamp, {
+                    includeTime: false,
+                  });
                   return (
                     <div
                       key={idx}
@@ -1043,7 +1169,7 @@ export default function LegalDocumentDetailsModal({
                           </span>
                         </div>
                         <p className="text-[10.5px] text-slate-500 font-medium mt-0.5">
-                          {ver.publishedOn || ver.timestamp} • {ver.updatedBy || ver.actor || updatedBy}
+                          {verShortDate} • {ver.updatedBy || ver.actor || updatedBy}
                         </p>
                       </div>
                     </div>

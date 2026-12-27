@@ -24,7 +24,7 @@ export default function EditRankModal({ rank, onClose, onSave }) {
 
   // Qualification Criteria
   const [directReferrals, setDirectReferrals] = useState('0');
-  const [totalTeam, setTotalTeam] = useState('0');
+  const [minimumBusiness, setMinimumBusiness] = useState('0');
   const [packagePurchase, setPackagePurchase] = useState('1');
 
   // Rewards & Benefits
@@ -52,8 +52,8 @@ export default function EditRankModal({ rank, onClose, onSave }) {
     setBadgeImageUrl(rank.badgeImageUrl || '');
 
     setDirectReferrals(String(rank.directReferrals ?? 0));
-    setTotalTeam(String(rank.totalTeam ?? 0));
-    setPackagePurchase(String(rank.packagePurchase ?? 1));
+    setMinimumBusiness(String(rank.minimumBusiness ?? rank.personalSalesVolume ?? 0));
+    setPackagePurchase(String(rank.packagePurchase ?? 0));
 
     const rewardsArr = rank.rewards || [];
     const commMatch = rewardsArr.find((r) => /commission/i.test(r))?.match(/\d+/);
@@ -146,6 +146,7 @@ export default function EditRankModal({ rank, onClose, onSave }) {
     onSave?.({
       ...rank,
       id: rank?.id,
+      rankId: rank?.rankId,
       name: trimmedName,
       description: description.trim(),
       category,
@@ -154,7 +155,7 @@ export default function EditRankModal({ rank, onClose, onSave }) {
       badgeTheme,
       badgeImageUrl,
       directReferrals: Math.max(0, Number(directReferrals) || 0),
-      totalTeam: Math.max(0, Number(totalTeam) || 0),
+      minimumBusiness: Math.max(0, Number(minimumBusiness) || 0),
       packagePurchase: Math.max(0, Number(packagePurchase) || 0),
       ...(updatedConditions ? { conditions: updatedConditions } : {}),
       rewards: builtRewards.length > 0 ? builtRewards : [`${trimmedName} Badge`],
@@ -388,23 +389,23 @@ export default function EditRankModal({ rank, onClose, onSave }) {
               </div>
 
               <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-slate-700">Total Team (Level 1 + 2)</span>
+                <span className="font-semibold text-slate-700">Min Business (₹)</span>
                 <div className="relative w-28">
                   <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11.5px] font-bold text-slate-500 pointer-events-none">
-                    ≥
+                    ₹
                   </span>
                   <input
                     type="number"
                     min="0"
-                    value={totalTeam}
-                    onChange={(e) => setTotalTeam(e.target.value)}
+                    value={minimumBusiness}
+                    onChange={(e) => setMinimumBusiness(e.target.value)}
                     className="w-full h-[32px] pl-6 pr-2.5 rounded-lg border border-slate-200 bg-white text-[12px] font-bold text-slate-900 focus:outline-none focus:border-indigo-400 tabular-nums"
                   />
                 </div>
               </div>
 
               <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-slate-700">Package Purchase</span>
+                <span className="font-semibold text-slate-700">Qualified Directs</span>
                 <div className="relative w-28">
                   <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11.5px] font-bold text-slate-500 pointer-events-none">
                     ≥
