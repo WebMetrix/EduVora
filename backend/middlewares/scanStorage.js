@@ -2,6 +2,7 @@ import multer from 'multer';
 import { Readable } from 'stream';
 import { fileTypeFromBuffer } from 'file-type';
 import { scanFile } from '../services/scanFile.js';
+import logger from '../utils/logger.js';
 
 /**
  * Multer storage engine that scans every file BEFORE handing it to the

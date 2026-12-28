@@ -7,11 +7,35 @@ export default function BottomNav({ onOpenMenu }) {
   const location = useLocation();
 
   const navItems = [
-    { id: 'dashboard', route: '/dashboard', icon: Home, label: 'Dashboard' },
-    { id: 'users', route: '/dashboard#users', icon: Users, label: 'Users' },
-    { id: 'products', route: '/dashboard#packages', icon: Boxes, label: 'Products' },
-    { id: 'orders', route: '/dashboard#orders', icon: FileText, label: 'Orders' },
-    { id: 'menu', isAction: true, icon: Menu, label: 'Menu' }
+    {
+      id: 'dashboard',
+      route: '/dashboard',
+      icon: Home,
+      label: 'Dashboard',
+      isMatch: (path) => path === '/dashboard' || path === '/',
+    },
+    {
+      id: 'users',
+      route: '/users',
+      icon: Users,
+      label: 'Users',
+      isMatch: (path) => path.startsWith('/users') || path.startsWith('/user-management'),
+    },
+    {
+      id: 'products',
+      route: '/packages',
+      icon: Boxes,
+      label: 'Products',
+      isMatch: (path) => path.startsWith('/packages'),
+    },
+    {
+      id: 'orders',
+      route: '/orders',
+      icon: FileText,
+      label: 'Orders',
+      isMatch: (path) => path.startsWith('/orders'),
+    },
+    { id: 'menu', isAction: true, icon: Menu, label: 'Menu' },
   ];
 
   const handleNavClick = (item) => {
@@ -28,9 +52,7 @@ export default function BottomNav({ onOpenMenu }) {
     <div className="fixed bottom-0 left-0 right-0 h-[64px] bg-white/95 backdrop-blur-xl border-t border-slate-200/80 flex items-center justify-center px-2 pb-safe lg:hidden z-40 shadow-[0_-4px_24px_rgba(0,0,0,0.04)]">
       <div className="w-full max-w-md h-full flex items-center justify-between">
         {navItems.map((item) => {
-          const isActive = item.id === 'dashboard'
-            ? (location.pathname === '/dashboard' || location.pathname === '/')
-            : location.pathname.includes(item.id);
+          const isActive = !item.isAction && item.isMatch(location.pathname);
 
           const Icon = item.icon;
 

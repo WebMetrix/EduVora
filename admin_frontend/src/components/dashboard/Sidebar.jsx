@@ -198,7 +198,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
   useEffect(() => {
     if (location.pathname.startsWith('/network') || location.pathname.startsWith('/referral')) {
       setActiveItem('network');
-      setOpenAccordions((prev) => ({ ...prev, network: true }));
+      setOpenAccordions({ network: true });
       if (location.pathname.includes('genealogy') || location.pathname.includes('tree')) {
         setActiveSubItem('genealogy-tree');
       } else if (location.pathname.includes('details')) {
@@ -214,7 +214,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
       }
     } else if (location.pathname.startsWith('/orders')) {
       setActiveItem('orders');
-      setOpenAccordions((prev) => ({ ...prev, orders: true }));
+      setOpenAccordions({ orders: true });
       if (location.pathname.includes('/invoices')) {
         setActiveSubItem('invoice-management');
       } else if (location.pathname.includes('/refunds')) {
@@ -228,7 +228,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
       }
     } else if (location.pathname.startsWith('/payments')) {
       setActiveItem('payments');
-      setOpenAccordions((prev) => ({ ...prev, payments: true }));
+      setOpenAccordions({ payments: true });
       if (location.pathname.includes('/transactions')) {
         setActiveSubItem('payment-transactions');
       } else if (location.pathname.includes('/verification')) {
@@ -244,7 +244,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
       }
     } else if (location.pathname.startsWith('/commissions')) {
       setActiveItem('commission');
-      setOpenAccordions(prev => ({ ...prev, commission: true }));
+      setOpenAccordions({ commission: true });
       if (location.pathname.includes('/overview')) {
         setActiveSubItem('commission-overview');
       } else if (location.pathname.includes('/rules')) {
@@ -262,7 +262,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
       }
     } else if (location.pathname.startsWith('/wallet')) {
       setActiveItem('wallet');
-      setOpenAccordions((prev) => ({ ...prev, wallet: true }));
+      setOpenAccordions({ wallet: true });
       if (location.pathname.includes('/users')) {
         setActiveSubItem('user-wallet-management');
       } else if (location.pathname.includes('/transactions')) {
@@ -278,7 +278,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
       }
     } else if (location.pathname.startsWith('/packages')) {
       setActiveItem('package');
-      setOpenAccordions((prev) => ({ ...prev, package: true }));
+      setOpenAccordions({ package: true });
       if (location.pathname.includes('/ebooks')) {
         setActiveSubItem('ebook-management');
       } else if (location.pathname.includes('/audiobooks')) {
@@ -294,7 +294,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
       }
     } else if (location.pathname.startsWith('/ranks')) {
       setActiveItem('ranks');
-      setOpenAccordions((prev) => ({ ...prev, ranks: true }));
+      setOpenAccordions({ ranks: true });
       if (location.pathname.includes('/management')) {
         setActiveSubItem('rank-management');
       } else if (location.pathname.includes('/achievements')) {
@@ -308,7 +308,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
       }
     } else if (location.pathname.startsWith('/reports')) {
       setActiveItem('reports');
-      setOpenAccordions((prev) => ({ ...prev, reports: true }));
+      setOpenAccordions({ reports: true });
       if (location.pathname.includes('/users')) {
         setActiveSubItem('reports-users');
       } else if (location.pathname.includes('/sales')) {
@@ -338,7 +338,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
       }
     } else if (location.pathname.startsWith('/settings')) {
       setActiveItem('settings');
-      setOpenAccordions((prev) => ({ ...prev, settings: true }));
+      setOpenAccordions({ settings: true });
       if (location.pathname.includes('/branding')) {
         setActiveSubItem('settings-branding');
       } else if (location.pathname.includes('/auth')) {
@@ -364,7 +364,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
       }
     } else if (location.pathname.startsWith('/content')) {
       setActiveItem('content');
-      setOpenAccordions((prev) => ({ ...prev, content: true }));
+      setOpenAccordions({ content: true });
       // if (location.pathname.includes('/website')) {
       //   setActiveSubItem('website-content');
       // } else
@@ -378,30 +378,28 @@ export default function Sidebar({ isOpen, setIsOpen }) {
     } else if (location.pathname.includes('/kyc')) {
       setActiveItem('users');
       setActiveSubItem('kyc-verification');
-      setOpenAccordions((prev) => ({ ...prev, users: true }));
+      setOpenAccordions({ users: true });
     } else if (location.pathname.includes('/view') || location.pathname === '/users') {
       setActiveItem('users');
       setActiveSubItem('view-users');
-      setOpenAccordions((prev) => ({ ...prev, users: true }));
+      setOpenAccordions({ users: true });
     } else if (location.pathname.includes('/edit')) {
       setActiveItem('users');
       setActiveSubItem('edit-user');
-      setOpenAccordions((prev) => ({ ...prev, users: true }));
+      setOpenAccordions({ users: true });
     } else if (location.pathname.startsWith('/users') || location.pathname.startsWith('/user-management')) {
       setActiveItem('users');
       setActiveSubItem('add-user');
-      setOpenAccordions((prev) => ({ ...prev, users: true }));
+      setOpenAccordions({ users: true });
     } else if (location.pathname === '/' || location.pathname === '/dashboard') {
       setActiveItem('dashboard');
       setActiveSubItem('');
+      setOpenAccordions({});
     }
   }, [location.pathname]);
 
   const toggleAccordion = (id) => {
-    setOpenAccordions((prev) => ({
-      ...prev,
-      [id]: !prev[id]
-    }));
+    setOpenAccordions((prev) => (prev[id] ? {} : { [id]: true }));
   };
 
   return (
@@ -466,6 +464,7 @@ export default function Sidebar({ isOpen, setIsOpen }) {
                   onClick={() => {
                     setActiveItem(item.id);
                     if (item.id === 'dashboard') {
+                      setOpenAccordions({});
                       navigate('/dashboard');
                       if (window.innerWidth < 1024) setIsOpen(false);
                     } else if (item.hasSub) {
