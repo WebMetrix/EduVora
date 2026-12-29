@@ -172,7 +172,7 @@ export default function CommissionTransactionsSection({ onToast, onOpenVerificat
       dispatch(fetchCommissionTransactions({ ...appliedFilters, page, limit: pageSize }));
       onToast?.('success', `Commission ${id} verified and marked as Paid.`);
     } else {
-      onToast?.('info', resAction.payload || 'Failed to verify commission.');
+      onToast?.('error', resAction.payload || 'Failed to verify commission.');
     }
   };
 
@@ -190,7 +190,7 @@ export default function CommissionTransactionsSection({ onToast, onOpenVerificat
       dispatch(fetchCommissionTransactions({ ...appliedFilters, page, limit: pageSize }));
       onToast?.('success', `Verified ${ids.length} pending commission transaction(s).`);
     } else {
-      onToast?.('info', resAction.payload || 'Bulk verification failed.');
+      onToast?.('error', resAction.payload || 'Bulk verification failed.');
     }
   };
 

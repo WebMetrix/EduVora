@@ -13,6 +13,71 @@ const formatSqlIstToIso = (val) => {
     return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}.${pad(d.getUTCMilliseconds(), 3)}+05:30`;
 };
 
+// Strip internal admin adjustment metadata tags like [WADJ|Source|Status|Admin|Ref] Reason or [ADJ|Type|Level|Ref] Reason
+const parseUserWalletMeta = (rawDesc = '', defaultStatus = 'Completed') => {
+    const str = String(rawDesc || '').trim();
+    const wadjMatch = str.match(/^\[WADJ\|([^|\]]+)\|([^|\]]+)\|([^|\]]+)(?:\|([^\]]*))?\]\s*(.*)$/);
+    if (wadjMatch) {
+        return {
+            description: wadjMatch[5] || 'Wallet Adjustment',
+            status: wadjMatch[2] || defaultStatus,
+            source: wadjMatch[1] || 'Admin',
+            referenceId: wadjMatch[4] || '',
+        };
+    }
+    const adjMatch = str.match(/^\[ADJ\|([^|\]]+)\|([^|\]]+)(?:\|([^\]]*))?\]\s*(.*)$/);
+    if (adjMatch) {
+        return {
+            description: adjMatch[4] || 'Commission Adjustment',
+            status: adjMatch[1] === 'Reversal' ? 'Reversed' : defaultStatus,
+            source: 'Commission Adjustment',
+            referenceId: adjMatch[3] || '',
+        };
+    }
+    return {
+        description: str,
+        status: defaultStatus,
+        source: null,
+        referenceId: '',
+    };
+};
+
+export const getCommissionRules = async (req, res) => {
+    // #swagger.tags = ['Earnings']
+    try {
+        const result = await pool.request().query(`
+            SELECT
+                CR.RuleId,
+                CR.PackageId,
+                ISNULL(P.PackageName, N'All Packages') AS PackageName,
+                ISNULL(P.Price, 0) AS PackagePrice,
+                CR.LevelNumber,
+                CR.CommissionPercentage,
+                CR.CommissionFlatAmount
+            FROM dbo.Tb_CommissionRuleMaster CR WITH (NOLOCK)
+            LEFT JOIN dbo.Tb_Package P WITH (NOLOCK) ON P.PackageId = CR.PackageId
+            WHERE CR.IsActive = 1
+            ORDER BY ISNULL(P.Price, 0) ASC, CR.LevelNumber ASC, CR.RuleId ASC
+        `);
+
+        res.status(200).json({
+            success: true,
+            rules: (result.recordset || []).map((r) => ({
+                ruleId: r.RuleId,
+                packageId: r.PackageId,
+                packageName: r.PackageName,
+                packagePrice: Number(r.PackagePrice || 0),
+                levelNumber: Number(r.LevelNumber || 1),
+                commissionPercentage: r.CommissionPercentage !== null ? Number(r.CommissionPercentage) : null,
+                commissionFlatAmount: r.CommissionFlatAmount !== null ? Number(r.CommissionFlatAmount) : null,
+            })),
+        });
+    } catch (error) {
+        logger.error('Error fetching commission rules:', error);
+        res.status(500).json({ success: false, message: 'Failed to retrieve commission rules' });
+    }
+};
+
 export const getMyEarnings = async (req, res) => {
     // #swagger.tags = ['Earnings']
     try {
@@ -55,11 +120,47 @@ export const getMyEarnings = async (req, res) => {
             Date: formatSqlIstToIso(row.Date)
         }));
 
-        // 6. Wallet Transactions Table (Credits, Withdrawals, Pending)
-        const transactions = (result.recordsets[5] || []).map((row) => ({
-            ...row,
-            Date: formatSqlIstToIso(row.Date)
-        }));
+        // 6. Wallet Transactions Table (Credits, Withdrawals, Pending) — strip internal [WADJ|...] / [ADJ|...] tags
+        const transactions = (result.recordsets[5] || []).map((row) => {
+            const parsedMeta = parseUserWalletMeta(row.Description, row.Status);
+            return {
+                ...row,
+                Description: parsedMeta.description,
+                Status: parsedMeta.status,
+                WalletSource: parsedMeta.source,
+                ReferenceId: parsedMeta.referenceId,
+                Date: formatSqlIstToIso(row.Date)
+            };
+        });
+
+        let commissionRules = [];
+        try {
+            const rulesRes = await pool.request().query(`
+                SELECT
+                    CR.RuleId,
+                    CR.PackageId,
+                    ISNULL(P.PackageName, N'All Packages') AS PackageName,
+                    ISNULL(P.Price, 0) AS PackagePrice,
+                    CR.LevelNumber,
+                    CR.CommissionPercentage,
+                    CR.CommissionFlatAmount
+                FROM dbo.Tb_CommissionRuleMaster CR WITH (NOLOCK)
+                LEFT JOIN dbo.Tb_Package P WITH (NOLOCK) ON P.PackageId = CR.PackageId
+                WHERE CR.IsActive = 1
+                ORDER BY ISNULL(P.Price, 0) ASC, CR.LevelNumber ASC, CR.RuleId ASC
+            `);
+            commissionRules = (rulesRes.recordset || []).map((r) => ({
+                ruleId: r.RuleId,
+                packageId: r.PackageId,
+                packageName: r.PackageName,
+                packagePrice: Number(r.PackagePrice || 0),
+                levelNumber: Number(r.LevelNumber || 1),
+                commissionPercentage: r.CommissionPercentage !== null ? Number(r.CommissionPercentage) : null,
+                commissionFlatAmount: r.CommissionFlatAmount !== null ? Number(r.CommissionFlatAmount) : null,
+            }));
+        } catch (ruleErr) {
+            logger.warn(`Commission rules query warning: ${ruleErr.message}`);
+        }
 
         res.status(200).json({
             summary,
@@ -67,7 +168,8 @@ export const getMyEarnings = async (req, res) => {
             chartData,
             levelStats,
             commissions,
-            transactions
+            transactions,
+            commissionRules
         });
 
     } catch (error) {

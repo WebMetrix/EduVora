@@ -5,6 +5,7 @@ import {
   ShieldCheck, Wallet, Boxes
 } from 'lucide-react';
 import DateRangePicker from '../components/common/DateRangePicker';
+import AdminToastPortal, { useAdminToast } from '../components/common/AdminToastPortal';
 import StatCard from '../components/dashboard/StatCard';
 import RegistrationTrendChart from '../components/dashboard/RegistrationTrendChart';
 import RevenueOverviewChart from '../components/dashboard/RevenueOverviewChart';
@@ -21,6 +22,7 @@ import {
   fetchAdminDashboardChart,
   setTrendFilter,
   setRevenueFilter,
+  clearDashboardError,
 } from '../redux/slices/dashboardSlice';
 
 const DEFAULT_DATE_RANGE = {
@@ -43,7 +45,17 @@ export default function Dashboard() {
     revenueFilter,
     loading,
     chartLoading,
+    error,
   } = useSelector((state) => state.dashboard);
+
+  const { toast, showToast, dismissToast } = useAdminToast(4000);
+
+  useEffect(() => {
+    if (error) {
+      showToast('error', error);
+      dispatch(clearDashboardError());
+    }
+  }, [error, dispatch, showToast]);
 
   const adminUser = useSelector((state) => state.auth?.user);
 
@@ -244,6 +256,8 @@ export default function Dashboard() {
         isOpen={isRecentUsersModalOpen}
         onClose={() => setIsRecentUsersModalOpen(false)}
       />
+
+      <AdminToastPortal toast={toast} onClose={dismissToast} />
     </div>
   );
 }

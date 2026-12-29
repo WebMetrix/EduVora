@@ -257,6 +257,7 @@ const dashboardSlice = createSlice({
       .addCase(fetchAdminDashboardChart.rejected, (state, action) => {
         const k = action.meta.arg?.kind === 'revenue' ? 'revenue' : 'registration';
         state.chartLoading[k] = false;
+        state.error = action.payload || 'Failed to load chart data';
       })
       .addCase(fetchDashboardKycModal.pending, (state) => {
         state.kycModal.loading = true;
@@ -267,8 +268,9 @@ const dashboardSlice = createSlice({
         state.kycModal.total = action.payload?.total ?? 0;
         state.kycModal.records = action.payload?.records || [];
       })
-      .addCase(fetchDashboardKycModal.rejected, (state) => {
+      .addCase(fetchDashboardKycModal.rejected, (state, action) => {
         state.kycModal.loading = false;
+        state.error = action.payload || 'Failed to load KYC records';
       })
       .addCase(fetchDashboardPayoutsModal.pending, (state) => {
         state.payoutsModal.loading = true;
@@ -279,8 +281,9 @@ const dashboardSlice = createSlice({
         state.payoutsModal.total = action.payload?.total ?? 0;
         state.payoutsModal.records = action.payload?.records || [];
       })
-      .addCase(fetchDashboardPayoutsModal.rejected, (state) => {
+      .addCase(fetchDashboardPayoutsModal.rejected, (state, action) => {
         state.payoutsModal.loading = false;
+        state.error = action.payload || 'Failed to load payout requests';
       })
       .addCase(fetchDashboardOrdersModal.pending, (state) => {
         state.ordersModal.loading = true;
@@ -291,8 +294,9 @@ const dashboardSlice = createSlice({
         state.ordersModal.total = action.payload?.total ?? 0;
         state.ordersModal.records = action.payload?.records || [];
       })
-      .addCase(fetchDashboardOrdersModal.rejected, (state) => {
+      .addCase(fetchDashboardOrdersModal.rejected, (state, action) => {
         state.ordersModal.loading = false;
+        state.error = action.payload || 'Failed to load orders';
       })
       .addCase(fetchDashboardUsersModal.pending, (state) => {
         state.usersModal.loading = true;
@@ -303,11 +307,12 @@ const dashboardSlice = createSlice({
         state.usersModal.total = action.payload?.total ?? 0;
         state.usersModal.records = action.payload?.records || [];
       })
-      .addCase(fetchDashboardUsersModal.rejected, (state) => {
+      .addCase(fetchDashboardUsersModal.rejected, (state, action) => {
         state.usersModal.loading = false;
+        state.error = action.payload || 'Failed to load users';
       });
   },
 });
 
-export const { setTrendFilter, setRevenueFilter } = dashboardSlice.actions;
+export const { setTrendFilter, setRevenueFilter, clearDashboardError } = dashboardSlice.actions;
 export default dashboardSlice.reducer;

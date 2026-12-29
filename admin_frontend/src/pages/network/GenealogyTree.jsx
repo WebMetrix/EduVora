@@ -232,7 +232,7 @@ export default function GenealogyTree() {
           </p>
         </div>
 
-        <nav className="flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap">
+        <nav className="hidden sm:flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap">
           <Link to="/dashboard" className="hover:text-indigo-600 transition-colors cursor-pointer">
             Dashboard
           </Link>

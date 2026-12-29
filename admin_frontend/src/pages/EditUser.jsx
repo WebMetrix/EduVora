@@ -15,6 +15,7 @@ import {
   fetchUserLookups,
   fetchUserDetails,
   updateUserAccount,
+  updateUserPicture,
   clearUserError,
 } from '../redux/slices/userSlice';
 
@@ -23,12 +24,11 @@ export default function EditUser() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
-  const { lookups, selectedUserDetails, loadingDetails, submittingUser, error } = useSelector(
-    (state) => state.user
-  );
+  const { lookups, selectedUserDetails, loadingDetails, submittingUser, uploadingAvatar, error } =
+    useSelector((state) => state.user);
 
   const [activeIdentifier, setActiveIdentifier] = useState(id || '');
-  const [avatarFile, setAvatarFile] = useState(null);
+  const [imageHash, setImageHash] = useState(() => Date.now());
   const [clearAvatar, setClearAvatar] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -76,7 +76,8 @@ export default function EditUser() {
 
   useEffect(() => {
     if (error) {
-      toast.error(error);
+      const msg = typeof error === 'string' ? error : error?.message || 'Operation failed';
+      toast.error(msg);
       dispatch(clearUserError());
     }
   }, [error, dispatch]);
@@ -103,7 +104,6 @@ export default function EditUser() {
         newPassword: '',
         avatarPreview: selectedUserDetails.avatar || null,
       });
-      setAvatarFile(null);
       setClearAvatar(false);
     }
   }, [selectedUserDetails]);
@@ -122,16 +122,24 @@ export default function EditUser() {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleAvatarChange = (previewUrl, file) => {
-    setAvatarFile(file || null);
-    setClearAvatar(false);
-    setFormData((prev) => ({ ...prev, avatarPreview: previewUrl }));
+  const handleAvatarChange = async (file) => {
+    const targetId = selectedUserDetails?.uuid || activeIdentifier;
+    if (!targetId || !file) return;
+
+    const res = await dispatch(updateUserPicture({ identifier: targetId, file }));
+    if (updateUserPicture.fulfilled.match(res)) {
+      toast.success(res.payload?.message || 'Profile picture updated successfully!');
+      setClearAvatar(false);
+      setImageHash(Date.now());
+      dispatch(fetchUserDetails(targetId));
+      dispatch(fetchUserLookups());
+    }
   };
 
   const handleAvatarRemove = () => {
-    setAvatarFile(null);
     setClearAvatar(true);
     setFormData((prev) => ({ ...prev, avatarPreview: null }));
+    toast.info('Photo marked for removal. Click "Update User" to save changes.');
   };
 
   const handleSubmit = async (e) => {
@@ -149,45 +157,25 @@ export default function EditUser() {
       return;
     }
 
-    let payloadData;
-    if (avatarFile) {
-      const fd = new FormData();
-      fd.append('profileImage', avatarFile);
-      fd.append('roleId', String(formData.roleId));
-      fd.append('fullName', formData.fullName.trim());
-      fd.append('mobile', formData.mobile.trim());
-      fd.append('dob', formData.dob || '');
-      fd.append('gender', formData.gender || '');
-      fd.append('address', formData.address || '');
-      fd.append('statusCode', String(formData.statusCode));
-      fd.append('packageId', String(formData.packageId));
-      fd.append('packageStatusCode', String(formData.packageStatusCode));
-      fd.append('notes', formData.notes || '');
-      if (formData.newPassword.trim()) fd.append('newPassword', formData.newPassword.trim());
-      payloadData = fd;
-    } else {
-      payloadData = {
-        roleId: formData.roleId,
-        fullName: formData.fullName.trim(),
-        mobile: formData.mobile.trim(),
-        dob: formData.dob || null,
-        gender: formData.gender || null,
-        address: formData.address,
-        statusCode: formData.statusCode,
-        packageId: formData.packageId,
-        packageStatusCode: formData.packageStatusCode,
-        notes: formData.notes,
-        newPassword: formData.newPassword.trim() || undefined,
-        clearAvatar,
-      };
-    }
+    const payloadData = {
+      roleId: formData.roleId,
+      fullName: formData.fullName.trim(),
+      mobile: formData.mobile.trim(),
+      dob: formData.dob || null,
+      gender: formData.gender || null,
+      address: formData.address,
+      statusCode: formData.statusCode,
+      packageId: formData.packageId,
+      packageStatusCode: formData.packageStatusCode,
+      notes: formData.notes,
+      newPassword: formData.newPassword.trim() || undefined,
+      clearAvatar,
+    };
 
     const res = await dispatch(updateUserAccount({ identifier: targetId, data: payloadData }));
     if (updateUserAccount.fulfilled.match(res)) {
       toast.success(res.payload?.message || 'User updated successfully!');
       dispatch(fetchUserLookups());
-    } else {
-      toast.error(res.payload || 'Failed to update user');
     }
   };
 
@@ -205,7 +193,9 @@ export default function EditUser() {
         role: selectedRoleLabel,
         package: Number(formData.packageId) > 0 ? selectedPkgLabel : '-',
         status: Number(formData.statusCode) === 1 ? 'Active' : 'Inactive',
-        avatar: formData.avatarPreview,
+        avatar: formData.avatarPreview
+          ? `${formData.avatarPreview}${formData.avatarPreview.includes('?') ? '&' : '?'}t=${imageHash}`
+          : null,
       }
     : null;
 
@@ -222,7 +212,7 @@ export default function EditUser() {
           </p>
         </div>
 
-        <nav className="flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap">
+        <nav className="hidden sm:flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap">
           <Link to="/dashboard" className="hover:text-indigo-600 transition-colors">
             Dashboard
           </Link>
@@ -290,9 +280,14 @@ export default function EditUser() {
 
               <div className="lg:col-span-5 flex flex-col gap-4 sm:gap-5">
                 <ProfilePictureCard
-                  avatar={formData.avatarPreview}
+                  avatar={
+                    formData.avatarPreview
+                      ? `${formData.avatarPreview}${formData.avatarPreview.includes('?') ? '&' : '?'}t=${imageHash}`
+                      : null
+                  }
                   fullName={formData.fullName}
                   initials={selectedUserDetails?.initials}
+                  isUploading={uploadingAvatar}
                   onAvatarChange={handleAvatarChange}
                   onAvatarRemove={handleAvatarRemove}
                 />

@@ -223,7 +223,7 @@ export default function ReportExportHistoryModal({
     } else if (row.status === 'In Progress') {
       onToast?.('info', `${row.reportName} is still generating. Please wait.`);
     } else {
-      onToast?.('info', `${row.reportName} failed to generate.`);
+      onToast?.('error', `${row.reportName} failed to generate.`);
     }
   };
 

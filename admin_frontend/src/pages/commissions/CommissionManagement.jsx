@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   Gauge,
   Settings,
@@ -7,9 +8,6 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   ClipboardList,
-  CheckCircle2,
-  Info,
-  X,
 } from 'lucide-react';
 import AdjustmentsSection from '../../components/commissions/AdjustmentsSection';
 import CommissionOverviewSection from '../../components/commissions/CommissionOverviewSection';
@@ -17,6 +15,8 @@ import CommissionHistorySection from '../../components/commissions/CommissionHis
 import CommissionRulesSection from '../../components/commissions/CommissionRulesSection';
 import CommissionTransactionsSection from '../../components/commissions/CommissionTransactionsSection';
 import CommissionVerificationSection from '../../components/commissions/CommissionVerificationSection';
+import AdminToastPortal, { useAdminToast } from '../../components/common/AdminToastPortal';
+import { clearCommissionError } from '../../redux/slices/commissionSlice';
 
 const TABS = [
   {
@@ -83,48 +83,27 @@ export default function CommissionManagement({ defaultTab = 'overview' }) {
     return defaultTab;
   };
 
+  const dispatch = useDispatch();
+  const commissionError = useSelector((state) => state.commissions?.error);
   const [activeTab, setActiveTab] = useState(() => resolveTabFromPath(location.pathname));
-  const [toast, setToast] = useState(null);
+  const { toast, showToast, dismissToast } = useAdminToast(3500);
 
   useEffect(() => {
     setActiveTab(resolveTabFromPath(location.pathname));
   }, [location.pathname, defaultTab]);
 
-  const showToast = (type, message) => {
-    setToast({ type, message });
-    setTimeout(() => setToast(null), 3500);
-  };
+  useEffect(() => {
+    if (commissionError) {
+      showToast('error', commissionError);
+      dispatch(clearCommissionError());
+    }
+  }, [commissionError, dispatch, showToast]);
 
   const currentTabConfig = TABS.find((t) => t.id === activeTab) || TABS[0];
 
   return (
     <div className="flex flex-col gap-4 sm:gap-5 animate-fade-in relative pb-1 sm:pb-2">
-      {/* Toast Notification */}
-      {toast && (
-        <div
-          className={`fixed top-4 sm:top-5 left-4 right-4 sm:left-auto sm:right-5 z-[10030] flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-xl border animate-slide-in-right ${
-            toast.type === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              : 'bg-indigo-50 border-indigo-200 text-indigo-800'
-          }`}
-        >
-          <div className="flex items-center gap-2 text-[12px] font-bold">
-            {toast.type === 'success' ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            ) : (
-              <Info className="w-4 h-4 text-indigo-600 shrink-0" />
-            )}
-            <span>{toast.message}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setToast(null)}
-            className="p-0.5 rounded-md hover:bg-black/5 cursor-pointer"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
+      <AdminToastPortal toast={toast} onClose={dismissToast} />
 
       {/* Header + Breadcrumbs matching Dashboard & Payments pages */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3">
@@ -137,7 +116,7 @@ export default function CommissionManagement({ defaultTab = 'overview' }) {
           </p>
         </div>
 
-        <nav className="flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap shrink-0">
+        <nav className="hidden sm:flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap shrink-0">
           <Link to="/dashboard" className="hover:text-indigo-600 transition-colors cursor-pointer">
             Dashboard
           </Link>

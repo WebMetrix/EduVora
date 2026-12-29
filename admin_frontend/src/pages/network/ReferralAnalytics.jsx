@@ -8,12 +8,20 @@ import ReferralAnalyticsTables from '../../components/network/ReferralAnalyticsT
 import ReferralAnalyticsPreviewModal from '../../components/network/ReferralAnalyticsPreviewModal';
 import DateRangePicker from '../../components/common/DateRangePicker';
 import CustomSelect from '../../components/common/CustomSelect';
-import { fetchReferralAnalytics } from '../../redux/slices/networkSlice';
+import AdminToastPortal, { useAdminToast } from '../../components/common/AdminToastPortal';
+import { fetchReferralAnalytics, clearNetworkError } from '../../redux/slices/networkSlice';
 
 export default function ReferralAnalytics() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { analytics, loadingAnalytics, error } = useSelector((state) => state.network);
+  const { toast, showToast, dismissToast } = useAdminToast(3500);
+
+  useEffect(() => {
+    return () => {
+      dispatch(clearNetworkError());
+    };
+  }, [dispatch]);
 
   const [draftFilters, setDraftFilters] = useState({
     dateRange: null,
@@ -74,36 +82,46 @@ export default function ReferralAnalytics() {
   );
 
   const handleExport = () => {
-    const headers = [
-      'Sponsor ID',
-      'Sponsor Name',
-      'Direct Referrals (Level 1)',
-      'Level 2 Members',
-      'Activated Referrals',
-      'Activation Rate',
-      'Joined Date',
-    ];
-    const rows = [
-      headers.join(','),
-      ...(analytics.topSponsors || []).map((s) =>
-        [
-          `"${s.id}"`,
-          `"${s.name}"`,
-          s.direct,
-          s.level2,
-          s.activated,
-          `"${s.rate}"`,
-          `"${s.period}"`,
-        ].join(',')
-      ),
-    ];
-    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `referral_analytics_${exportFormat.toLowerCase()}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    const sponsorRows = analytics.topSponsors || [];
+    if (sponsorRows.length === 0) {
+      showToast('info', 'No analytics data available to export.');
+      return;
+    }
+    try {
+      const headers = [
+        'Sponsor ID',
+        'Sponsor Name',
+        'Direct Referrals (Level 1)',
+        'Level 2 Members',
+        'Activated Referrals',
+        'Activation Rate',
+        'Joined Date',
+      ];
+      const rows = [
+        headers.join(','),
+        ...sponsorRows.map((s) =>
+          [
+            `"${s.id}"`,
+            `"${s.name}"`,
+            s.direct,
+            s.level2,
+            s.activated,
+            `"${s.rate}"`,
+            `"${s.period}"`,
+          ].join(',')
+        ),
+      ];
+      const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `referral_analytics_${exportFormat.toLowerCase()}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+      showToast('success', 'Referral analytics CSV exported successfully.');
+    } catch {
+      showToast('error', 'Failed to export referral analytics CSV.');
+    }
   };
 
   return (
@@ -120,7 +138,7 @@ export default function ReferralAnalytics() {
         </div>
 
         <div className="flex flex-col sm:items-end gap-2 shrink-0">
-          <nav className="flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap">
+          <nav className="hidden sm:flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap">
             <Link to="/dashboard" className="hover:text-indigo-600 transition-colors cursor-pointer">
               Dashboard
             </Link>
@@ -290,6 +308,7 @@ export default function ReferralAnalytics() {
           }
         }}
       />
+      <AdminToastPortal toast={toast} onClose={dismissToast} />
     </div>
   );
 }

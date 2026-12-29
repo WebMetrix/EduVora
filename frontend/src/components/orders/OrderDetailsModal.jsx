@@ -72,12 +72,17 @@ export default function OrderDetailsModal({
     }
   };
 
-  const handleDownloadInvoice = () => {
+  const handleDownloadInvoice = async () => {
     if (!hasInvoice) {
       toast.info(t('orders.details.noInvoice'));
       return;
     }
-    dispatch(downloadOrderInvoice(orderNumber));
+    try {
+      await dispatch(downloadOrderInvoice(orderNumber)).unwrap();
+      toast.success(`Invoice ${invoiceNumber || orderNumber} downloaded.`);
+    } catch (err) {
+      toast.error(typeof err === 'string' ? err : err?.message || t('orders.errors.downloadInvoiceFailed'));
+    }
   };
 
   const handleActionClick = () => {

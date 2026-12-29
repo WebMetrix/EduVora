@@ -102,29 +102,39 @@ export default function Orders() {
 
   // Export filtered orders to Excel
   const handleExport = async () => {
-    const exportData = await dispatch(fetchOrdersExport({
-      search: searchTerm,
-      timeFilter,
-      statusFilter
-    })).unwrap();
+    try {
+      const exportData = await dispatch(fetchOrdersExport({
+        search: searchTerm,
+        timeFilter,
+        statusFilter
+      })).unwrap();
 
-    const columns = [
-      { header: t('orders.table.orderId'), key: 'Order ID', width: 25 },
-      { header: t('orders.table.package'), key: 'Package Name', width: 30 },
-      { header: t('orders.table.amount'), key: 'Amount', width: 15 },
-      { header: t('orders.table.paymentMethod'), key: 'Payment Method', width: 20 },
-      { header: t('orders.table.orderDate'), key: 'Order Date', width: 20 },
-      { header: t('orders.table.status'), key: 'Status', width: 15 },
-      { header: t('orders.details.transactionId'), key: 'Transaction ID', width: 25 },
-      { header: t('orders.actions.downloadInvoice'), key: 'Invoice Number', width: 25 }
-    ];
+      if (!exportData || exportData.length === 0) {
+        toast.info(t('orders.table.noOrdersFound') || 'No orders available to export.');
+        return;
+      }
 
-    exportToExcel({
-      data: exportData || [],
-      fileName: 'Orders_Report',
-      columns,
-      sheetName: 'Orders'
-    });
+      const columns = [
+        { header: t('orders.table.orderId'), key: 'Order ID', width: 25 },
+        { header: t('orders.table.package'), key: 'Package Name', width: 30 },
+        { header: t('orders.table.amount'), key: 'Amount', width: 15 },
+        { header: t('orders.table.paymentMethod'), key: 'Payment Method', width: 20 },
+        { header: t('orders.table.orderDate'), key: 'Order Date', width: 20 },
+        { header: t('orders.table.status'), key: 'Status', width: 15 },
+        { header: t('orders.details.transactionId'), key: 'Transaction ID', width: 25 },
+        { header: t('orders.actions.downloadInvoice'), key: 'Invoice Number', width: 25 }
+      ];
+
+      await exportToExcel({
+        data: exportData,
+        fileName: 'Orders_Report',
+        columns,
+        sheetName: 'Orders'
+      });
+      toast.success('Orders report exported successfully.');
+    } catch (err) {
+      toast.error(typeof err === 'string' ? err : err?.message || 'Failed to export orders.');
+    }
   };
 
   return (

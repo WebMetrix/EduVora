@@ -1,26 +1,10 @@
 import React from 'react';
-import { Clock, CheckCircle2, AlertCircle, ArrowUpRight, Plus, RefreshCw } from 'lucide-react';
+import { Clock, Plus } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { BankTransferIcon, UpiIcon, PaypalIcon } from './PayoutIcons';
 
-export default function PayoutRequestsList({ onRequestPayout, onViewDetails }) {
+export default function PayoutRequestsList({ requests = [], loading = false, onRequestPayout, onViewDetails }) {
   const { t } = useTranslation();
-  // Active/pending requests
-  const activeRequests = [
-    {
-      id: 3,
-      transactionId: "TRX202607100002",
-      requestDate: t('payouts.requestsList.sampleRequestDate'),
-      estimatedDate: t('payouts.requestsList.sampleEstimatedDate'),
-      amount: "1,500.00",
-      method: t('payouts.methods.bankTransfer'),
-      methodType: "bank",
-      account: t('payouts.methods.defaultBankWithName'),
-      status: "pending",
-      statusStep: 2, // 1: Submitted, 2: Under Process, 3: Completed
-      remarks: t('payouts.requestsList.sampleRemarks')
-    }
-  ];
 
   const renderMethodIcon = (type) => {
     switch (type) {
@@ -50,7 +34,11 @@ export default function PayoutRequestsList({ onRequestPayout, onViewDetails }) {
         </button>
       </div>
 
-      {activeRequests.length === 0 ? (
+      {loading ? (
+        <div className="py-12 flex flex-col items-center justify-center text-center text-slate-400 text-[13px] font-semibold">
+          Loading payout requests...
+        </div>
+      ) : requests.length === 0 ? (
         <div className="py-12 flex flex-col items-center justify-center text-center">
           <div className="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 mb-3">
             <Clock className="w-7 h-7" />
@@ -62,9 +50,9 @@ export default function PayoutRequestsList({ onRequestPayout, onViewDetails }) {
         </div>
       ) : (
         <div className="space-y-4">
-          {activeRequests.map((req) => (
+          {requests.map((req) => (
             <div
-              key={req.transactionId}
+              key={req.transactionId || req.id}
               className="border border-amber-200/80 bg-amber-50/20 rounded-2xl p-4 sm:p-5 flex flex-col gap-4"
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -92,7 +80,6 @@ export default function PayoutRequestsList({ onRequestPayout, onViewDetails }) {
               {/* Progress Stepper */}
               <div className="bg-white rounded-xl p-3 sm:p-4 border border-slate-200/70">
                 <div className="grid grid-cols-3 gap-2 text-center relative">
-                  {/* Connecting Line */}
                   <div className="absolute top-3 left-[16%] right-[16%] h-0.5 bg-slate-200 -z-0">
                     <div className="h-full bg-amber-500 w-1/2 transition-all duration-500" />
                   </div>
@@ -121,7 +108,7 @@ export default function PayoutRequestsList({ onRequestPayout, onViewDetails }) {
                       3
                     </div>
                     <span className="text-[11px] font-semibold text-slate-400">{t('payouts.requestsList.completed')}</span>
-                    <span className="text-[10px] text-slate-400">{t('payouts.requestsList.estDate', { date: req.estimatedDate })}</span>
+                    <span className="text-[10px] text-slate-400">{req.processedDate}</span>
                   </div>
                 </div>
               </div>
@@ -130,7 +117,7 @@ export default function PayoutRequestsList({ onRequestPayout, onViewDetails }) {
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-1">
                 <div className="flex items-center gap-2 text-[12px] text-slate-600">
                   {renderMethodIcon(req.methodType)}
-                  <span>{t('payouts.requestsList.destination')} <strong>{req.method}</strong> ({req.account})</span>
+                  <span>{t('payouts.requestsList.destination')} <strong>{req.method}</strong> ({req.methodDetail})</span>
                 </div>
 
                 <div className="flex items-center gap-2 w-full sm:w-auto">

@@ -1,11 +1,12 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { Image as ImageIcon, Upload, Trash2 } from 'lucide-react';
+import { Image as ImageIcon, Upload, Trash2, Loader2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 
 export default function ProfilePictureCard({
   avatar,
   fullName = 'User',
   initials,
+  isUploading = false,
   onAvatarChange,
   onAvatarRemove,
 }) {
@@ -22,16 +23,12 @@ export default function ProfilePictureCard({
 
     if (file.size > 2 * 1024 * 1024) {
       toast.error('File size exceeds 2MB limit.');
+      e.target.value = '';
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      if (event.target?.result && onAvatarChange) {
-        onAvatarChange(event.target.result, file);
-      }
-    };
-    reader.readAsDataURL(file);
+    onAvatarChange?.(file);
+    e.target.value = '';
   };
 
   return (
@@ -66,24 +63,31 @@ export default function ProfilePictureCard({
             type="file"
             ref={fileInputRef}
             onChange={handleFileChange}
-            accept="image/png, image/jpeg, image/jpg"
+            accept=".jpg, .jpeg, .png, image/png, image/jpeg"
+            disabled={isUploading}
             className="hidden"
           />
 
           <div className="flex items-center gap-2.5 flex-wrap">
             <button
               type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-indigo-300/90 bg-white hover:bg-indigo-50/70 text-indigo-700 font-bold text-[12px] shadow-2xs hover:border-indigo-500 transition-all cursor-pointer"
+              onClick={() => !isUploading && fileInputRef.current?.click()}
+              disabled={isUploading}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-indigo-300/90 bg-white hover:bg-indigo-50/70 text-indigo-700 font-bold text-[12px] shadow-2xs hover:border-indigo-500 transition-all cursor-pointer disabled:opacity-65 disabled:cursor-not-allowed"
             >
-              <Upload className="w-3.5 h-3.5 stroke-[2.2]" />
-              <span>Change Photo</span>
+              {isUploading ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-600" />
+              ) : (
+                <Upload className="w-3.5 h-3.5 stroke-[2.2]" />
+              )}
+              <span>{isUploading ? 'Scanning & Uploading...' : 'Change Photo'}</span>
             </button>
 
             <button
               type="button"
               onClick={onAvatarRemove}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200/90 bg-white hover:bg-rose-50/70 text-rose-600 font-bold text-[12px] shadow-2xs hover:border-rose-400 transition-all cursor-pointer"
+              disabled={isUploading}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200/90 bg-white hover:bg-rose-50/70 text-rose-600 font-bold text-[12px] shadow-2xs hover:border-rose-400 transition-all cursor-pointer disabled:opacity-65 disabled:cursor-not-allowed"
             >
               <Trash2 className="w-3.5 h-3.5 stroke-[2.2]" />
               <span>Remove</span>

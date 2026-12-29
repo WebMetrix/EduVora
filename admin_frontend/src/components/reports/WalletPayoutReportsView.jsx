@@ -265,7 +265,7 @@ export default function WalletPayoutReportsView({ onToast }) {
       }
       onToast?.('success', `Exported ${activeList.length} record(s) as ${format}.`);
     } catch {
-      onToast?.('info', 'Unable to export report right now.');
+      onToast?.('error', 'Unable to export report right now.');
     }
   };
 

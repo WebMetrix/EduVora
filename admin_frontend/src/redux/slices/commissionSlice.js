@@ -275,6 +275,9 @@ const commissionSlice = createSlice({
           state.rules.items = action.payload.rules;
         }
       })
+      .addCase(deleteCommissionRule.rejected, (state, action) => {
+        state.error = action.payload || 'Failed to delete commission rule';
+      })
 
       // Transactions
       .addCase(fetchCommissionTransactions.pending, (state) => {

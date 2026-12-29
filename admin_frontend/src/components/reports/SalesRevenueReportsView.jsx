@@ -257,7 +257,7 @@ export default function SalesRevenueReportsView({ onToast }) {
       }
       onToast?.('success', `Exported ${transactions.length} sales transaction(s) as ${format}.`);
     } catch {
-      onToast?.('info', 'Unable to export report right now.');
+      onToast?.('error', 'Unable to export report right now.');
     }
   };
 

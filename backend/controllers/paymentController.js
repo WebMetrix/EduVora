@@ -4,6 +4,7 @@ import logger from "../utils/logger.js";
 import { sendEmail } from "../services/emailService.js";
 import EmailEvents from "../utils/emailEvents.js";
 import { generateAndSaveInvoice, getInvoicesRepositoryPath } from "../services/invoiceService.js";
+import { resolveInvoicePdfPath } from "../utils/invoicePathResolver.js";
 import fs from "fs";
 import path from "path";
 
@@ -408,27 +409,42 @@ export const downloadInvoice = async (req, res) => {
         const { orderNumber } = req.params;
         const uuid = req.user.id;
 
-        const baseRepoPath = await getInvoicesRepositoryPath();
-        const userFolder = path.join(baseRepoPath, uuid);
-
-        if (!fs.existsSync(userFolder)) {
-            return res.status(404).json({ success: false, message: "Invoice folder not found for user" });
+        if (!orderNumber || !String(orderNumber).trim()) {
+            return res.status(400).json({ success: false, message: "Order number is required" });
         }
 
-        const files = fs.readdirSync(userFolder);
-        // Find pdf matching orderNumber or latest invoice
-        let matchedFile = files.find(f => f.endsWith('.pdf'));
-        if (orderNumber) {
-            const specific = files.find(f => f.includes(orderNumber) && f.endsWith('.pdf'));
-            if (specific) matchedFile = specific;
+        const invReq = pool.request();
+        invReq.input('UUID', sql.VarChar(36), uuid);
+        invReq.input('OrderNumber', sql.VarChar(100), String(orderNumber).trim());
+        const invRes = await invReq.query(`
+            SELECT TOP 1
+                I.InvoiceNumber,
+                I.InvoicePath,
+                O.OrderNumber,
+                O.UUID AS CustomerUUID
+            FROM dbo.Tb_Order O WITH (NOLOCK)
+            LEFT JOIN dbo.Tb_Invoice I WITH (NOLOCK) ON I.OrderId = O.OrderId
+            WHERE O.UUID = @UUID AND O.OrderNumber = @OrderNumber
+            ORDER BY I.InvoiceId DESC
+        `);
+
+        const row = invRes.recordset?.[0];
+        if (!row) {
+            return res.status(404).json({ success: false, message: "Order not found" });
         }
 
-        if (!matchedFile) {
-            return res.status(404).json({ success: false, message: "Invoice PDF not found" });
+        const filePath = await resolveInvoicePdfPath({
+            InvoicePath: row.InvoicePath,
+            InvoiceNumber: row.InvoiceNumber,
+            OrderNumber: row.OrderNumber,
+            CustomerUUID: row.CustomerUUID || uuid,
+        });
+
+        if (!filePath) {
+            return res.status(404).json({ success: false, message: "Invoice PDF not found for this order" });
         }
 
-        const filePath = path.join(userFolder, matchedFile);
-        res.download(filePath, matchedFile);
+        res.download(filePath, path.basename(filePath));
     } catch (err) {
         logger.error(`Error downloading invoice: ${err.message}`, { error: err });
         res.status(500).json({ success: false, message: "Failed to download invoice" });

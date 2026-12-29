@@ -113,7 +113,7 @@ export default function RankRulesSection({ onToast }) {
           : `Rank rule for "${payload.rankName}" created successfully.`
       );
     } catch (err) {
-      onToast?.('info', err || 'Unable to save rank rule.');
+      onToast?.('error', err || 'Unable to save rank rule.');
     }
   };
 
@@ -123,7 +123,7 @@ export default function RankRulesSection({ onToast }) {
       await reloadRules();
       onToast?.('success', `Duplicated rank rule for "${rule.rankName}".`);
     } catch (err) {
-      onToast?.('info', err || 'Unable to duplicate rank rule.');
+      onToast?.('error', err || 'Unable to duplicate rank rule.');
     }
   };
 
@@ -131,9 +131,9 @@ export default function RankRulesSection({ onToast }) {
     try {
       const res = await dispatch(deleteRank(rule.rankId || rule.id)).unwrap();
       await reloadRules();
-      onToast?.('info', res?.message || `Deleted rank rule for "${rule.rankName}".`);
+      onToast?.('success', res?.message || `Deleted rank rule for "${rule.rankName}".`);
     } catch (err) {
-      onToast?.('info', err || 'Unable to delete rank rule.');
+      onToast?.('error', err || 'Unable to delete rank rule.');
     }
   };
 
@@ -144,7 +144,7 @@ export default function RankRulesSection({ onToast }) {
       await reloadRules();
       onToast?.('success', `"${rule.rankName}" rule marked as ${nextStatus}.`);
     } catch (err) {
-      onToast?.('info', err || 'Unable to update rank rule status.');
+      onToast?.('error', err || 'Unable to update rank rule status.');
     }
   };
 

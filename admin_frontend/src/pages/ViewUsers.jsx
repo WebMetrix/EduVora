@@ -72,7 +72,8 @@ export default function ViewUsers() {
 
   useEffect(() => {
     if (error) {
-      toast.error(error);
+      const msg = typeof error === 'string' ? error : error?.message || 'Operation failed';
+      toast.error(msg);
       dispatch(clearUserError());
     }
   }, [error, dispatch]);
@@ -137,9 +138,8 @@ export default function ViewUsers() {
     );
     if (exportUsersOrKycCsv.fulfilled.match(res)) {
       toast.success('Users CSV exported successfully');
-    } else {
-      toast.error(res.payload || 'Failed to export users');
     }
+    // Rejection sets state.users.error which is handled cleanly by the error effect
   };
 
   const activeUserForPanel =
@@ -161,7 +161,7 @@ export default function ViewUsers() {
         </div>
 
         <div className="flex items-center gap-3 flex-wrap">
-          <nav className="flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap">
+          <nav className="hidden sm:flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap">
             <Link to="/dashboard" className="hover:text-indigo-600 transition-colors">
               Dashboard
             </Link>

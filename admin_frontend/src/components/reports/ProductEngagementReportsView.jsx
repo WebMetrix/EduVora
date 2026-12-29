@@ -275,7 +275,7 @@ export default function ProductEngagementReportsView({ onToast }) {
       }
       onToast?.('success', `Exported ${rows.length} record(s) as ${format}.`);
     } catch {
-      onToast?.('info', 'Unable to export report right now.');
+      onToast?.('error', 'Unable to export report right now.');
     }
   };
 

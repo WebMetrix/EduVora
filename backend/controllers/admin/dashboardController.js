@@ -1,6 +1,7 @@
 import pool, { sql } from '../../config/db.js';
 import logger from '../../utils/logger.js';
 import { decryptData } from '../../utils/encryption.js';
+import { buildAvatarUrl } from '../../utils/avatarUrl.js';
 
 const toNullableInt = (val) => {
   if (val === undefined || val === null || val === '' || val === 'all') return null;
@@ -118,21 +119,6 @@ const deriveInitials = (name = '') => {
   const parts = String(name || 'U').trim().split(/\s+/).filter(Boolean);
   if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
   return (parts[0]?.slice(0, 2) || 'U').toUpperCase();
-};
-
-const buildAvatarUrl = (picturePath) => {
-  if (!picturePath || !String(picturePath).trim()) return null;
-  const raw = String(picturePath).trim();
-  if (/^https?:\/\//i.test(raw)) return raw;
-  const baseUrl = String(process.env.APP_URL || '').replace(/\/+$/, '');
-  const normalized = raw.replace(/\\/g, '/');
-  const userDataIdx = normalized.toLowerCase().indexOf('userdata');
-  if (userDataIdx !== -1) {
-    const rel = normalized.substring(userDataIdx);
-    return baseUrl ? `${baseUrl}/${rel}` : `/${rel}`;
-  }
-  const cleanRel = normalized.replace(/^\/+/, '');
-  return baseUrl ? `${baseUrl}/avatars/${cleanRel}` : `/avatars/${cleanRel}`;
 };
 
 const formatAddressText = (row) =>

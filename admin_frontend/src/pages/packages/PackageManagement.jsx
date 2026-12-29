@@ -1,5 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Boxes,
@@ -9,11 +8,8 @@ import {
   Tag,
   ShieldCheck,
   Plus,
-  CheckCircle2,
-  Info,
-  AlertCircle,
-  X,
 } from 'lucide-react';
+import AdminToastPortal, { useAdminToast } from '../../components/common/AdminToastPortal';
 import PackageCatalogSection from '../../components/packages/PackageCatalogSection';
 import EbookManagementSection from '../../components/packages/EbookManagementSection';
 import AudioBookManagementSection from '../../components/packages/AudioBookManagementSection';
@@ -87,62 +83,18 @@ export default function PackageManagement({ defaultTab = 'packages' }) {
 
   const [activeTab, setActiveTab] = useState(() => resolveTabFromPath(location.pathname));
   const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [toast, setToast] = useState(null);
-  const toastTimerRef = useRef(null);
+  const { toast, showToast, dismissToast } = useAdminToast(3500);
 
   useEffect(() => {
     setActiveTab(resolveTabFromPath(location.pathname));
     setCreateModalOpen(false);
   }, [location.pathname, defaultTab]);
 
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    };
-  }, []);
-
-  const showToast = (type, message) => {
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setToast({ type, message });
-    toastTimerRef.current = setTimeout(() => setToast(null), 3500);
-  };
-
   const currentTabConfig = TABS.find((t) => t.id === activeTab) || TABS[0];
 
   return (
     <div className="flex flex-col gap-4 sm:gap-5 animate-fade-in relative pb-1 sm:pb-2">
-      {/* Toast Notification (Portaled above Header & Modals) */}
-      {toast &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            className={`fixed top-16 sm:top-[68px] left-4 right-4 sm:left-auto sm:right-5 z-[10050] flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-xl border animate-slide-in-right max-w-md ${toast.type === 'success'
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              : toast.type === 'error'
-                ? 'bg-rose-50 border-rose-200 text-rose-800'
-                : 'bg-indigo-50 border-indigo-200 text-indigo-800'
-              }`}
-          >
-            <div className="flex items-center gap-2 text-[12px] font-bold">
-              {toast.type === 'success' ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              ) : toast.type === 'error' ? (
-                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-              ) : (
-                <Info className="w-4 h-4 text-indigo-600 shrink-0" />
-              )}
-              <span>{toast.message}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setToast(null)}
-              className="p-0.5 rounded-md hover:bg-black/5 cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>,
-          document.body
-        )}
+      <AdminToastPortal toast={toast} onClose={dismissToast} />
 
       {/* Header + Breadcrumbs + Primary CTA */}
       <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
@@ -156,7 +108,7 @@ export default function PackageManagement({ defaultTab = 'packages' }) {
         </div>
 
         <div className="flex flex-col sm:flex-row lg:flex-col sm:items-center lg:items-end justify-between gap-2.5 shrink-0">
-          <nav className="flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap">
+          <nav className="hidden sm:flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap">
             <Link to="/dashboard" className="hover:text-indigo-600 transition-colors cursor-pointer">
               Dashboard
             </Link>

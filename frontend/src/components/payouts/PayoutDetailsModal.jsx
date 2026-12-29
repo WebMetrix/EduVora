@@ -1,111 +1,83 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { X, FileText, Download, Check, Clock, XCircle, Landmark, CheckSquare, Sparkles } from 'lucide-react';
+import { X, CheckCircle2, Clock, XCircle, FileText, Download, Landmark } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { useTranslation } from '../../hooks/useTranslation';
-import { BankTransferIcon, UpiIcon, PaypalIcon } from './PayoutIcons';
+import { BankTransferIcon } from './PayoutIcons';
 
-export default function PayoutDetailsModal({ isOpen, onClose, payout }) {
+export default function PayoutDetailsModal({ isOpen, onClose, payout, profileData }) {
   const { t } = useTranslation();
-  // Prevent scroll when modal is open and handle layout shift
+
   useEffect(() => {
-    if (isOpen) {
-      const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
-      document.body.style.paddingRight = `${scrollbarWidth}px`;
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.paddingRight = '';
-      document.body.style.overflow = 'unset';
-    }
-    return () => {
-      document.body.style.paddingRight = '';
-      document.body.style.overflow = 'unset';
+    if (!isOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
     };
-  }, [isOpen]);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen || !payout) return null;
 
-  const isPaid = payout.status?.toLowerCase() === 'paid' || payout.status?.toLowerCase() === 'approved';
-  const isPending = payout.status?.toLowerCase() === 'pending';
-  const isRejected = payout.status?.toLowerCase() === 'rejected';
+  const statusLower = (payout.status || 'paid').toLowerCase();
+  const isPaid = statusLower === 'paid' || statusLower === 'approved';
+  const isPending = statusLower === 'pending';
+  const isRejected = statusLower === 'rejected';
 
-  // Request ID matching reference mockup PR prefix
-  const requestId = payout.transactionId?.startsWith('TRX')
-    ? 'PR' + payout.transactionId.slice(3)
-    : (payout.transactionId || t('payouts.detailsModal.defaultRequestId'));
+  const requestId = payout.transactionId || t('common.notAvailable');
+  const transactionRef = payout.transactionId ? `TXN-${payout.transactionId}` : t('common.notAvailable');
+  const accountHolder = profileData?.AccountHolderName || profileData?.FullName || t('common.notAvailable');
+  const ifscCode = profileData?.IFSCCode || t('common.notAvailable');
+  const accountDisplay = profileData?.AccountNumber
+    ? `•••• ${String(profileData.AccountNumber).slice(-4)}`
+    : payout.methodDetail || t('common.notAvailable');
 
-  // Transaction reference matching TXN prefix
-  const transactionRef = payout.transactionId?.startsWith('TRX')
-    ? 'TXN' + payout.transactionId.slice(3)
-    : (payout.transactionId ? 'TXN' + payout.transactionId : t('payouts.detailsModal.defaultTxnRef'));
-
-  // Account display
-  const accountDisplay = payout.methodDetail || (
-    payout.methodType === 'upi'
-      ? t('payouts.methods.defaultUpiDetail')
-      : payout.methodType === 'paypal'
-        ? t('payouts.methods.defaultPaypalDetail')
-        : t('payouts.methods.defaultBankMasked')
-  );
-
-  // Admin remarks mapping
-  const adminRemarks = payout.remarks && payout.remarks !== t('common.notAvailable')
-    ? payout.remarks
-    : isRejected
+  const adminRemarks =
+    payout.remarks && payout.remarks !== t('common.notAvailable')
+      ? payout.remarks
+      : isRejected
       ? t('payouts.detailsModal.adminRemarkRejected')
       : isPending
-        ? t('payouts.detailsModal.adminRemarkPending')
-        : t('payouts.detailsModal.adminRemarkSuccess');
+      ? t('payouts.detailsModal.adminRemarkPending')
+      : t('payouts.detailsModal.adminRemarkSuccess');
 
-  const renderMethodIcon = (type) => {
-    switch (type?.toLowerCase()) {
-      case 'upi':
-        return <UpiIcon className="w-6 h-6 shrink-0" />;
-      case 'paypal':
-        return <PaypalIcon className="w-6 h-6 shrink-0" />;
-      case 'bank':
-      default:
-        return <BankTransferIcon className="w-6 h-6 text-slate-800 shrink-0" />;
-    }
-  };
-
-  // Download Receipt Generator
   const handleDownloadReceipt = () => {
-    const receiptContent = `=========================================
+    const content = `======================================================
           ${t('payouts.detailsModal.receipt.headerTitle')}          
-=========================================
+======================================================
 ${t('payouts.detailsModal.receipt.requestIdLabel')}           ${requestId}
 ${t('payouts.detailsModal.receipt.txnRefLabel')}${transactionRef}
-${t('payouts.detailsModal.receipt.reqDateLabel')}      ${payout.requestDate || t('payouts.detailsModal.defaultReqDate')}
-${t('payouts.detailsModal.receipt.procDateLabel')}       ${payout.processedDate && payout.processedDate !== t('common.notAvailable') ? payout.processedDate : t('payouts.detailsModal.defaultProcDate')}
-${t('payouts.detailsModal.receipt.statusLabel')}               ${(payout.status || t('payouts.detailsModal.defaultStatus')).toUpperCase()}
+${t('payouts.detailsModal.receipt.reqDateLabel')}      ${payout.requestDate || t('common.notAvailable')}
+${t('payouts.detailsModal.receipt.procDateLabel')}       ${payout.processedDate || t('common.notAvailable')}
+${t('payouts.detailsModal.receipt.statusLabel')}               ${(payout.status || t('common.notAvailable')).toUpperCase()}
 
------------------------------------------
+------------------------------------------------------
 ${t('payouts.detailsModal.receipt.paymentDetailsTitle')}
------------------------------------------
+------------------------------------------------------
 ${t('payouts.detailsModal.receipt.methodLabel')}        ${payout.method || t('payouts.methods.bankTransfer')}
 ${t('payouts.detailsModal.receipt.accNumLabel')}       ${accountDisplay}
-${t('payouts.detailsModal.receipt.accHolderLabel')}       ${t('payouts.methods.defaultAccountHolder')}
-${payout.methodType === 'bank' ? `${t('payouts.detailsModal.receipt.ifscLabel')}            ${t('payouts.methods.defaultBankIfsc')}\n` : ''}${t('payouts.detailsModal.receipt.reqAmountLabel')}     ₹ ${payout.amount}
+${t('payouts.detailsModal.receipt.accHolderLabel')}       ${accountHolder}
+${t('payouts.detailsModal.receipt.ifscLabel')}            ${ifscCode}
+${t('payouts.detailsModal.receipt.reqAmountLabel')}     ₹ ${payout.amount}
 ${t('payouts.detailsModal.receipt.feeLabel')}       ${t('payouts.detailsModal.zeroFee')}
 ${t('payouts.detailsModal.receipt.totalAmountLabel')}         ₹ ${payout.amount}
 
------------------------------------------
+------------------------------------------------------
 ${t('payouts.detailsModal.receipt.remarksTitle')}
------------------------------------------
+------------------------------------------------------
 ${t('payouts.detailsModal.receipt.userRemarksLabel')}         ${payout.userRemarks || t('common.notAvailable')}
 ${t('payouts.detailsModal.receipt.adminRemarksLabel')}        ${adminRemarks}
 
-=========================================
+======================================================
 ${t('payouts.detailsModal.receipt.footerThanks')}
 ${t('payouts.detailsModal.receipt.footerSupport')}
-=========================================`;
+======================================================`;
 
-    const blob = new Blob([receiptContent], { type: 'text/plain;charset=utf-8' });
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `Receipt_${requestId}.txt`;
+    link.download = `EduVora_Receipt_${requestId}.txt`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -114,329 +86,270 @@ ${t('payouts.detailsModal.receipt.footerSupport')}
     toast.success(t('payouts.detailsModal.receiptDownloadedToast', { requestId }));
   };
 
-  // Timeline Step Status Configuration
   const timelineSteps = [
     {
-      id: 1,
       title: t('payouts.detailsModal.timeline.step1Title'),
-      time: t('payouts.detailsModal.timeline.step1Time', { date: payout.requestDate || t('payouts.detailsModal.defaultReqDate') }),
+      time: payout.requestDate || t('common.notAvailable'),
       desc: t('payouts.detailsModal.timeline.step1Desc'),
-      isDone: true,
-      isCurrent: false,
-      isFailed: false
+      state: 'done'
     },
     {
-      id: 2,
       title: t('payouts.detailsModal.timeline.step2Title'),
-      time: isPending ? t('payouts.detailsModal.timeline.step2InProgress') : t('payouts.detailsModal.timeline.step2Time'),
-      desc: isPending
-        ? t('payouts.detailsModal.timeline.step2DescPending')
-        : t('payouts.detailsModal.timeline.step2DescDone'),
-      isDone: isPaid || isRejected,
-      isCurrent: isPending,
-      isFailed: false
+      time: isPending ? t('payouts.detailsModal.timeline.step2InProgress') : payout.processedDate || t('common.notAvailable'),
+      desc: isPending ? t('payouts.detailsModal.timeline.step2DescPending') : t('payouts.detailsModal.timeline.step2DescDone'),
+      state: isPending ? 'active' : 'done'
     },
     {
-      id: 3,
       title: isRejected ? t('payouts.detailsModal.timeline.step3Rejected') : t('payouts.detailsModal.timeline.step3Approved'),
-      time: isRejected ? t('payouts.detailsModal.timeline.step3RejectedTime') : isPaid ? t('payouts.detailsModal.timeline.step3PaidTime') : t('payouts.detailsModal.timeline.step3PendingTime'),
+      time: isPending ? t('common.notAvailable') : payout.processedDate || t('common.notAvailable'),
       desc: isRejected
         ? t('payouts.detailsModal.timeline.step3DescRejected', { reason: adminRemarks })
         : isPaid
-          ? t('payouts.detailsModal.timeline.step3DescPaid')
-          : t('payouts.detailsModal.timeline.step3DescPending'),
-      isDone: isPaid || isRejected,
-      isCurrent: false,
-      isFailed: isRejected
+        ? t('payouts.detailsModal.timeline.step3DescPaid')
+        : t('payouts.detailsModal.timeline.step3DescPending'),
+      state: isRejected ? 'error' : isPaid ? 'done' : 'pending'
     },
     {
-      id: 4,
       title: t('payouts.detailsModal.timeline.step4Title'),
-      time: isPaid ? t('payouts.detailsModal.timeline.step4TimePaid') : t('common.notAvailable'),
+      time: isPaid ? payout.processedDate || t('common.notAvailable') : t('common.notAvailable'),
       desc: isPaid
         ? t('payouts.detailsModal.timeline.step4DescPaid')
         : isRejected
-          ? t('payouts.detailsModal.timeline.step4DescRejected')
-          : t('payouts.detailsModal.timeline.step4DescPending'),
-      isDone: isPaid,
-      isCurrent: false,
-      isFailed: false
+        ? t('payouts.detailsModal.timeline.step4DescRejected')
+        : t('payouts.detailsModal.timeline.step4DescPending'),
+      state: isPaid ? 'done' : isRejected ? 'error' : 'pending'
     },
     {
-      id: 5,
       title: t('payouts.detailsModal.timeline.step5Title'),
-      time: isPaid ? t('payouts.detailsModal.timeline.step5TimePaid', { date: payout.processedDate && payout.processedDate !== t('common.notAvailable') ? payout.processedDate : t('payouts.detailsModal.defaultProcDate') }) : t('common.notAvailable'),
+      time: isPaid ? payout.processedDate || t('common.notAvailable') : t('common.notAvailable'),
       desc: isPaid
         ? t('payouts.detailsModal.timeline.step5DescPaid')
         : isRejected
-          ? t('payouts.detailsModal.timeline.step5DescRejected')
-          : t('payouts.detailsModal.timeline.step5DescPending'),
-      isDone: isPaid,
-      isCurrent: false,
-      isFailed: false
+        ? t('payouts.detailsModal.timeline.step5DescRejected')
+        : t('payouts.detailsModal.timeline.step5DescPending'),
+      state: isPaid ? 'done' : isRejected ? 'error' : 'pending'
     }
   ];
 
   return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-0 md:p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity">
-      {/* Modal Dialog Container */}
-      <div className="w-full h-[92vh] md:h-auto md:max-h-[90vh] md:max-w-4xl bg-white rounded-t-3xl md:rounded-[24px] flex flex-col shadow-2xl relative mt-auto md:mt-0 overflow-hidden animate-slide-up md:animate-fade-in">
-
-        {/* Mobile Drag Handle */}
+    <div className="fixed inset-0 z-[999] flex items-center justify-center p-0 md:p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity">
+      <div className="w-full h-[92vh] md:h-auto md:max-h-[90vh] md:max-w-[780px] bg-white rounded-t-3xl md:rounded-[28px] flex flex-col shadow-2xl relative mt-auto md:mt-0 overflow-hidden animate-slide-up md:animate-fade-in">
+        {/* Mobile Drag Bar */}
         <div className="w-full flex justify-center pt-3 pb-1 md:hidden">
           <div className="w-12 h-1.5 bg-slate-200 rounded-full" />
         </div>
 
-        {/* Modal Header - Identical to RequestPayoutModal */}
-        <div className="flex items-start justify-between px-5 md:px-7 pt-3.5 pb-2 md:pt-4 md:pb-2.5 border-b border-slate-100 shrink-0">
+        {/* Header */}
+        <div className="flex items-start justify-between px-5 md:px-7 pt-3 md:pt-5 pb-3 border-b border-slate-100 shrink-0">
           <div>
-            <h2 className="text-[19px] md:text-[21px] font-black text-[#1a1446] tracking-tight leading-tight">
+            <h2 className="text-[19px] md:text-[21px] font-extrabold text-[#1a1446] tracking-tight">
               {t('payouts.detailsModal.title')}
             </h2>
-            <p className="text-[12px] md:text-[12.5px] text-slate-500 font-medium mt-0.5">
+            <p className="text-[12.5px] md:text-[13px] text-slate-500 font-medium mt-0.5">
               {t('payouts.detailsModal.subtitle')}
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 -mr-1.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer -mt-0.5"
+            className="p-1.5 rounded-full hover:bg-slate-100 transition-colors text-slate-500 hover:text-slate-700 cursor-pointer"
             aria-label={t('payouts.detailsModal.closeAria')}
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Scrollable Modal Content */}
-        <div className="flex-1 overflow-y-auto custom-scrollbar px-5 md:px-7 pt-3 md:pt-3.5 pb-4 md:pb-5 flex flex-col gap-3.5">
-
-          {/* Top Two Summary Stat Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 md:gap-4 items-stretch">
-
-            {/* Card 1: Request ID & Status Badge */}
-            <div className="md:col-span-7 bg-white border border-slate-200/80 rounded-2xl p-3.5 sm:p-4 flex items-center gap-3.5 shadow-2xs">
-              <div className="w-12 h-12 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-center shrink-0 shadow-2xs">
-                {renderMethodIcon(payout.methodType)}
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-                  {t('payouts.detailsModal.requestId')}
-                </span>
-
-                <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                  <span className="text-[17px] sm:text-[19px] font-black text-[#1a1446] font-mono tracking-tight">
+        {/* Content */}
+        <div className="flex-1 overflow-y-auto custom-scrollbar px-5 md:px-7 py-4">
+          <div className="space-y-4">
+            {/* Top Request Info Banner */}
+            <div className="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="text-[12.5px] font-bold text-slate-500">
+                    {t('payouts.detailsModal.requestId')}
+                  </span>
+                  <span className="text-[15px] font-extrabold text-slate-900 font-mono">
                     {requestId}
                   </span>
 
-                  {/* Status Badge */}
                   {isPaid && (
-                    <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200/70 inline-flex items-center gap-1 shadow-2xs">
-                      <Check className="w-3 h-3 stroke-[3]" />
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <CheckCircle2 className="w-3 h-3" />
                       <span className="capitalize">{payout.status || t('payouts.detailsModal.paidStatus')}</span>
                     </span>
                   )}
                   {isPending && (
-                    <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-50 text-amber-600 border border-amber-200/70 inline-flex items-center gap-1 shadow-2xs">
-                      <Clock className="w-3 h-3 stroke-[2.5]" />
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                      <Clock className="w-3 h-3" />
                       {t('payouts.detailsModal.pendingStatus')}
                     </span>
                   )}
                   {isRejected && (
-                    <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-rose-50 text-rose-600 border border-rose-200/70 inline-flex items-center gap-1 shadow-2xs">
-                      <X className="w-3 h-3 stroke-[2.5]" />
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                      <XCircle className="w-3 h-3" />
                       {t('payouts.detailsModal.rejectedStatus')}
                     </span>
                   )}
                 </div>
 
-                <p className="text-[11px] sm:text-[11.5px] text-slate-400 font-medium mt-0.5">
-                  {t('payouts.detailsModal.requestedOnTime', { date: payout.requestDate || t('payouts.detailsModal.defaultReqDate') })}
+                <p className="text-[12px] font-medium text-slate-500">
+                  {t('payouts.detailsModal.requestedOnTime', { date: payout.requestDate || t('common.notAvailable') })}
                 </p>
-              </div>
-            </div>
 
-            {/* Card 2: Payout Amount with purple/indigo gradient */}
-            <div className="md:col-span-5 bg-linear-to-br from-indigo-50/70 via-purple-50/40 to-white border border-indigo-100/80 rounded-2xl p-3.5 sm:p-4 flex items-center gap-3.5 shadow-2xs">
-              <div className="w-12 h-12 rounded-2xl bg-indigo-100/80 flex items-center justify-center shrink-0 text-[#4f3bf3] shadow-xs">
-                <Landmark className="w-6 h-6" />
+                <div className="pt-1 flex items-center gap-2 text-[12px] font-bold text-slate-700">
+                  <BankTransferIcon className="w-4 h-4 text-slate-800 shrink-0" />
+                  <span>{payout.method || t('payouts.methods.bankTransfer')}</span>
+                  <span className="text-slate-400">•</span>
+                  <span className="text-slate-600 font-mono text-[11.5px]">{accountDisplay}</span>
+                </div>
               </div>
 
-              <div>
-                <span className="text-[12px] font-bold text-slate-600 block">
+              <div className="bg-white px-4 py-3 rounded-xl border border-slate-200/80 shadow-2xs sm:text-right shrink-0">
+                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block mb-0.5">
                   {t('payouts.detailsModal.payoutAmount')}
                 </span>
-                <span className="text-[22px] sm:text-[24px] font-black text-[#1a1446] tracking-tight block">
+                <span className="text-[22px] font-black text-slate-900">
                   ₹ {payout.amount}
                 </span>
               </div>
             </div>
 
-          </div>
-
-          {/* Two Columns Grid: Left (Payout Info & Remarks), Right (Status Timeline) */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-5 items-stretch">
-
-            {/* Left Column (7 cols): Payout Information & Remarks */}
-            <div className="md:col-span-7 flex flex-col gap-4">
-
-              {/* Card A: Payout Information */}
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
-                <div className="flex items-center gap-2 text-[#1a1446] font-extrabold text-[13px] mb-3">
-                  <FileText className="w-4 h-4 text-[#4f3bf3]" />
-                  <span>{t('payouts.detailsModal.payoutInfoTitle')}</span>
-                </div>
-
-                <div className="space-y-2.5 text-[12px]">
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">{t('payouts.detailsModal.payoutMethod')}</span>
-                    <span className="font-bold text-slate-800">{payout.method || t('payouts.methods.bankTransfer')}</span>
+            {/* Grid: Information + Remarks & Timeline */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="space-y-4">
+                <div className="p-4 rounded-2xl border border-slate-200/80 bg-white space-y-3">
+                  <div className="flex items-center gap-2 font-bold text-[13.5px] text-slate-800 border-b border-slate-100 pb-2.5">
+                    <Landmark className="w-4 h-4 text-indigo-600 shrink-0" />
+                    <span>{t('payouts.detailsModal.payoutInfoTitle')}</span>
                   </div>
 
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">{t('payouts.detailsModal.accountNumber')}</span>
-                    <span className="font-bold text-slate-800 font-mono text-[11.5px]">{accountDisplay}</span>
-                  </div>
-
-                  {payout.methodType === 'bank' && (
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-500 font-medium">{t('payouts.detailsModal.ifscCode')}</span>
-                      <span className="font-bold text-slate-800 font-mono text-[11.5px]">{t('payouts.methods.defaultBankIfsc')}</span>
+                  <div className="space-y-2.5 text-[12.5px]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-500 font-medium">{t('payouts.detailsModal.payoutMethod')}</span>
+                      <span className="font-bold text-slate-800">{payout.method || t('payouts.methods.bankTransfer')}</span>
                     </div>
-                  )}
 
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">{t('payouts.detailsModal.accountHolderName')}</span>
-                    <span className="font-bold text-slate-800">{t('payouts.methods.defaultAccountHolder')}</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-500 font-medium">{t('payouts.detailsModal.accountNumber')}</span>
+                      <span className="font-bold text-slate-800 font-mono text-[12px]">{accountDisplay}</span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-500 font-medium">{t('payouts.detailsModal.ifscCode')}</span>
+                      <span className="font-bold text-slate-800 font-mono text-[11.5px]">{ifscCode}</span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-500 font-medium">{t('payouts.detailsModal.accountHolderName')}</span>
+                      <span className="font-bold text-slate-800">{accountHolder}</span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                      <span className="text-slate-500 font-medium">{t('payouts.detailsModal.requestedAmount')}</span>
+                      <span className="font-bold text-slate-800">₹ {payout.amount}</span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-500 font-medium">{t('payouts.detailsModal.processingFee')}</span>
+                      <span className="font-bold text-slate-800">{t('payouts.detailsModal.zeroFee')}</span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                      <span className="text-slate-700 font-bold">{t('payouts.detailsModal.totalAmount')}</span>
+                      <span className="font-extrabold text-indigo-600 text-[14px]">₹ {payout.amount}</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Remarks */}
+                <div className="p-4 rounded-2xl border border-slate-200/80 bg-white space-y-3">
+                  <div className="flex items-center gap-2 font-bold text-[13.5px] text-slate-800 border-b border-slate-100 pb-2.5">
+                    <FileText className="w-4 h-4 text-indigo-600 shrink-0" />
+                    <span>{t('payouts.detailsModal.remarksTitle')}</span>
                   </div>
 
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">{t('payouts.detailsModal.requestedAmount')}</span>
-                    <span className="font-bold text-slate-800">₹ {payout.amount}</span>
-                  </div>
+                  <div className="space-y-2.5 text-[12.5px]">
+                    <div className="flex items-start justify-between gap-4">
+                      <span className="text-slate-500 font-medium shrink-0">{t('payouts.detailsModal.userRemarks')}</span>
+                      <span className="font-semibold text-slate-700 text-right">{payout.userRemarks || t('common.notAvailable')}</span>
+                    </div>
 
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">{t('payouts.detailsModal.processingFee')}</span>
-                    <span className="font-bold text-slate-800">{t('payouts.detailsModal.zeroFee')}</span>
-                  </div>
+                    <div className="flex items-start justify-between gap-4">
+                      <span className="text-slate-500 font-medium shrink-0">{t('payouts.detailsModal.adminRemarks')}</span>
+                      <span className="font-semibold text-slate-800 text-right">{adminRemarks}</span>
+                    </div>
 
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                    <span className="text-slate-700 font-bold">{t('payouts.detailsModal.totalAmount')}</span>
-                    <span className="font-black text-slate-900 text-[13.5px]">₹ {payout.amount}</span>
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                      <span className="text-slate-500 font-medium">{t('payouts.detailsModal.transactionReference')}</span>
+                      <span className="font-bold text-slate-800 font-mono text-[11.5px]">{transactionRef}</span>
+                    </div>
                   </div>
                 </div>
               </div>
 
-              {/* Card B: Remarks */}
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs">
-                <div className="flex items-center gap-2 text-[#1a1446] font-extrabold text-[13px] mb-3">
-                  <FileText className="w-4 h-4 text-[#4f3bf3]" />
-                  <span>{t('payouts.detailsModal.remarksTitle')}</span>
-                </div>
-
-                <div className="space-y-2.5 text-[12px]">
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">{t('payouts.detailsModal.userRemarks')}</span>
-                    <span className="font-medium text-slate-700">{payout.userRemarks || t('common.notAvailable')}</span>
+              {/* Timeline + Download */}
+              <div className="flex flex-col justify-between gap-4">
+                <div className="p-4 rounded-2xl border border-slate-200/80 bg-white space-y-3 flex-1">
+                  <div className="flex items-center gap-2 font-bold text-[13.5px] text-slate-800 border-b border-slate-100 pb-2.5">
+                    <Clock className="w-4 h-4 text-indigo-600 shrink-0" />
+                    <span>{t('payouts.detailsModal.statusTimeline')}</span>
                   </div>
 
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">{t('payouts.detailsModal.adminRemarks')}</span>
-                    <span className="font-semibold text-slate-800">{adminRemarks}</span>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">{t('payouts.detailsModal.transactionReference')}</span>
-                    <span className="font-bold text-slate-800 font-mono text-[11.5px]">{transactionRef}</span>
-                  </div>
-                </div>
-              </div>
-
-            </div>
-
-            {/* Right Column (5 cols): Status Timeline & Download Button */}
-            <div className="md:col-span-5 bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs flex flex-col justify-between">
-              <div>
-                {/* Header */}
-                <div className="flex items-center gap-2 text-[#1a1446] font-extrabold text-[13px] mb-4">
-                  <FileText className="w-4 h-4 text-[#4f3bf3]" />
-                  <span>{t('payouts.detailsModal.statusTimeline')}</span>
-                </div>
-
-                {/* Vertical Stepper Timeline with connecting lines */}
-                <div className="space-y-4 relative pl-7">
-                  {/* Connecting line */}
-                  <div className="absolute left-[11px] top-2 bottom-3 w-0.5 bg-emerald-500" />
-
-                  {timelineSteps.map((step) => {
-                    return (
-                      <div key={step.id} className="relative">
-                        {/* Circle Indicator on the line */}
-                        <div
-                          className={`absolute -left-7 top-0 w-6 h-6 rounded-full flex items-center justify-center text-white z-10 shadow-2xs ${step.isFailed
-                            ? 'bg-rose-500'
-                            : step.isDone
-                              ? 'bg-emerald-500'
-                              : step.isCurrent
-                                ? 'bg-amber-500'
-                                : 'bg-slate-300'
-                            }`}
-                        >
-                          {step.isFailed ? (
-                            <X className="w-3.5 h-3.5 stroke-[2.5]" />
-                          ) : step.isDone ? (
-                            <Check className="w-3.5 h-3.5 stroke-[3]" />
-                          ) : (
-                            <div className="w-1.5 h-1.5 rounded-full bg-white" />
-                          )}
+                  <div className="space-y-4 pt-1">
+                    {timelineSteps.map((step, idx) => (
+                      <div key={idx} className="relative flex items-start gap-3">
+                        {idx < timelineSteps.length - 1 && (
+                          <div className={`absolute left-3 top-6 bottom-[-16px] w-0.5 ${
+                            step.state === 'done' ? 'bg-emerald-200' : step.state === 'error' ? 'bg-rose-200' : 'bg-slate-200'
+                          }`} />
+                        )}
+                        <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-bold z-10 ${
+                          step.state === 'done'
+                            ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
+                            : step.state === 'active'
+                            ? 'bg-amber-100 text-amber-700 border border-amber-200'
+                            : step.state === 'error'
+                            ? 'bg-rose-100 text-rose-700 border border-rose-200'
+                            : 'bg-slate-100 text-slate-400 border border-slate-200'
+                        }`}>
+                          {step.state === 'done' ? '✓' : step.state === 'error' ? '✕' : idx + 1}
                         </div>
-
-                        {/* Step Content */}
-                        <div className="min-w-0">
-                          <div className="text-[12.5px] font-extrabold text-[#1a1446] leading-tight">
-                            {step.title}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[12.5px] font-bold text-slate-800">{step.title}</span>
+                            <span className="text-[11px] font-medium text-slate-400 shrink-0">{step.time}</span>
                           </div>
-                          <div className="text-[10.5px] font-medium text-slate-400 mt-0.5">
-                            {step.time}
-                          </div>
-                          <div className="text-[11px] text-slate-500 font-medium leading-snug mt-0.5">
-                            {step.desc}
-                          </div>
+                          <p className="text-[11.5px] text-slate-500 mt-0.5">{step.desc}</p>
                         </div>
                       </div>
-                    );
-                  })}
+                    ))}
+                  </div>
                 </div>
-              </div>
 
-              {/* Download Receipt Button aligned to bottom right */}
-              <div className="flex justify-end pt-5 border-t border-slate-100/80 mt-4">
                 <button
                   type="button"
                   onClick={handleDownloadReceipt}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-indigo-200/80 bg-white hover:bg-indigo-50/60 text-[#4f3bf3] font-bold text-[12px] transition-all shadow-2xs active:scale-95 cursor-pointer"
+                  className="w-full py-3 px-4 rounded-xl bg-indigo-50/80 hover:bg-indigo-100 border border-indigo-200 text-[#4f3bf3] font-bold text-[13px] transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5" />
+                  <Download className="w-4 h-4" />
                   <span>{t('payouts.detailsModal.downloadReceipt')}</span>
                 </button>
               </div>
-
             </div>
-
           </div>
-
         </div>
 
-        {/* Modal Sticky Footer Actions */}
-        <div className="flex items-center justify-end px-5 md:px-7 py-3 border-t border-slate-100 bg-white shrink-0">
+        {/* Footer */}
+        <div className="px-5 md:px-7 py-3 border-t border-slate-100 flex justify-end shrink-0 bg-white">
           <button
             type="button"
             onClick={onClose}
-            className="px-6 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-[12.5px] transition-all cursor-pointer active:scale-95"
+            className="px-6 py-2 rounded-xl border border-slate-200 text-slate-700 text-[13px] font-bold hover:bg-slate-50 transition-colors cursor-pointer"
           >
             {t('payouts.detailsModal.closeBtn')}
           </button>
         </div>
-
       </div>
     </div>,
     document.body

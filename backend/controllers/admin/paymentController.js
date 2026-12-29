@@ -5,6 +5,7 @@ import logger from '../../utils/logger.js';
 import { sendEmail } from '../../services/emailService.js';
 import EmailEvents from '../../utils/emailEvents.js';
 import { resolveInvoicePdfPath } from '../../utils/invoicePathResolver.js';
+import { buildAvatarUrl as resolveAvatarUrl } from '../../utils/avatarUrl.js';
 
 const METHOD_COLORS = {
     UPI: '#4F46E5',
@@ -39,22 +40,8 @@ const toNullableDate = (val) => {
     return Number.isNaN(d.getTime()) ? null : d;
 };
 
-const buildAvatarUrl = (picturePath, fullName = 'User') => {
-    if (!picturePath || !String(picturePath).trim()) {
-        return `https://ui-avatars.com/api/?name=${encodeURIComponent(fullName || 'User')}&background=eef2ff&color=4f46e5`;
-    }
-    const raw = String(picturePath).trim();
-    if (/^https?:\/\//i.test(raw)) return raw;
-    const baseUrl = String(process.env.APP_URL || '').replace(/\/+$/, '');
-    const normalized = raw.replace(/\\/g, '/');
-    const userDataIdx = normalized.toLowerCase().indexOf('userdata');
-    if (userDataIdx !== -1) {
-        const rel = normalized.substring(userDataIdx);
-        return baseUrl ? `${baseUrl}/${rel}` : `/${rel}`;
-    }
-    const cleanRel = normalized.replace(/^\/+/, '');
-    return baseUrl ? `${baseUrl}/avatars/${cleanRel}` : `/avatars/${cleanRel}`;
-};
+const buildAvatarUrl = (picturePath, fullName = 'User') =>
+    resolveAvatarUrl(picturePath, fullName, { fallbackToUiAvatars: true });
 
 const stripHtmlText = (html = '') => {
     if (!html) return '';

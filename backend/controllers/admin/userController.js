@@ -8,6 +8,7 @@ import { sendEmail } from '../../services/emailService.js';
 import EmailEvents from '../../utils/emailEvents.js';
 import { encryptUserId, decryptUserId, decryptData } from '../../utils/encryption.js';
 import { canAccessPathQuickly } from '../../utils/invoicePathResolver.js';
+import { buildAvatarUrl } from '../../utils/avatarUrl.js';
 
 const toNullableInt = (val) => {
     if (val === undefined || val === null || val === '' || val === 'all') return null;
@@ -67,23 +68,6 @@ const safeDecrypt = (val) => {
     } catch {
         return String(val);
     }
-};
-
-const buildAvatarUrl = (picturePath, fullName = 'User') => {
-    if (!picturePath || !String(picturePath).trim()) {
-        return null;
-    }
-    const raw = String(picturePath).trim();
-    if (/^https?:\/\//i.test(raw)) return raw;
-    const baseUrl = String(process.env.APP_URL || '').replace(/\/+$/, '');
-    const normalized = raw.replace(/\\/g, '/');
-    const userDataIdx = normalized.toLowerCase().indexOf('userdata');
-    if (userDataIdx !== -1) {
-        const rel = normalized.substring(userDataIdx);
-        return baseUrl ? `${baseUrl}/${rel}` : `/${rel}`;
-    }
-    const cleanRel = normalized.replace(/^\/+/, '');
-    return baseUrl ? `${baseUrl}/avatars/${cleanRel}` : `/avatars/${cleanRel}`;
 };
 
 const buildReferralLink = (userId) => {
@@ -536,9 +520,13 @@ export const updateUser = async (req, res) => {
         const profilePicturePath = req.file ? req.file.path : null;
         const isClearingAvatar = clearAvatar === true || clearAvatar === 'true' || clearAvatar === 1;
 
+        const trimmedIdentifier = identifier.trim();
+        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmedIdentifier);
+
         const request = pool.request();
         request.input('ActionType', sql.Int, 4);
-        request.input('UserIdentifier', sql.NVarChar(150), identifier.trim());
+        request.input('TargetUUID', sql.VarChar(36), isUuid ? trimmedIdentifier : null);
+        request.input('UserIdentifier', sql.NVarChar(150), trimmedIdentifier);
         request.input('RoleId', sql.Int, toNullableInt(roleId));
         request.input('FullName', sql.VarChar(100), fullName?.trim() || null);
         request.input('MobileNumber', sql.VarChar(20), mobile?.trim() || null);
@@ -551,7 +539,8 @@ export const updateUser = async (req, res) => {
         request.input('State', sql.VarChar(100), state?.trim() || null);
         request.input('City', sql.VarChar(100), city?.trim() || null);
         request.input('Pincode', sql.VarChar(20), pincode?.trim() || null);
-        request.input('AboutNotes', sql.NVarChar(sql.MAX), notes !== undefined ? String(notes).trim() : null);
+        const parsedAboutNotes = notes !== undefined ? String(notes).trim().slice(0, 200) : null;
+        request.input('AboutNotes', sql.VarChar(200), parsedAboutNotes);
         request.input('IsActive', sql.Bit, parsedStatus === null ? null : parsedStatus === 1 ? 1 : 0);
         request.input('PackageId', sql.Int, toNullableInt(packageId));
         request.input('PackageStatusCode', sql.Int, toNullableInt(packageStatusCode));
@@ -595,6 +584,51 @@ export const updateUser = async (req, res) => {
     } catch (err) {
         logger.error(`ADMIN UPDATE USER ERROR: ${err.message}`, { stack: err.stack });
         res.status(500).json({ message: 'Failed to update user' });
+    }
+};
+
+// Action 4b: Instant Profile Picture Scan & Update (mirrors user-side updateProfilePicture)
+export const updateUserPicture = async (req, res) => {
+    try {
+        const { identifier } = req.params;
+        if (!identifier) {
+            return res.status(400).json({ message: 'User identifier is required' });
+        }
+
+        const profilePicturePath = req.file ? req.file.path : null;
+        if (!profilePicturePath) {
+            return res.status(400).json({ message: 'No image file uploaded' });
+        }
+
+        const detailReq = pool.request();
+        detailReq.input('ActionType', sql.Int, 2);
+        detailReq.input('UserIdentifier', sql.NVarChar(150), identifier.trim());
+        const detailRes = await detailReq.execute('dbo.EV_AdminManageUsers');
+        const userUuid = detailRes.recordsets?.[0]?.[0]?.UUID;
+
+        if (!userUuid) {
+            return res.status(404).json({ message: 'Target user not found' });
+        }
+
+        const picReq = pool.request();
+        picReq.input('UUID', sql.VarChar(36), userUuid);
+        picReq.input('ProfilePicturePath', sql.VarChar(500), profilePicturePath);
+        await picReq.execute('dbo.EV_UpdateProfilePicture');
+
+        const refreshReq = pool.request();
+        refreshReq.input('ActionType', sql.Int, 2);
+        refreshReq.input('UserIdentifier', sql.NVarChar(150), userUuid);
+        const refreshRes = await refreshReq.execute('dbo.EV_AdminManageUsers');
+        const updatedRow = refreshRes.recordsets?.[0]?.[0];
+
+        res.status(200).json({
+            message: 'Profile picture updated successfully',
+            profilePicturePath,
+            user: updatedRow ? mapUserRow(updatedRow) : null,
+        });
+    } catch (err) {
+        logger.error(`ADMIN UPDATE PICTURE ERROR: ${err.message}`, { stack: err.stack });
+        res.status(500).json({ message: 'Failed to update profile picture' });
     }
 };
 

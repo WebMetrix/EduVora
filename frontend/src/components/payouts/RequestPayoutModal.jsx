@@ -1,95 +1,79 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Info, FileSpreadsheet, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { X, Info, CheckCircle2, AlertCircle } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { t as translate, useTranslation } from '../../hooks/useTranslation';
-import { BankTransferIcon, UpiIcon, PaypalIcon } from './PayoutIcons';
-
-const getPayoutMethods = (tr) => [
-  {
-    id: 'bank',
-    name: tr('payouts.methods.bankTransfer'),
-    desc: tr('payouts.methods.bankDesc'),
-    detail: tr('payouts.methods.defaultBankDetail'),
-    accountDisplay: tr('payouts.methods.defaultBankMasked'),
-    status: tr('payouts.methods.verified'),
-    isVerified: true,
-    iconType: 'bank'
-  },
-  {
-    id: 'upi',
-    name: tr('payouts.methods.upi'),
-    desc: tr('payouts.methods.upiDesc'),
-    detail: tr('payouts.methods.defaultUpiDetail'),
-    accountDisplay: tr('payouts.methods.defaultUpiDetail'),
-    status: tr('payouts.methods.verified'),
-    isVerified: true,
-    iconType: 'upi'
-  },
-  {
-    id: 'paypal',
-    name: tr('payouts.methods.paypal'),
-    desc: tr('payouts.methods.paypalDesc'),
-    detail: tr('payouts.methods.defaultPaypalDetail'),
-    accountDisplay: tr('payouts.methods.defaultPaypalDetail'),
-    status: tr('payouts.methods.notVerified'),
-    isVerified: false,
-    iconType: 'paypal'
-  }
-];
+import { useTranslation } from '../../hooks/useTranslation';
+import { BankTransferIcon } from './PayoutIcons';
 
 export default function RequestPayoutModal({
   isOpen,
   onClose,
-  availableBalance = 2630.00,
-  minPayout = 500.00,
+  availableBalance = 0,
+  profileData,
+  kycData,
   onSubmit
 }) {
   const { t } = useTranslation();
-  const PAYOUT_METHODS = getPayoutMethods(t || translate);
   const [amount, setAmount] = useState('');
-  const [selectedMethodId, setSelectedMethodId] = useState('bank');
   const [remarks, setRemarks] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Initialize amount with available balance when opened
-  useEffect(() => {
-    if (isOpen) {
-      setAmount(String(availableBalance));
-      setRemarks('');
-      setSelectedMethodId('bank');
-    }
-  }, [isOpen, availableBalance]);
+  const minPayout = 500;
+  const hasBankDetails = Boolean(profileData?.AccountNumber && profileData?.IFSCCode);
+  const isKycVerified = Number(kycData?.KYCStatusId) === 2 || /verified|approved/i.test(String(kycData?.StatusName || ''));
 
-  // Prevent scroll when modal is open and handle layout shift
+  const bankMethod = useMemo(() => {
+    if (!hasBankDetails) return null;
+    const maskedAcc = `•••• ${String(profileData.AccountNumber).slice(-4)}`;
+    return {
+      id: 'bank',
+      name: t('payouts.methods.bankTransfer'),
+      desc: t('payouts.methods.bankDesc'),
+      detail: `${profileData.BankName ? `${profileData.BankName} (` : ''}${maskedAcc}${profileData.BankName ? ')' : ''} • IFSC: ${profileData.IFSCCode}`,
+      accountDisplay: maskedAcc,
+      status: isKycVerified ? t('payouts.methods.verified') : t('payouts.methods.notVerified'),
+      isVerified: isKycVerified
+    };
+  }, [hasBankDetails, profileData, isKycVerified, t]);
+
   useEffect(() => {
     if (isOpen) {
-      const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
-      document.body.style.paddingRight = `${scrollbarWidth}px`;
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.paddingRight = '';
-      document.body.style.overflow = 'unset';
+      setAmount('');
+      setRemarks('');
     }
-    return () => {
-      document.body.style.paddingRight = '';
-      document.body.style.overflow = 'unset';
-    };
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
-  const selectedMethod = PAYOUT_METHODS.find((m) => m.id === selectedMethodId) || PAYOUT_METHODS[0];
   const numAmount = parseFloat(amount) || 0;
 
   const handleMaxClick = () => {
-    setAmount(String(availableBalance));
+    if (availableBalance > 0) {
+      setAmount(String(availableBalance.toFixed(2)));
+    } else {
+      setAmount('0');
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!numAmount || isNaN(numAmount)) {
+    if (!bankMethod) {
+      toast.error('Please configure your bank account details in your profile before requesting a payout.');
+      return;
+    }
+
+    if (!amount || Number.isNaN(numAmount) || numAmount <= 0) {
       toast.error(t('payouts.requestModal.toasts.invalidAmount'));
       return;
     }
@@ -104,9 +88,8 @@ export default function RequestPayoutModal({
       return;
     }
 
-    if (!selectedMethod.isVerified) {
+    if (!bankMethod.isVerified) {
       toast.warning(t('payouts.requestModal.toasts.notVerifiedWarning'));
-      return;
     }
 
     setIsSubmitting(true);
@@ -114,231 +97,189 @@ export default function RequestPayoutModal({
       if (onSubmit) {
         await onSubmit({
           amount: numAmount,
-          method: selectedMethod.id,
-          methodName: selectedMethod.name,
+          method: bankMethod,
           remarks: remarks.trim() || t('payouts.requestModal.defaultRemarks')
         });
       }
       onClose();
     } catch (err) {
-      toast.error(err?.message || t('payouts.requestModal.toasts.submitFailed'));
+      // withdrawFunds thunk already shows API error toast; avoid duplicate error toasts
+      if (err && typeof err !== 'string' && !err?.response) {
+        toast.error(err?.message || t('payouts.requestModal.toasts.submitFailed'));
+      }
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const renderMethodIcon = (iconType) => {
-    switch (iconType) {
-      case 'upi':
-        return <UpiIcon className="w-5 h-5 shrink-0" />;
-      case 'paypal':
-        return <PaypalIcon className="w-5 h-5 shrink-0" />;
-      case 'bank':
-      default:
-        return <BankTransferIcon className="w-5 h-5 text-indigo-700 shrink-0" />;
-    }
-  };
-
   return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-0 md:p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity">
-      {/* Modal Dialog Container */}
-      <div className="w-full h-[92vh] md:h-auto md:max-h-[90vh] md:max-w-4xl bg-white rounded-t-3xl md:rounded-[24px] flex flex-col shadow-2xl relative mt-auto md:mt-0 overflow-hidden animate-slide-up md:animate-fade-in">
-
-        {/* Mobile Drag Handle */}
+    <div className="fixed inset-0 z-[999] flex items-center justify-center p-0 md:p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity">
+      <div className="w-full h-[92vh] md:h-auto md:max-h-[88vh] md:max-w-[560px] bg-white rounded-t-3xl md:rounded-[28px] flex flex-col shadow-2xl relative mt-auto md:mt-0 overflow-hidden animate-slide-up md:animate-fade-in">
+        {/* Mobile drag bar */}
         <div className="w-full flex justify-center pt-3 pb-1 md:hidden">
           <div className="w-12 h-1.5 bg-slate-200 rounded-full" />
         </div>
 
-        {/* Modal Header */}
-        <div className="flex items-start justify-between px-5 md:px-7 pt-3.5 pb-2 md:pt-4 md:pb-2.5 border-b border-slate-100 shrink-0">
+        {/* Header */}
+        <div className="flex items-start justify-between px-5 md:px-7 pt-3 md:pt-5 pb-3 border-b border-slate-100 shrink-0">
           <div>
-            <h2 className="text-[19px] md:text-[21px] font-black text-[#1a1446] tracking-tight leading-tight">
+            <h2 className="text-[19px] md:text-[21px] font-extrabold text-[#1a1446] tracking-tight">
               {t('payouts.requestModal.title')}
             </h2>
-            <p className="text-[12px] md:text-[12.5px] text-slate-500 font-medium mt-0.5">
+            <p className="text-[12.5px] md:text-[13px] text-slate-500 font-medium mt-0.5">
               {t('payouts.requestModal.subtitle')}
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 -mr-1.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer -mt-0.5"
+            className="p-1.5 rounded-full hover:bg-slate-100 transition-colors text-slate-500 hover:text-slate-700 cursor-pointer"
             aria-label={t('payouts.requestModal.closeAria')}
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Modal Scrollable Content: 2 Columns on Desktop, 1 Column on Mobile */}
+        {/* Scrollable Body */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto custom-scrollbar px-5 md:px-7 pt-3 md:pt-3.5 pb-5">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-7">
+          <div className="space-y-4">
+            {/* Step 1: Payout Amount */}
+            <div>
+              <h3 className="text-[13.5px] font-bold text-slate-800 mb-2">
+                {t('payouts.requestModal.step1Title')}
+              </h3>
 
-            {/* Left Column (7 cols): Amount, Method, Remarks */}
-            <div className="md:col-span-7 flex flex-col gap-5">
+              <div className="flex items-center justify-between px-4 py-2.5 bg-slate-50/70 border border-slate-200/80 rounded-xl mb-2.5">
+                <span className="text-[12.5px] font-bold text-slate-700">{t('payouts.requestModal.availableBalance')}</span>
+                <span className="text-[16px] font-extrabold text-slate-900">
+                  ₹ {availableBalance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+              </div>
 
-              {/* 1. Payout Amount Section */}
-              <div>
-                <h3 className="text-[13.5px] font-extrabold text-[#1a1446] mb-2.5">
-                  {t('payouts.requestModal.step1Title')}
-                </h3>
+              <div className="space-y-1.5">
+                <label className="text-[12.5px] font-bold text-slate-700 block">
+                  {t('payouts.requestModal.enterAmountLabel')} <span className="text-rose-500">*</span>
+                </label>
 
-                {/* Available Balance Box */}
-                <div className="bg-slate-50/90 border border-slate-100 rounded-xl px-4 py-2.5 flex items-center justify-between shadow-2xs">
-                  <span className="text-[12.5px] font-bold text-slate-700">{t('payouts.requestModal.availableBalance')}</span>
-                  <span className="text-[14.5px] font-black text-slate-900 tracking-tight">
-                    ₹ {Number(availableBalance).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </span>
-                </div>
-
-                {/* Amount Input with Max button */}
-                <div className="mt-3">
-                  <label className="text-[12.5px] font-bold text-slate-700 block mb-1.5">
-                    {t('payouts.requestModal.enterAmountLabel')} <span className="text-rose-500">*</span>
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <div className="relative flex-1">
-                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-600 font-black text-[14px]">
-                        ₹
-                      </div>
-                      <input
-                        type="number"
-                        step="any"
-                        min="1"
-                        value={amount}
-                        onChange={(e) => setAmount(e.target.value)}
-                        placeholder={t('payouts.requestModal.amountPlaceholder')}
-                        className="w-full pl-8 pr-3 py-2.5 bg-white border border-slate-200 rounded-xl text-[13.5px] font-bold text-slate-900 focus:outline-none focus:border-[#4f3bf3] focus:ring-2 focus:ring-[#4f3bf3]/15 transition-all shadow-2xs placeholder:text-slate-300"
-                        required
-                      />
-                    </div>
+                <div className="relative flex items-center">
+                  <div className="flex items-center w-full border border-slate-200 rounded-xl bg-white focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/15 transition-all overflow-hidden pr-2">
+                    <span className="pl-3.5 pr-1 text-[16px] font-bold text-slate-800 select-none">₹</span>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      placeholder={t('payouts.requestModal.amountPlaceholder')}
+                      value={amount}
+                      onChange={(e) => setAmount(e.target.value)}
+                      className="w-full py-2 px-1 text-[15px] font-bold text-slate-900 placeholder:text-slate-300 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    />
                     <button
                       type="button"
                       onClick={handleMaxClick}
-                      className="px-4 py-2.5 bg-indigo-50/70 hover:bg-indigo-100 text-[#4f3bf3] font-bold text-[12.5px] rounded-xl border border-indigo-200/70 transition-all cursor-pointer active:scale-95 shrink-0"
+                      className="px-3.5 py-1 bg-indigo-50/80 hover:bg-indigo-100/90 text-[#4f3bf3] font-bold text-[11.5px] rounded-lg border border-indigo-200/80 transition-colors shrink-0 cursor-pointer"
                     >
                       {t('payouts.requestModal.maxBtn')}
                     </button>
                   </div>
-                  <p className="text-[11px] text-slate-400 font-medium mt-1.5">
-                    {t('payouts.requestModal.minHint', { amount: Number(minPayout).toFixed(2) })}
-                  </p>
                 </div>
+                <p className="text-[11.5px] font-medium text-slate-500 pt-0.5">
+                  {t('payouts.requestModal.minHint', { amount: Number(minPayout).toFixed(2) })}
+                </p>
               </div>
-
-              {/* 2. Select Payout Method Section */}
-              <div>
-                <h3 className="text-[13.5px] font-extrabold text-[#1a1446] mb-2.5">
-                  {t('payouts.requestModal.step2Title')}
-                </h3>
-
-                <div className="space-y-2.5">
-                  {PAYOUT_METHODS.map((method) => {
-                    const isSelected = selectedMethodId === method.id;
-
-                    return (
-                      <div
-                        key={method.id}
-                        onClick={() => setSelectedMethodId(method.id)}
-                        className={`flex items-center justify-between p-3.5 rounded-2xl border transition-all cursor-pointer ${isSelected
-                          ? 'border-[#4f3bf3] bg-indigo-50/20 shadow-xs ring-1 ring-[#4f3bf3]/30'
-                          : 'border-slate-200/80 bg-white hover:border-slate-300'
-                          }`}
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          {/* Radio Circle Indicator */}
-                          <div
-                            className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${isSelected ? 'border-[#4f3bf3]' : 'border-slate-300'
-                              }`}
-                          >
-                            {isSelected && <div className="w-2 h-2 rounded-full bg-[#4f3bf3]" />}
-                          </div>
-
-                          {/* Method Icon Box */}
-                          <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-center shrink-0 shadow-2xs">
-                            {renderMethodIcon(method.iconType)}
-                          </div>
-
-                          {/* Text info */}
-                          <div className="min-w-0">
-                            <div className="text-[13px] font-bold text-slate-900 leading-tight">
-                              {method.name}
-                            </div>
-                            <div className="text-[11px] text-slate-500 font-medium leading-tight mt-0.5 truncate">
-                              {method.desc}
-                            </div>
-                            <div className="text-[11px] font-semibold text-slate-600 mt-0.5 font-mono">
-                              {method.accountDisplay}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Status Badge */}
-                        <div className="shrink-0 pl-2">
-                          {method.isVerified ? (
-                            <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200/70 shadow-2xs">
-                              {t('payouts.methods.verified')}
-                            </span>
-                          ) : (
-                            <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-blue-50 text-blue-600 border border-blue-200/70 shadow-2xs">
-                              {t('payouts.methods.notVerified')}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* 3. Remarks (Optional) Section */}
-              <div>
-                <h3 className="text-[13.5px] font-extrabold text-[#1a1446] mb-2">
-                  {t('payouts.requestModal.step3Title')}
-                </h3>
-                <div className="relative">
-                  <textarea
-                    value={remarks}
-                    onChange={(e) => setRemarks(e.target.value.slice(0, 200))}
-                    placeholder={t('payouts.requestModal.remarksPlaceholder')}
-                    className="w-full p-3.5 bg-white border border-slate-200 rounded-2xl text-[12.5px] text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#4f3bf3] focus:ring-2 focus:ring-[#4f3bf3]/15 resize-none h-20 transition-all"
-                  />
-                  <div className="text-[11px] font-medium text-slate-400 text-right mt-1">
-                    {remarks.length}/200
-                  </div>
-                </div>
-              </div>
-
             </div>
 
-            {/* Right Column (5 cols): Payout Summary & Important Information */}
-            <div className="md:col-span-5 flex flex-col gap-4">
+            {/* Step 2: Connected Payout Method */}
+            <div>
+              <h3 className="text-[13.5px] font-bold text-slate-800 mb-2">
+                {t('payouts.requestModal.step2Title')}
+              </h3>
 
-              {/* Card 1: Payout Summary */}
-              <div className="bg-indigo-50/30 border border-indigo-100/70 rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5 shadow-2xs">
-                {/* Header */}
-                <div className="flex items-center gap-2 text-[#1a1446] font-extrabold text-[13.5px]">
-                  <div className="w-6 h-6 rounded-lg bg-indigo-100/80 flex items-center justify-center text-[#4f3bf3] shrink-0">
-                    <FileSpreadsheet className="w-3.5 h-3.5" />
+              {bankMethod ? (
+                <div className="w-full flex items-center justify-between p-3 rounded-xl border border-[#4f3bf3] bg-indigo-50/30 ring-2 ring-indigo-500/10 text-left">
+                  <div className="flex items-center gap-3">
+                    <div className="w-4.5 h-4.5 rounded-full border-2 border-[#4f3bf3] bg-white flex items-center justify-center shrink-0">
+                      <div className="w-2.5 h-2.5 rounded-full bg-[#4f3bf3]" />
+                    </div>
+                    <div className="w-9 h-9 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center shrink-0 shadow-2xs">
+                      <BankTransferIcon className="w-5 h-5 text-slate-800 shrink-0" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[13px] font-bold text-slate-900">{bankMethod.name}</span>
+                        {bankMethod.isVerified ? (
+                          <span className="px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200/60">
+                            {t('payouts.methods.verified')}
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-amber-50 text-amber-700 border border-amber-200/60">
+                            {t('payouts.methods.notVerified')}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11.5px] font-medium text-slate-500 mt-0.5">
+                        {bankMethod.detail}
+                      </p>
+                    </div>
                   </div>
+                </div>
+              ) : (
+                <div className="p-3.5 rounded-xl border border-amber-200 bg-amber-50/60 text-amber-800 text-[12px] flex items-start gap-2.5">
+                  <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-bold">Bank details missing</p>
+                    <p className="text-[11.5px] text-amber-700 mt-0.5">
+                      Please save your bank account number and IFSC code in your profile first.
+                    </p>
+                    <Link
+                      to="/completeprofile"
+                      onClick={onClose}
+                      className="inline-block mt-1.5 font-bold text-indigo-600 underline"
+                    >
+                      Go to Bank Details →
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Step 3: Remarks */}
+            <div>
+              <h3 className="text-[13.5px] font-bold text-slate-800 mb-2">
+                {t('payouts.requestModal.step3Title')}
+              </h3>
+              <input
+                type="text"
+                placeholder={t('payouts.requestModal.remarksPlaceholder')}
+                value={remarks}
+                onChange={(e) => setRemarks(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-[13px] font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 transition-all"
+              />
+            </div>
+
+            {/* Summary */}
+            <div className="border-t border-slate-100 pt-3">
+              <div className="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-3.5 space-y-2.5">
+                <div className="flex items-center gap-2 font-bold text-[13.5px] text-slate-800">
+                  <CheckCircle2 className="w-4 h-4 text-indigo-600 shrink-0" />
                   <span>{t('payouts.requestModal.summaryTitle')}</span>
                 </div>
 
-                {/* Summary Key-Value List */}
-                <div className="space-y-2.5 text-[12.5px] border-t border-indigo-100/60 pt-3">
+                <div className="space-y-2 text-[12.5px]">
                   <div className="flex items-center justify-between">
                     <span className="text-slate-500 font-medium">{t('payouts.requestModal.requestedAmount')}</span>
-                    <span className="font-black text-slate-900 text-[13.5px]">
+                    <span className="font-extrabold text-slate-900 text-[13.5px]">
                       ₹ {numAmount > 0 ? numAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : t('payouts.requestModal.zeroAmount')}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between">
                     <span className="text-slate-500 font-medium">{t('payouts.requestModal.payoutMethod')}</span>
-                    <span className="font-bold text-slate-800">{selectedMethod.name}</span>
+                    <span className="font-bold text-slate-800">{bankMethod ? bankMethod.name : '-'}</span>
                   </div>
 
                   <div className="flex items-center justify-between">
                     <span className="text-slate-500 font-medium">{t('payouts.requestModal.account')}</span>
-                    <span className="font-bold text-slate-800 font-mono text-[11.5px]">{selectedMethod.accountDisplay}</span>
+                    <span className="font-bold text-slate-800 font-mono text-[12px]">{bankMethod ? bankMethod.accountDisplay : '-'}</span>
                   </div>
 
                   <div className="flex items-center justify-between">
@@ -347,59 +288,57 @@ export default function RequestPayoutModal({
                   </div>
                 </div>
               </div>
+            </div>
 
-              {/* Card 2: Important Information */}
-              <div className="bg-white border border-slate-200/80 rounded-2xl p-4 sm:p-5 flex flex-col gap-2.5 shadow-2xs">
-                <div className="flex items-center gap-2 text-[#1a1446] font-extrabold text-[13.5px]">
-                  <Info className="w-4 h-4 text-[#4f3bf3]" />
+            {/* Important Information */}
+            <div className="border-t border-slate-100 pt-3">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 font-bold text-[13.5px] text-slate-800">
+                  <Info className="w-4 h-4 text-slate-600 shrink-0" />
                   <span>{t('payouts.requestModal.importantTitle')}</span>
                 </div>
 
-                <ul className="space-y-2 text-[11.5px] text-slate-600 font-medium pl-0.5">
-                  <li className="flex items-start gap-2 leading-snug">
+                <ul className="space-y-1.5 text-[12px] text-slate-500 font-medium pl-1">
+                  <li className="flex items-start gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-slate-400 mt-1.5 shrink-0" />
                     <span>{t('payouts.requestModal.infoMin')}</span>
                   </li>
-                  <li className="flex items-start gap-2 leading-snug">
+                  <li className="flex items-start gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-slate-400 mt-1.5 shrink-0" />
                     <span>{t('payouts.requestModal.infoProcessing')}</span>
                   </li>
-                  <li className="flex items-start gap-2 leading-snug">
+                  <li className="flex items-start gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-slate-400 mt-1.5 shrink-0" />
                     <span>{t('payouts.requestModal.infoVerified')}</span>
                   </li>
-                  <li className="flex items-start gap-2 leading-snug">
+                  <li className="flex items-start gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-slate-400 mt-1.5 shrink-0" />
                     <span>{t('payouts.requestModal.infoEmail')}</span>
                   </li>
                 </ul>
               </div>
-
             </div>
+          </div>
 
+          {/* Footer Action Buttons */}
+          <div className="flex items-center justify-end gap-3 mt-5 pt-3 border-t border-slate-100 shrink-0">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isSubmitting}
+              className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-[13px] hover:bg-slate-50 transition-colors cursor-pointer"
+            >
+              {t('payouts.requestModal.cancelBtn')}
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting || !hasBankDetails}
+              className="px-6 py-2.5 rounded-xl bg-[#4f3bf3] hover:bg-indigo-700 text-white font-bold text-[13px] shadow-md shadow-indigo-600/20 hover:shadow-lg transition-all cursor-pointer active:scale-95 flex items-center gap-2 disabled:opacity-50"
+            >
+              {isSubmitting ? t('payouts.requestModal.submittingBtn') : t('payouts.requestModal.submitBtn')}
+            </button>
           </div>
         </form>
-
-        {/* Modal Sticky Footer Actions */}
-        <div className="flex items-center justify-end gap-3 px-5 md:px-7 py-3.5 border-t border-slate-100 bg-white shrink-0">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isSubmitting}
-            className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-[13px] transition-all cursor-pointer active:scale-95"
-          >
-            {t('payouts.requestModal.cancelBtn')}
-          </button>
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={isSubmitting}
-            className="px-6 py-2.5 rounded-xl bg-[#4f3bf3] hover:bg-indigo-700 text-white font-bold text-[13px] shadow-md shadow-indigo-600/20 hover:shadow-lg transition-all cursor-pointer active:scale-95 flex items-center gap-2 disabled:opacity-50"
-          >
-            {isSubmitting ? t('payouts.requestModal.submittingBtn') : t('payouts.requestModal.submitBtn')}
-          </button>
-        </div>
-
       </div>
     </div>,
     document.body

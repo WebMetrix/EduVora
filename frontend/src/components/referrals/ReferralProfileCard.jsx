@@ -42,7 +42,7 @@ export default function ReferralProfileCard({ t }) {
   let avatarUrl = fallbackAvatar;
   
   // Added optional chaining here to prevent crashes if 'profile' is null
-  if (profile.ProfilePicturePath != null && profile.ProfilePicturePath.trim() !== '') { 
+  if (profile?.ProfilePicturePath != null && profile.ProfilePicturePath.trim() !== '') { 
     const baseUrl = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
     
     // Normalize slashes to forward slashes

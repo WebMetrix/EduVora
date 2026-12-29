@@ -6,21 +6,21 @@ export default function PayoutStats({ stats, type = 'history', requestStats }) {
   const { t } = useTranslation();
   const [activeTooltip, setActiveTooltip] = useState(null);
 
-  // Default stats for Payout History view
+  // Zero defaults for Payout History view when DB data is loading or empty
   const defaultHistoryStats = {
-    totalEarnings: 25480.00,
-    totalPaidOut: 18200.00,
-    pendingPayouts: 4650.00,
-    availableBalance: 2630.00,
+    totalEarnings: 0,
+    totalPaidOut: 0,
+    pendingPayouts: 0,
+    availableBalance: 0,
     ...stats
   };
 
-  // Default stats for Payout Requests view (matching the reference screenshot: 12 Total, 8 Approved, 2 Pending, 2 Rejected)
+  // Zero defaults for Payout Requests view
   const defaultRequestStats = {
-    totalRequests: 12,
-    approved: 8,
-    pending: 2,
-    rejected: 2,
+    totalRequests: 0,
+    approved: 0,
+    pending: 0,
+    rejected: 0,
     ...requestStats
   };
 

@@ -68,7 +68,9 @@ export default function FaqFormModal({
     }
   }, [isOpen, mode, initialFaq, defaultCategory, fallbackCategory]);
 
-  const handleSubmit = (e) => {
+  const [isSaving, setIsSaving] = useState(false);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!question.trim()) {
       setError('Please enter the FAQ question.');
@@ -79,14 +81,22 @@ export default function FaqFormModal({
       return;
     }
 
-    onSave?.({
-      ...(mode === 'edit' && initialFaq ? { id: initialFaq.id } : {}),
-      question: question.trim(),
-      category,
-      status,
-      answer: answer.trim(),
-    });
-    onClose?.();
+    setIsSaving(true);
+    setError('');
+    try {
+      await onSave?.({
+        ...(mode === 'edit' && initialFaq ? { id: initialFaq.id } : {}),
+        question: question.trim(),
+        category,
+        status,
+        answer: answer.trim(),
+      });
+      onClose?.();
+    } catch (err) {
+      setError(err?.message || 'Failed to save FAQ.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const isEdit = mode === 'edit';

@@ -226,7 +226,7 @@ export default function CommissionRulesSection({ onToast }) {
     if (deleteCommissionRule.fulfilled.match(resultAction)) {
       onToast?.('success', resultAction.payload?.message || `Updated rule "${deleteTarget.name}".`);
     } else {
-      onToast?.('info', resultAction.payload || 'Could not deactivate rule.');
+      onToast?.('error', resultAction.payload || 'Could not deactivate rule.');
     }
     setDeleteTarget(null);
   };

@@ -72,7 +72,17 @@ export const downloadOrderInvoice = createAsyncThunk(
 
             return { orderNumber };
         } catch (error) {
-            return rejectWithValue(error.response?.data?.message || t('orders.errors.downloadInvoiceFailed'));
+            let message = error.response?.data?.message;
+            if (!message && error.response?.data instanceof Blob) {
+                try {
+                    const text = await error.response.data.text();
+                    const parsed = JSON.parse(text);
+                    message = parsed?.message;
+                } catch {
+                    // Fallback below if blob isn't JSON
+                }
+            }
+            return rejectWithValue(message || t('orders.errors.downloadInvoiceFailed'));
         }
     }
 );

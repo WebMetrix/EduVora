@@ -152,7 +152,7 @@ export default function AchievementManagementSection({
       }
       await reloadAchievements();
     } catch (err) {
-      onToast?.('info', err || 'Unable to save achievement.');
+      onToast?.('error', err || 'Unable to save achievement.');
     }
   };
 
@@ -162,7 +162,7 @@ export default function AchievementManagementSection({
       await reloadAchievements();
       onToast?.('success', `Duplicated "${item.name}" achievement.`);
     } catch (err) {
-      onToast?.('info', err || 'Unable to duplicate achievement.');
+      onToast?.('error', err || 'Unable to duplicate achievement.');
     }
   };
 
@@ -170,9 +170,9 @@ export default function AchievementManagementSection({
     try {
       const res = await dispatch(deleteAchievement(item.achievementId || item.id)).unwrap();
       await reloadAchievements();
-      onToast?.('info', res?.message || `"${item.name}" achievement deleted.`);
+      onToast?.('success', res?.message || `"${item.name}" achievement deleted.`);
     } catch (err) {
-      onToast?.('info', err || 'Unable to delete achievement.');
+      onToast?.('error', err || 'Unable to delete achievement.');
     }
   };
 
@@ -188,7 +188,7 @@ export default function AchievementManagementSection({
       await reloadAchievements();
       onToast?.('success', `"${item.name}" marked as ${nextStatus}.`);
     } catch (err) {
-      onToast?.('info', err || 'Unable to update achievement status.');
+      onToast?.('error', err || 'Unable to update achievement status.');
     }
   };
 

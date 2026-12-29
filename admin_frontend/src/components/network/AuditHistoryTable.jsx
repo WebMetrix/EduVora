@@ -45,6 +45,7 @@ const STATUS_STYLE = {
 export default function AuditHistoryTable({
   events = [],
   onViewEvent,
+  onCopyId,
   onNavigateMember,
   onNavigateTree,
 }) {
@@ -172,6 +173,7 @@ export default function AuditHistoryTable({
                               type="button"
                               onClick={() => {
                                 navigator.clipboard?.writeText(row.id);
+                                onCopyId?.(row.id);
                                 setOpenMenuId(null);
                               }}
                               className="w-full px-3 py-1.5 text-[11.5px] font-semibold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 flex items-center gap-2 cursor-pointer"

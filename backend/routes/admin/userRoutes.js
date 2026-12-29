@@ -9,6 +9,7 @@ import {
     getUserDetails,
     createUser,
     updateUser,
+    updateUserPicture,
     getKycSubmissions,
     updateKycStatus,
     getKycDocumentFile,
@@ -129,6 +130,14 @@ router.get('/kyc/:uuid/document/:docType', getKycDocumentFile);
 router.get('/', getUsersList);
 router.post('/', createUser);
 router.get('/:identifier', getUserDetails);
+router.put('/:identifier/picture', (req, res, next) => {
+    uploadAvatar.single('profileImage')(req, res, (err) => {
+        if (err) {
+            return res.status(400).json({ message: err.message || 'Avatar upload failed' });
+        }
+        return next();
+    });
+}, updateUserPicture);
 router.put('/:identifier', optionalAvatarUpload, updateUser);
 
 export default router;

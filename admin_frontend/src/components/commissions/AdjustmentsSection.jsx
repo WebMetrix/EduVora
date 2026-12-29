@@ -95,38 +95,46 @@ export default function AdjustmentsSection({ onToast }) {
       dispatch(fetchCommissionAdjustments({ ...appliedFilters, page: 1, limit: pageSize }));
       onToast?.('success', resAction.payload?.message || 'Adjustment applied successfully.');
     } else {
-      onToast?.('info', resAction.payload || 'Failed to create adjustment.');
+      onToast?.('error', resAction.payload || 'Failed to create adjustment.');
     }
   };
 
   const handleExport = (fmt = 'CSV') => {
-    const headers = ['#', 'Adjustment ID', 'Member', 'User ID', 'Related Transaction', 'Type', 'Level', 'Amount', 'Reason', 'Requested By', 'Status'];
-    const rows = [
-      headers.join(','),
-      ...filteredRows.map((r, i) =>
-        [
-          i + 1,
-          `"${r.id}"`,
-          `"${r.memberName}"`,
-          `"${r.userId}"`,
-          `"${r.relatedTxn}"`,
-          `"${r.type}"`,
-          `"${r.level}"`,
-          `"${r.amountSigned}"`,
-          `"${r.reason}"`,
-          `"${r.requestedBy}"`,
-          `"${r.status}"`,
-        ].join(',')
-      ),
-    ].join('\n');
-    const blob = new Blob([rows], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `commission_adjustments_${fmt.toLowerCase()}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    onToast?.('success', `Exported ${filteredRows.length} adjustment record(s).`);
+    if (filteredRows.length === 0) {
+      onToast?.('info', 'No adjustment records available to export.');
+      return;
+    }
+    try {
+      const headers = ['#', 'Adjustment ID', 'Member', 'User ID', 'Related Transaction', 'Type', 'Level', 'Amount', 'Reason', 'Requested By', 'Status'];
+      const rows = [
+        headers.join(','),
+        ...filteredRows.map((r, i) =>
+          [
+            i + 1,
+            `"${r.id}"`,
+            `"${r.memberName}"`,
+            `"${r.userId}"`,
+            `"${r.relatedTxn}"`,
+            `"${r.type}"`,
+            `"${r.level}"`,
+            `"${r.amountSigned}"`,
+            `"${r.reason}"`,
+            `"${r.requestedBy}"`,
+            `"${r.status}"`,
+          ].join(',')
+        ),
+      ];
+      const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `commission_adjustments_${fmt.toLowerCase()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      onToast?.('success', `Exported ${filteredRows.length} adjustment record(s).`);
+    } catch {
+      onToast?.('error', 'Failed to export adjustment records.');
+    }
   };
 
   const totalAdj = Number(stats?.totalAdjustments || 0);

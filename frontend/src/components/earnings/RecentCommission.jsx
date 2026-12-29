@@ -91,9 +91,12 @@ export default function RecentCommission({ t, showPagination = false, loading, c
                   <span className="text-[14px] font-extrabold text-[#1a1446]">{formatCurrency(row.Amount)}</span>
                   <span className="text-[12px] font-bold text-slate-700">{row.Type}</span>
                 </div>
-                <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border shadow-sm ${row.Status === 'Completed' || row.Status === 'Credited'
-                    ? 'bg-green-100/50 text-green-700 border-green-200/50'
-                    : 'bg-orange-100/50 text-orange-700 border-orange-200/50'
+                <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold border shadow-sm ${
+                    ['completed', 'credited', 'approved'].includes(String(row.Status || '').toLowerCase())
+                      ? 'bg-green-100/50 text-green-700 border-green-200/50'
+                      : ['reversed', 'rejected', 'failed', 'cancelled'].includes(String(row.Status || '').toLowerCase())
+                      ? 'bg-rose-100/60 text-rose-700 border-rose-200/50'
+                      : 'bg-orange-100/50 text-orange-700 border-orange-200/50'
                   }`}>
                   {row.Status}
                 </span>

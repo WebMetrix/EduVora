@@ -105,6 +105,25 @@ export const updateUserAccount = createAsyncThunk(
   }
 );
 
+// Action 4b: Instant Profile Picture Scan & Upload
+export const updateUserPicture = createAsyncThunk(
+  'user/updateUserPicture',
+  async ({ identifier, file }, { rejectWithValue }) => {
+    try {
+      const formData = new FormData();
+      formData.append('profileImage', file);
+      const response = await api.put(
+        `/admin/users/${encodeURIComponent(identifier)}/picture`,
+        formData,
+        { headers: { 'Content-Type': 'multipart/form-data' } }
+      );
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || 'Failed to update profile picture');
+    }
+  }
+);
+
 // Action 5: KYC Submissions List & KPIs
 export const fetchKycSubmissions = createAsyncThunk(
   'user/fetchKycSubmissions',
@@ -248,6 +267,7 @@ const initialState = {
   loadingUsers: false,
   loadingDetails: false,
   submittingUser: false,
+  uploadingAvatar: false,
   loadingKyc: false,
   updatingKyc: false,
   exporting: false,
@@ -333,6 +353,22 @@ const userSlice = createSlice({
       .addCase(updateUserAccount.rejected, (state, action) => {
         state.submittingUser = false;
         state.error = action.payload;
+      })
+      // Instant Avatar Scan & Upload
+      .addCase(updateUserPicture.pending, (state) => {
+        state.uploadingAvatar = true;
+      })
+      .addCase(updateUserPicture.fulfilled, (state, action) => {
+        state.uploadingAvatar = false;
+        if (action.payload.user) {
+          state.selectedUserDetails = {
+            ...(state.selectedUserDetails || {}),
+            ...action.payload.user,
+          };
+        }
+      })
+      .addCase(updateUserPicture.rejected, (state) => {
+        state.uploadingAvatar = false;
       })
       // KYC Submissions
       .addCase(fetchKycSubmissions.pending, (state) => {

@@ -8,7 +8,7 @@ import PersonalInformationCard from '../components/user-management/PersonalInfor
 import AccountReferralCard from '../components/user-management/AccountReferralCard';
 import SecurityCard from '../components/user-management/SecurityCard';
 import RoleRequirementsSidebar from '../components/user-management/RoleRequirementsSidebar';
-import { fetchUserLookups, createUserAccount } from '../redux/slices/userSlice';
+import { fetchUserLookups, createUserAccount, clearUserError } from '../redux/slices/userSlice';
 
 const INITIAL_FORM = {
   fullName: '',
@@ -36,6 +36,9 @@ export default function AddUser() {
 
   useEffect(() => {
     dispatch(fetchUserLookups());
+    return () => {
+      dispatch(clearUserError());
+    };
   }, [dispatch]);
 
   const handleInputChange = (e) => {
@@ -106,7 +109,12 @@ export default function AddUser() {
       toast.success(res.payload?.message || 'User created successfully!');
       setFormData(INITIAL_FORM);
     } else {
-      toast.error(res.payload || 'Failed to create user');
+      const msg =
+        typeof res.payload === 'string'
+          ? res.payload
+          : res.payload?.message || 'Failed to create user';
+      toast.error(msg);
+      dispatch(clearUserError());
     }
   };
 
@@ -123,7 +131,7 @@ export default function AddUser() {
           </p>
         </div>
 
-        <nav className="flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap">
+        <nav className="hidden sm:flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap">
           <Link to="/dashboard" className="hover:text-indigo-600 transition-colors">
             Dashboard
           </Link>

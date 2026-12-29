@@ -257,7 +257,7 @@ export default function NetworkReferralReportsView({ onToast }) {
       }
       onToast?.('success', `Exported ${referrals.length} referral record(s) as ${format}.`);
     } catch {
-      onToast?.('info', 'Unable to export report right now.');
+      onToast?.('error', 'Unable to export report right now.');
     }
   };
 

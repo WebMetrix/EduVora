@@ -213,7 +213,7 @@ export default function AchievementRulesSection({ onToast }) {
       }
       await reloadRules();
     } catch (err) {
-      onToast?.('info', err || 'Unable to save achievement rule.');
+      onToast?.('error', err || 'Unable to save achievement rule.');
     }
   };
 
@@ -223,7 +223,7 @@ export default function AchievementRulesSection({ onToast }) {
       await reloadRules();
       onToast?.('success', `Duplicated "${rule.name}" rule.`);
     } catch (err) {
-      onToast?.('info', err || 'Unable to duplicate rule.');
+      onToast?.('error', err || 'Unable to duplicate rule.');
     }
   };
 
@@ -231,9 +231,9 @@ export default function AchievementRulesSection({ onToast }) {
     try {
       const res = await dispatch(deleteAchievement(rule.achievementId || rule.id)).unwrap();
       await reloadRules();
-      onToast?.('info', res?.message || `Deleted "${rule.name}" rule.`);
+      onToast?.('success', res?.message || `Deleted "${rule.name}" rule.`);
     } catch (err) {
-      onToast?.('info', err || 'Unable to delete rule.');
+      onToast?.('error', err || 'Unable to delete rule.');
     }
   };
 
@@ -249,7 +249,7 @@ export default function AchievementRulesSection({ onToast }) {
       await reloadRules();
       onToast?.('success', `"${rule.name}" marked as ${nextStatus}.`);
     } catch (err) {
-      onToast?.('info', err || 'Unable to update rule status.');
+      onToast?.('error', err || 'Unable to update rule status.');
     }
   };
 

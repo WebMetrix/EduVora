@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { ChevronRight, Plus, PlusCircle, FileText, Clock, Wallet, History, CreditCard, LayoutDashboard } from 'lucide-react';
+import { ChevronRight, Plus, PlusCircle, Clock, History, CreditCard } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { exportToExcel } from '../utils/excelExport';
-import { fetchEarnings } from '../redux/slices/earningsSlice';
-import { t, useTranslation } from '../hooks/useTranslation';
+import { fetchEarnings, withdrawFunds } from '../redux/slices/earningsSlice';
+import { fetchUserProfile } from '../redux/slices/profileSlice';
+import { fetchKycDetails } from '../redux/slices/kycSlice';
+import { useTranslation } from '../hooks/useTranslation';
 
 import PayoutStats from '../components/payouts/PayoutStats';
 import PayoutFilters from '../components/payouts/PayoutFilters';
@@ -16,649 +18,217 @@ import RequestPayoutModal from '../components/payouts/RequestPayoutModal';
 import PayoutDetailsModal from '../components/payouts/PayoutDetailsModal';
 import ManagePayoutMethodsModal from '../components/payouts/ManagePayoutMethodsModal';
 
-// Initial dataset of 28 transactions matching the reference screenshot exactly
-const INITIAL_PAYOUTS = [
-  {
-    id: 1,
-    transactionId: "TRX202608150001",
-    requestDate: "15 Aug 2026",
-    processedDate: "18 Aug 2026",
-    rawAmount: 2500,
-    amount: "2,500.00",
-    method: t('payouts.methods.bankTransfer'),
-    methodType: "bank",
-    methodDetail: t('payouts.methods.defaultBankDetail'),
-    status: "paid",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 2,
-    transactionId: "TRX202607280003",
-    requestDate: "28 Jul 2026",
-    processedDate: "30 Jul 2026",
-    rawAmount: 3000,
-    amount: "3,000.00",
-    method: t('payouts.methods.upi'),
-    methodType: "upi",
-    methodDetail: t('payouts.methods.defaultUpiDetail'),
-    status: "paid",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 3,
-    transactionId: "TRX202607100002",
-    requestDate: "10 Jul 2026",
-    processedDate: t('common.notAvailable'),
-    rawAmount: 1500,
-    amount: "1,500.00",
-    method: t('payouts.methods.bankTransfer'),
-    methodType: "bank",
-    methodDetail: t('payouts.methods.defaultBankDetail'),
-    status: "pending",
-    remarks: t('payouts.remarksDefault')
-  },
-  {
-    id: 4,
-    transactionId: "TRX202606250001",
-    requestDate: "25 Jun 2026",
-    processedDate: "27 Jun 2026",
-    rawAmount: 2000,
-    amount: "2,000.00",
-    method: t('payouts.methods.upi'),
-    methodType: "upi",
-    methodDetail: t('payouts.methods.defaultUpiDetail'),
-    status: "paid",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 5,
-    transactionId: "TRX202605180004",
-    requestDate: "18 May 2026",
-    processedDate: "20 May 2026",
-    rawAmount: 1200,
-    amount: "1,200.00",
-    method: t('payouts.methods.paypal'),
-    methodType: "paypal",
-    methodDetail: t('payouts.methods.defaultPaypalShortDetail'),
-    status: "paid",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 6,
-    transactionId: "TRX202604300003",
-    requestDate: "30 Apr 2026",
-    processedDate: t('common.notAvailable'),
-    rawAmount: 2650,
-    amount: "2,650.00",
-    method: t('payouts.methods.bankTransfer'),
-    methodType: "bank",
-    methodDetail: t('payouts.methods.defaultBankDetail'),
-    status: "rejected",
-    remarks: t('payouts.mockRemarks.kycNotVerified')
-  },
-  {
-    id: 7,
-    transactionId: "TRX202603150002",
-    requestDate: "15 Mar 2026",
-    processedDate: "17 Mar 2026",
-    rawAmount: 1800,
-    amount: "1,800.00",
-    method: t('payouts.methods.upi'),
-    methodType: "upi",
-    methodDetail: t('payouts.methods.defaultUpiDetail'),
-    status: "paid",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 8,
-    transactionId: "TRX202602280001",
-    requestDate: "28 Feb 2026",
-    processedDate: "02 Mar 2026",
-    rawAmount: 2200,
-    amount: "2,200.00",
-    method: t('payouts.methods.bankTransfer'),
-    methodType: "bank",
-    methodDetail: t('payouts.methods.defaultBankDetail'),
-    status: "paid",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 9,
-    transactionId: "TRX202601150002",
-    requestDate: "15 Jan 2026",
-    processedDate: "17 Jan 2026",
-    rawAmount: 1500,
-    amount: "1,500.00",
-    method: t('payouts.methods.paypal'),
-    methodType: "paypal",
-    methodDetail: t('payouts.methods.defaultPaypalShortDetail'),
-    status: "paid",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 10,
-    transactionId: "TRX202512300001",
-    requestDate: "30 Dec 2025",
-    processedDate: "02 Jan 2026",
-    rawAmount: 2000,
-    amount: "2,000.00",
-    method: t('payouts.methods.upi'),
-    methodType: "upi",
-    methodDetail: t('payouts.methods.defaultUpiDetail'),
-    status: "paid",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  // Page 2 sample data
-  {
-    id: 11,
-    transactionId: "TRX202511200004",
-    requestDate: "20 Nov 2025",
-    processedDate: "22 Nov 2025",
-    rawAmount: 1750,
-    amount: "1,750.00",
-    method: t('payouts.methods.bankTransfer'),
-    methodType: "bank",
-    methodDetail: t('payouts.methods.defaultBankDetail'),
-    status: "paid",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 12,
-    transactionId: "TRX202510140002",
-    requestDate: "14 Oct 2025",
-    processedDate: "16 Oct 2025",
-    rawAmount: 3200,
-    amount: "3,200.00",
-    method: t('payouts.methods.upi'),
-    methodType: "upi",
-    methodDetail: t('payouts.methods.defaultUpiDetail'),
-    status: "paid",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 13,
-    transactionId: "TRX202509180001",
-    requestDate: "18 Sep 2025",
-    processedDate: "20 Sep 2025",
-    rawAmount: 1100,
-    amount: "1,100.00",
-    method: t('payouts.methods.paypal'),
-    methodType: "paypal",
-    methodDetail: t('payouts.methods.defaultPaypalShortDetail'),
-    status: "paid",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 14,
-    transactionId: "TRX202508250003",
-    requestDate: "25 Aug 2025",
-    processedDate: "27 Aug 2025",
-    rawAmount: 2800,
-    amount: "2,800.00",
-    method: t('payouts.methods.bankTransfer'),
-    methodType: "bank",
-    methodDetail: t('payouts.methods.defaultBankDetail'),
-    status: "paid",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 15,
-    transactionId: "TRX202507190002",
-    requestDate: "19 Jul 2025",
-    processedDate: "21 Jul 2025",
-    rawAmount: 1950,
-    amount: "1,950.00",
-    method: t('payouts.methods.upi'),
-    methodType: "upi",
-    methodDetail: t('payouts.methods.defaultUpiDetail'),
-    status: "paid",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 16,
-    transactionId: "TRX202506300001",
-    requestDate: "30 Jun 2025",
-    processedDate: "02 Jul 2025",
-    rawAmount: 2400,
-    amount: "2,400.00",
-    method: t('payouts.methods.bankTransfer'),
-    methodType: "bank",
-    methodDetail: t('payouts.methods.defaultBankDetail'),
-    status: "paid",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 17,
-    transactionId: "TRX202505220005",
-    requestDate: "22 May 2025",
-    processedDate: "24 May 2025",
-    rawAmount: 1600,
-    amount: "1,600.00",
-    method: t('payouts.methods.upi'),
-    methodType: "upi",
-    methodDetail: t('payouts.methods.defaultUpiDetail'),
-    status: "paid",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 18,
-    transactionId: "TRX202504150002",
-    requestDate: "15 Apr 2025",
-    processedDate: "17 Apr 2025",
-    rawAmount: 2100,
-    amount: "2,100.00",
-    method: t('payouts.methods.bankTransfer'),
-    methodType: "bank",
-    methodDetail: t('payouts.methods.defaultBankDetail'),
-    status: "paid",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 19,
-    transactionId: "TRX202503100001",
-    requestDate: "10 Mar 2025",
-    processedDate: "12 Mar 2025",
-    rawAmount: 1400,
-    amount: "1,400.00",
-    method: t('payouts.methods.paypal'),
-    methodType: "paypal",
-    methodDetail: t('payouts.methods.defaultPaypalShortDetail'),
-    status: "paid",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 20,
-    transactionId: "TRX202502180003",
-    requestDate: "18 Feb 2025",
-    processedDate: "20 Feb 2025",
-    rawAmount: 2300,
-    amount: "2,300.00",
-    method: t('payouts.methods.upi'),
-    methodType: "upi",
-    methodDetail: t('payouts.methods.defaultUpiDetail'),
-    status: "paid",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  // Page 3 sample data
-  {
-    id: 21,
-    transactionId: "TRX202501250002",
-    requestDate: "25 Jan 2025",
-    processedDate: "27 Jan 2025",
-    rawAmount: 1900,
-    amount: "1,900.00",
-    method: t('payouts.methods.bankTransfer'),
-    methodType: "bank",
-    methodDetail: t('payouts.methods.defaultBankDetail'),
-    status: "paid",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 22,
-    transactionId: "TRX202412150001",
-    requestDate: "15 Dec 2024",
-    processedDate: "17 Dec 2024",
-    rawAmount: 2500,
-    amount: "2,500.00",
-    method: t('payouts.methods.upi'),
-    methodType: "upi",
-    methodDetail: t('payouts.methods.defaultUpiDetail'),
-    status: "paid",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 23,
-    transactionId: "TRX202411280004",
-    requestDate: "28 Nov 2024",
-    processedDate: "30 Nov 2024",
-    rawAmount: 1350,
-    amount: "1,350.00",
-    method: t('payouts.methods.paypal'),
-    methodType: "paypal",
-    methodDetail: t('payouts.methods.defaultPaypalShortDetail'),
-    status: "paid",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 24,
-    transactionId: "TRX202410190002",
-    requestDate: "19 Oct 2024",
-    processedDate: "21 Oct 2024",
-    rawAmount: 2700,
-    amount: "2,700.00",
-    method: t('payouts.methods.bankTransfer'),
-    methodType: "bank",
-    methodDetail: t('payouts.methods.defaultBankDetail'),
-    status: "paid",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 25,
-    transactionId: "TRX202409050001",
-    requestDate: "05 Sep 2024",
-    processedDate: "07 Sep 2024",
-    rawAmount: 1800,
-    amount: "1,800.00",
-    method: t('payouts.methods.upi'),
-    methodType: "upi",
-    methodDetail: t('payouts.methods.defaultUpiDetail'),
-    status: "paid",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 26,
-    transactionId: "TRX202408120003",
-    requestDate: "12 Aug 2024",
-    processedDate: "14 Aug 2024",
-    rawAmount: 2200,
-    amount: "2,200.00",
-    method: t('payouts.methods.bankTransfer'),
-    methodType: "bank",
-    methodDetail: t('payouts.methods.defaultBankDetail'),
-    status: "paid",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 27,
-    transactionId: "TRX202407220002",
-    requestDate: "22 Jul 2024",
-    processedDate: "24 Jul 2024",
-    rawAmount: 1650,
-    amount: "1,650.00",
-    method: t('payouts.methods.paypal'),
-    methodType: "paypal",
-    methodDetail: t('payouts.methods.defaultPaypalShortDetail'),
-    status: "paid",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 28,
-    transactionId: "TRX202406180001",
-    requestDate: "18 Jun 2024",
-    processedDate: "20 Jun 2024",
-    rawAmount: 2000,
-    amount: "2,000.00",
-    method: t('payouts.methods.upi'),
-    methodType: "upi",
-    methodDetail: t('payouts.methods.defaultUpiDetail'),
-    status: "paid",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  }
-];
+const cleanDescription = (desc = '') =>
+  String(desc)
+    .replace(/^\[(?:W?ADJ)\|[^\]]*\]\s*/i, '')
+    .trim();
 
-// Initial dataset of 12 payout requests matching the reference screenshot (8 Approved, 2 Pending, 2 Rejected)
-const INITIAL_REQUESTS = [
-  {
-    id: 1,
-    transactionId: "TRX202607100002",
-    requestDate: "10 Jul 2026",
-    processedDate: t('common.notAvailable'),
-    rawAmount: 1500,
-    amount: "1,500.00",
-    method: t('payouts.methods.bankTransfer'),
-    methodType: "bank",
-    methodDetail: t('payouts.methods.defaultBankDetail'),
-    status: "pending",
-    remarks: t('payouts.mockRemarks.underVerificationBank')
-  },
-  {
-    id: 2,
-    transactionId: "TRX202607050001",
-    requestDate: "05 Jul 2026",
-    processedDate: t('common.notAvailable'),
-    rawAmount: 3150,
-    amount: "3,150.00",
-    method: t('payouts.methods.upi'),
-    methodType: "upi",
-    methodDetail: t('payouts.methods.defaultUpiDetail'),
-    status: "pending",
-    remarks: t('payouts.mockRemarks.processingBatch')
-  },
-  {
-    id: 3,
-    transactionId: "TRX202606250001",
-    requestDate: "25 Jun 2026",
-    processedDate: "27 Jun 2026",
-    rawAmount: 2000,
-    amount: "2,000.00",
-    method: t('payouts.methods.upi'),
-    methodType: "upi",
-    methodDetail: t('payouts.methods.defaultUpiDetail'),
-    status: "approved",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 4,
-    transactionId: "TRX202605180004",
-    requestDate: "18 May 2026",
-    processedDate: "20 May 2026",
-    rawAmount: 1200,
-    amount: "1,200.00",
-    method: t('payouts.methods.paypal'),
-    methodType: "paypal",
-    methodDetail: t('payouts.methods.defaultPaypalShortDetail'),
-    status: "approved",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 5,
-    transactionId: "TRX202604300003",
-    requestDate: "30 Apr 2026",
-    processedDate: "02 May 2026",
-    rawAmount: 2650,
-    amount: "2,650.00",
-    method: t('payouts.methods.bankTransfer'),
-    methodType: "bank",
-    methodDetail: t('payouts.methods.defaultBankDetail'),
-    status: "rejected",
-    remarks: t('payouts.mockRemarks.nameMismatch')
-  },
-  {
-    id: 6,
-    transactionId: "TRX202604150002",
-    requestDate: "15 Apr 2026",
-    processedDate: "17 Apr 2026",
-    rawAmount: 1800,
-    amount: "1,800.00",
-    method: t('payouts.methods.upi'),
-    methodType: "upi",
-    methodDetail: t('payouts.methods.defaultUpiDetail'),
-    status: "approved",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 7,
-    transactionId: "TRX202603200001",
-    requestDate: "20 Mar 2026",
-    processedDate: "22 Mar 2026",
-    rawAmount: 2500,
-    amount: "2,500.00",
-    method: t('payouts.methods.bankTransfer'),
-    methodType: "bank",
-    methodDetail: t('payouts.methods.defaultBankDetail'),
-    status: "approved",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 8,
-    transactionId: "TRX202603050003",
-    requestDate: "05 Mar 2026",
-    processedDate: "07 Mar 2026",
-    rawAmount: 1400,
-    amount: "1,400.00",
-    method: t('payouts.methods.upi'),
-    methodType: "upi",
-    methodDetail: t('payouts.methods.defaultUpiDetail'),
-    status: "approved",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 9,
-    transactionId: "TRX202602180002",
-    requestDate: "18 Feb 2026",
-    processedDate: "20 Feb 2026",
-    rawAmount: 2200,
-    amount: "2,200.00",
-    method: t('payouts.methods.bankTransfer'),
-    methodType: "bank",
-    methodDetail: t('payouts.methods.defaultBankDetail'),
-    status: "approved",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 10,
-    transactionId: "TRX202602010001",
-    requestDate: "01 Feb 2026",
-    processedDate: "03 Feb 2026",
-    rawAmount: 1900,
-    amount: "1,900.00",
-    method: t('payouts.methods.upi'),
-    methodType: "upi",
-    methodDetail: t('payouts.methods.defaultUpiDetail'),
-    status: "approved",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 11,
-    transactionId: "TRX202601150004",
-    requestDate: "15 Jan 2026",
-    processedDate: "17 Jan 2026",
-    rawAmount: 1750,
-    amount: "1,750.00",
-    method: t('payouts.methods.bankTransfer'),
-    methodType: "bank",
-    methodDetail: t('payouts.methods.defaultBankDetail'),
-    status: "approved",
-    remarks: t('payouts.mockRemarks.transferredSuccess')
-  },
-  {
-    id: 12,
-    transactionId: "TRX202512280002",
-    requestDate: "28 Dec 2025",
-    processedDate: "30 Dec 2025",
-    rawAmount: 1600,
-    amount: "1,600.00",
-    method: t('payouts.methods.upi'),
-    methodType: "upi",
-    methodDetail: t('payouts.methods.defaultUpiDetail'),
-    status: "rejected",
-    remarks: t('payouts.mockRemarks.invalidVpa')
-  }
-];
+const formatDisplayDate = (dateVal, fallback = '-') => {
+  if (!dateVal) return fallback;
+  const parsed = new Date(dateVal);
+  if (Number.isNaN(parsed.getTime())) return fallback;
+  return parsed.toLocaleDateString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Kolkata'
+  });
+};
 
 export default function Payouts() {
   const { t } = useTranslation();
   const dispatch = useDispatch();
-  const { data: earningsData } = useSelector((state) => state.earnings || {});
+  const { data: earningsData, status: earningsStatus } = useSelector((state) => state.earnings || {});
+  const { data: profileData } = useSelector((state) => state.profile || {});
+  const { data: kycData } = useSelector((state) => state.kyc || {});
 
-  // Page state
   const [activeTab, setActiveTab] = useState('history'); // 'history' | 'requests' | 'methods'
 
-  // Filter states
+  // Filters State
   const [dateRange, setDateRange] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [methodFilter, setMethodFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Pagination
+  // Pagination State
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  // Datasets
-  const [payoutsList, setPayoutsList] = useState(INITIAL_PAYOUTS);
-  const [requestsList, setRequestsList] = useState(INITIAL_REQUESTS);
-
-  // Available balance
-  const [availableBalance, setAvailableBalance] = useState(2630.00);
-
-  // Modals state
+  // Modals State
   const [isRequestModalOpen, setIsRequestModalOpen] = useState(false);
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const [selectedPayout, setSelectedPayout] = useState(null);
   const [isManageMethodsOpen, setIsManageMethodsOpen] = useState(false);
 
+  const loading = earningsStatus === 'loading';
+
   useEffect(() => {
+    window.scrollTo(0, 0);
     dispatch(fetchEarnings());
+    dispatch(fetchUserProfile());
+    dispatch(fetchKycDetails());
   }, [dispatch]);
 
-  // Sync available balance if earningsData has current balance
-  useEffect(() => {
-    if (earningsData?.summary?.CurrentBalance !== undefined && earningsData?.summary?.CurrentBalance !== null) {
-      // Keep default 2630.00 unless explicitly changed by withdrawal
+  const availableBalance = Number(earningsData?.summary?.CurrentBalance || 0);
+
+  const bankMethodDetail = useMemo(() => {
+    if (profileData?.AccountNumber) {
+      const last4 = String(profileData.AccountNumber).slice(-4);
+      return profileData.BankName ? `${profileData.BankName} • •••• ${last4}` : `•••• ${last4}`;
     }
-  }, [earningsData]);
+    return t('common.notAvailable');
+  }, [profileData, t]);
 
-  // Active dataset according to selected tab
-  const activeDataset = activeTab === 'requests' ? requestsList : payoutsList;
+  // Derive real payout records strictly from DB wallet transactions
+  const allPayouts = useMemo(() => {
+    const txs = Array.isArray(earningsData?.transactions) ? earningsData.transactions : [];
+    return txs
+      .filter((tx) => {
+        const typeStr = String(tx.Type || '');
+        const descStr = String(tx.Description || '');
+        return /withdraw|payout/i.test(typeStr) || /withdraw|payout/i.test(descStr);
+      })
+      .map((tx, idx) => {
+        const rawStatus = String(tx.Status || '').trim();
+        let normalizedStatus = 'paid';
+        if (/pending|process|hold|init/i.test(rawStatus)) {
+          normalizedStatus = 'pending';
+        } else if (/reject|fail|cancel|revers|declin/i.test(rawStatus)) {
+          normalizedStatus = 'rejected';
+        }
 
-  // Filtered items
+        const numericAmount = Math.abs(Number(tx.Amount || 0));
+        const formattedDate = formatDisplayDate(tx.Date, t('common.notAvailable'));
+
+        return {
+          id: tx.TransactionId || idx + 1,
+          transactionId: tx.TransactionId ? `WD-${tx.TransactionId}` : `TX-${idx + 1}`,
+          rawDate: tx.Date,
+          requestDate: formattedDate,
+          processedDate: normalizedStatus === 'pending' ? t('common.notAvailable') : formattedDate,
+          rawAmount: numericAmount,
+          amount: numericAmount.toLocaleString('en-IN', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+          }),
+          method: t('payouts.methods.bankTransfer'),
+          methodType: 'bank',
+          methodDetail: bankMethodDetail,
+          status: normalizedStatus,
+          rawStatus: rawStatus || (normalizedStatus === 'paid' ? 'Completed' : normalizedStatus),
+          remarks: cleanDescription(tx.Description) || t('payouts.methods.bankTransfer')
+        };
+      });
+  }, [earningsData?.transactions, bankMethodDetail, t]);
+
+  const requestsList = useMemo(
+    () =>
+      allPayouts.map((item) => ({
+        ...item,
+        status: item.status === 'paid' ? 'approved' : item.status
+      })),
+    [allPayouts]
+  );
+
+  const pendingRequestsOnly = useMemo(
+    () => allPayouts.filter((item) => item.status === 'pending'),
+    [allPayouts]
+  );
+
+  const summaryStats = useMemo(
+    () => ({
+      totalEarnings: Number(earningsData?.summary?.TotalEarned || 0),
+      totalPaidOut: Number(earningsData?.summary?.TotalWithdrawn || 0),
+      pendingPayouts: Number(earningsData?.summary?.PendingWithdrawal || 0),
+      availableBalance
+    }),
+    [earningsData?.summary, availableBalance]
+  );
+
+  const requestStats = useMemo(
+    () => ({
+      totalRequests: requestsList.length,
+      approved: requestsList.filter((r) => r.status === 'approved').length,
+      pending: requestsList.filter((r) => r.status === 'pending').length,
+      rejected: requestsList.filter((r) => r.status === 'rejected').length
+    }),
+    [requestsList]
+  );
+
+  const activeDataset = activeTab === 'requests' ? requestsList : allPayouts;
+
   const filteredItems = useMemo(() => {
+    const now = new Date();
     return activeDataset.filter((item) => {
-      // Status filter
       if (statusFilter !== 'all') {
         const itemStatus = item.status.toLowerCase();
         const filter = statusFilter.toLowerCase();
-        if (filter === 'approved' || filter === 'paid') {
-          if (itemStatus !== 'approved' && itemStatus !== 'paid') return false;
-        } else if (itemStatus !== filter) {
-          return false;
-        }
+        if (filter === 'paid' && itemStatus !== 'paid' && itemStatus !== 'approved') return false;
+        if (filter === 'approved' && itemStatus !== 'approved' && itemStatus !== 'paid') return false;
+        if (filter !== 'paid' && filter !== 'approved' && itemStatus !== filter) return false;
       }
-      // Method filter
-      if (methodFilter !== 'all' && item.methodType.toLowerCase() !== methodFilter.toLowerCase()) {
+
+      if (methodFilter !== 'all' && item.methodType !== methodFilter) {
         return false;
       }
-      // Search query
-      if (searchQuery.trim()) {
+
+      if (searchQuery.trim() !== '') {
         const query = searchQuery.trim().toLowerCase();
         const matchesId = item.transactionId.toLowerCase().includes(query);
         const matchesRemarks = item.remarks.toLowerCase().includes(query);
         const matchesMethod = item.method.toLowerCase().includes(query);
-        if (!matchesId && !matchesRemarks && !matchesMethod) {
-          return false;
+        if (!matchesId && !matchesRemarks && !matchesMethod) return false;
+      }
+
+      if (dateRange !== 'all') {
+        const itemDate = new Date(item.rawDate || item.requestDate);
+        if (!Number.isNaN(itemDate.getTime())) {
+          const diffDays = (now - itemDate) / (1000 * 60 * 60 * 24);
+          if (dateRange === '30days' && diffDays > 30) return false;
+          if (dateRange === '3months' && diffDays > 90) return false;
+          if (dateRange === '6months' && diffDays > 180) return false;
         }
       }
+
       return true;
     });
   }, [activeDataset, statusFilter, methodFilter, searchQuery, dateRange]);
 
-  // Paginated slice
   const paginatedItems = useMemo(() => {
     const startIndex = (currentPage - 1) * pageSize;
     return filteredItems.slice(startIndex, startIndex + pageSize);
   }, [filteredItems, currentPage, pageSize]);
 
-  // Reset page & filters when switching tabs
   useEffect(() => {
     setCurrentPage(1);
-    setStatusFilter('all');
-    setMethodFilter('all');
-    setSearchQuery('');
-  }, [activeTab]);
+  }, [dateRange, statusFilter, methodFilter, searchQuery, activeTab, pageSize]);
 
-  // Export to Excel handler
   const handleExport = async () => {
+    if (!filteredItems.length) {
+      toast.info(t('payouts.table.noPayoutsFiltered'));
+      return;
+    }
     try {
       const exportData = filteredItems.map((p, idx) => ({
-        index: idx + 1,
+        srNo: idx + 1,
         transactionId: p.transactionId,
         requestDate: p.requestDate,
         processedDate: p.processedDate,
-        amount: `₹ ${p.amount}`,
-        method: p.method,
-        status: p.status.toUpperCase(),
+        amount: p.rawAmount,
+        method: `${p.method} (${p.methodDetail})`,
+        status: p.status.charAt(0).toUpperCase() + p.status.slice(1),
         remarks: p.remarks
       }));
 
       const columns = [
-        { header: t('payouts.export.colIndex'), key: 'index', width: 6 },
-        { header: t('payouts.export.colTransactionId'), key: 'transactionId', width: 22 },
-        { header: t('payouts.export.colRequestDate'), key: 'requestDate', width: 16 },
-        { header: t('payouts.export.colProcessedDate'), key: 'processedDate', width: 16 },
-        { header: t('payouts.export.colAmount'), key: 'amount', width: 15 },
-        { header: t('payouts.export.colMethod'), key: 'method', width: 18 },
-        { header: t('payouts.export.colStatus'), key: 'status', width: 14 },
-        { header: t('payouts.export.colRemarks'), key: 'remarks', width: 26 },
+        { header: t('payouts.export.srNo'), key: 'srNo', width: 10 },
+        { header: t('payouts.export.txId'), key: 'transactionId', width: 22 },
+        { header: t('payouts.export.reqDate'), key: 'requestDate', width: 16 },
+        { header: t('payouts.export.procDate'), key: 'processedDate', width: 16 },
+        { header: t('payouts.export.amount'), key: 'amount', width: 15 },
+        { header: t('payouts.export.method'), key: 'method', width: 28 },
+        { header: t('payouts.export.status'), key: 'status', width: 14 },
+        { header: t('payouts.export.remarks'), key: 'remarks', width: 35 }
       ];
 
       const fileName = activeTab === 'requests' ? t('payouts.export.fileRequests') : t('payouts.export.fileHistory');
@@ -666,153 +236,113 @@ export default function Payouts() {
 
       await exportToExcel({
         data: exportData,
-        fileName,
         columns,
-        sheetName
+        fileName,
+        sheetName,
+        title: t('payouts.export.reportTitle', { sheetName })
       });
-      toast.success(t('payouts.export.successToast'));
-    } catch (err) {
-      console.error(err);
-      toast.error(t('payouts.export.errorToast'));
+
+      toast.success(t('payouts.export.exportedSuccess', { sheetName }));
+    } catch (error) {
+      toast.error(error?.message || t('payouts.export.exportFailed'));
     }
   };
 
-  // View details modal opener
   const handleViewDetails = (payout) => {
     setSelectedPayout(payout);
     setIsDetailsModalOpen(true);
   };
 
-  // Submit payout request handler
-  const handleRequestPayoutSubmit = async ({ amount, method, remarks }) => {
-    // Generate new Transaction ID
-    const today = new Date();
-    const dateStr = today.getFullYear() +
-      String(today.getMonth() + 1).padStart(2, '0') +
-      String(today.getDate()).padStart(2, '0');
-    const randomSuffix = String(Math.floor(1000 + Math.random() * 9000));
-    const newTxId = `TRX${dateStr}${randomSuffix}`;
-
-    const formattedDate = today.toLocaleDateString('en-GB', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric'
-    });
-
-    const newRecord = {
-      id: payoutsList.length + 1,
-      transactionId: newTxId,
-      requestDate: formattedDate,
-      processedDate: t('common.notAvailable'),
-      rawAmount: amount,
-      amount: Number(amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-      method: method === 'upi' ? t('payouts.methods.upi') : method === 'paypal' ? t('payouts.methods.paypal') : t('payouts.methods.bankTransfer'),
-      methodType: method,
-      methodDetail: method === 'upi' ? t('payouts.methods.defaultUpiDetail') : method === 'paypal' ? t('payouts.methods.defaultPaypalDetail') : t('payouts.methods.defaultBankDetail'),
-      status: "pending",
-      remarks: remarks || t('payouts.remarksDefault')
-    };
-
-    setPayoutsList([newRecord, ...payoutsList]);
-    setRequestsList([newRecord, ...requestsList]);
-    setAvailableBalance((prev) => Math.max(0, prev - amount));
-    toast.success(t('payouts.requestSubmittedToast', { amount: Number(amount).toLocaleString('en-IN', { minimumFractionDigits: 2 }) }));
+  const handleRequestPayoutSubmit = async ({ amount }) => {
+    await dispatch(withdrawFunds({ amount })).unwrap();
+    await dispatch(fetchEarnings());
+    toast.success(t('payouts.requestModal.successMsg', { amount: amount.toFixed(2) }));
   };
 
   return (
-    <div className="w-full flex flex-col gap-5 sm:gap-6">
-      {/* 1. Header & Breadcrumbs matching Network & Orders UI */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-[24px] lg:text-[28px] font-bold text-slate-900 mb-1">
-            {activeTab === 'requests' ? t('payouts.requestsTitle') : t('payouts.title')}
-          </h1>
-          <div className="flex items-center text-[13px] font-medium text-slate-500 gap-1.5">
-            <Link to="/dashboard" className="hover:text-indigo-600 transition-colors">
-              {t('payouts.breadcrumbHome')}
-            </Link>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            <span className="text-slate-900 font-medium">
-              {activeTab === 'requests' ? t('payouts.requestsTitle') : t('payouts.title')}
-            </span>
-          </div>
-        </div>
+    <div className="min-h-screen bg-[#f4f4fd]/40 pb-20 lg:pb-12">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 pt-4 md:pt-6">
 
-        {/* Header Action Button: + Request Payout */}
-        <div className="flex items-center gap-2 self-start sm:self-center">
+        {/* Breadcrumbs */}
+        <nav className="hidden lg:flex items-center gap-1.5 text-[12px] font-medium text-slate-400 mb-3">
+          <Link to="/dashboard" className="hover:text-indigo-600 transition-colors">{t('payouts.breadcrumbs.dashboard')}</Link>
+          <ChevronRight className="w-3.5 h-3.5" />
+          <span className="text-slate-600 font-semibold">{t('payouts.breadcrumbs.payouts')}</span>
+        </nav>
+
+        {/* Page Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h1 className="text-[22px] sm:text-[26px] font-black text-[#1a1446] tracking-tight">
+              {t('payouts.header.title')}
+            </h1>
+            <p className="text-[13px] sm:text-[14px] text-slate-500 font-medium mt-0.5">
+              {t('payouts.header.subtitle')}
+            </p>
+          </div>
+
           <button
             onClick={() => setIsRequestModalOpen(true)}
-            className="flex items-center gap-2 px-5 py-2.5 bg-[#4f3bf3] hover:bg-indigo-700 active:scale-95 text-white rounded-xl text-[13.5px] font-bold shadow-md shadow-indigo-600/20 hover:shadow-lg transition-all"
+            className="flex items-center justify-center gap-2 px-5 py-2.5 bg-[#4f3bf3] text-white rounded-xl text-[13.5px] font-bold hover:bg-indigo-700 shadow-lg shadow-indigo-500/20 hover:shadow-indigo-500/30 transition-all cursor-pointer active:scale-[0.98] self-start sm:self-auto"
           >
-            <PlusCircle className="w-4 h-4" />
-            <span>{t('payouts.requestPayoutBtn')}</span>
+            <PlusCircle className="w-4 h-4 stroke-[2.5]" />
+            {t('payouts.header.requestBtn')}
           </button>
         </div>
-      </div>
 
-      {/* 2. Top Stat Cards (Dynamically switches between Payout History & Payout Requests) */}
-      <PayoutStats
-        type={activeTab === 'requests' ? 'requests' : 'history'}
-        stats={{
-          totalEarnings: 25480.00,
-          totalPaidOut: 18200.00,
-          pendingPayouts: 4650.00,
-          availableBalance: availableBalance
-        }}
-        requestStats={{
-          totalRequests: requestsList.length,
-          approved: requestsList.filter(r => r.status === 'approved' || r.status === 'paid').length,
-          pending: requestsList.filter(r => r.status === 'pending').length,
-          rejected: requestsList.filter(r => r.status === 'rejected').length
-        }}
-      />
+        {/* Dynamic Stats Grid */}
+        <div className="mb-6">
+          <PayoutStats
+            stats={summaryStats}
+            type={activeTab === 'requests' ? 'requests' : 'history'}
+            requestStats={requestStats}
+          />
+        </div>
 
-      {/* 3. Unified Responsive Tab Bar (Single clean bar across all screens) */}
-      <div className="flex items-center gap-1.5 p-1.5 bg-white/70 backdrop-blur-md border border-indigo-100/60 rounded-2xl w-full sm:w-fit shadow-xs overflow-x-auto scrollbar-none">
-        <button
-          onClick={() => setActiveTab('history')}
-          className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-[12.5px] sm:text-[13px] font-bold whitespace-nowrap transition-all duration-300 ${activeTab === 'history'
-            ? 'bg-[#4f3bf3] text-white shadow-md shadow-indigo-500/20'
-            : 'text-indigo-900/60 hover:text-[#4f3bf3] hover:bg-white/80'
+        {/* Navigation Tabs */}
+        <div className="flex items-center p-1.5 bg-white/60 backdrop-blur-md border border-slate-200 rounded-2xl w-full lg:w-auto lg:inline-flex mb-6 overflow-x-auto shadow-sm [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] scrollbar-none">
+          <button
+            onClick={() => setActiveTab('history')}
+            className={`flex-1 lg:flex-none flex items-center justify-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl text-[12px] sm:text-[13.5px] font-bold transition-all duration-300 cursor-pointer whitespace-nowrap ${
+              activeTab === 'history'
+                ? 'bg-[#4f3bf3] text-white shadow-md hover:shadow-lg hover:-translate-y-0.5'
+                : 'text-slate-600 hover:text-[#4f3bf3] hover:bg-white hover:shadow-sm hover:-translate-y-0.5'
             }`}
-        >
-          <FileText className="w-4 h-4 shrink-0" />
-          <span>{t('payouts.tabs.history')}</span>
-        </button>
+          >
+            <History className="w-4 h-4" />
+            <span>{t('payouts.tabs.history')}</span>
+          </button>
 
-        <button
-          onClick={() => setActiveTab('requests')}
-          className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-[12.5px] sm:text-[13px] font-bold whitespace-nowrap transition-all duration-300 ${activeTab === 'requests'
-            ? 'bg-[#4f3bf3] text-white shadow-md shadow-indigo-500/20'
-            : 'text-indigo-900/60 hover:text-[#4f3bf3] hover:bg-white/80'
+          <button
+            onClick={() => setActiveTab('requests')}
+            className={`flex-1 lg:flex-none flex items-center justify-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl text-[12px] sm:text-[13.5px] font-bold transition-all duration-300 cursor-pointer whitespace-nowrap ${
+              activeTab === 'requests'
+                ? 'bg-[#4f3bf3] text-white shadow-md hover:shadow-lg hover:-translate-y-0.5'
+                : 'text-slate-600 hover:text-[#4f3bf3] hover:bg-white hover:shadow-sm hover:-translate-y-0.5'
             }`}
-        >
-          <FileText className="w-4 h-4 shrink-0" />
-          <span>{t('payouts.tabs.requests')}</span>
-        </button>
+          >
+            <Clock className="w-4 h-4" />
+            <span>{t('payouts.tabs.requests')}</span>
+          </button>
 
-        {/* Visible only on mobile/tablet (< lg) where sidebar is not side-by-side */}
-        <button
-          onClick={() => setActiveTab('methods')}
-          className={`lg:hidden flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl text-[12.5px] sm:text-[13px] font-bold whitespace-nowrap transition-all duration-300 ${activeTab === 'methods'
-            ? 'bg-[#4f3bf3] text-white shadow-md shadow-indigo-500/20'
-            : 'text-indigo-900/60 hover:text-[#4f3bf3] hover:bg-white/80'
+          <button
+            onClick={() => setActiveTab('methods')}
+            className={`lg:hidden flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-[12px] font-bold transition-all duration-300 cursor-pointer whitespace-nowrap ${
+              activeTab === 'methods'
+                ? 'bg-[#4f3bf3] text-white shadow-md hover:shadow-lg hover:-translate-y-0.5'
+                : 'text-slate-600 hover:text-[#4f3bf3] hover:bg-white hover:shadow-sm hover:-translate-y-0.5'
             }`}
-        >
-          <Wallet className="w-4 h-4 shrink-0" />
-          <span>{t('payouts.tabs.methods')}</span>
-        </button>
-      </div>
+          >
+            <CreditCard className="w-4 h-4" />
+            <span>{t('payouts.tabs.methods')}</span>
+          </button>
+        </div>
 
-      {/* 4. Main Two-Column Layout */}
-      <div className="flex flex-col lg:flex-row gap-5 sm:gap-6 items-start w-full">
+        {/* Main Content Split Layout */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-        {/* Left Column: Takes all available space on desktop */}
-        <div className="flex-1 min-w-0 flex flex-col gap-4 sm:gap-5 w-full">
-          {/* Active Tab Table View: Both Payout History and Payout Requests share the same table UI */}
-          {(activeTab === 'history' || activeTab === 'requests') && (
-            <>
-              {/* Filters Bar */}
+          <div className={`lg:col-span-8 flex flex-col gap-5 min-w-0 ${activeTab === 'methods' ? 'hidden lg:flex' : 'flex'}`}>
+            {(activeTab === 'history' || activeTab === 'requests') && (
               <PayoutFilters
                 dateRange={dateRange}
                 setDateRange={setDateRange}
@@ -823,48 +353,78 @@ export default function Payouts() {
                 searchQuery={searchQuery}
                 setSearchQuery={setSearchQuery}
                 onExport={handleExport}
+                mode={activeTab}
               />
+            )}
 
-              {/* Transactions Table & Mobile Cards */}
+            {activeTab === 'history' && (
               <PayoutHistoryTable
                 payouts={paginatedItems}
                 totalCount={filteredItems.length}
                 currentPage={currentPage}
-                setCurrentPage={setCurrentPage}
                 pageSize={pageSize}
-                setPageSize={setPageSize}
+                onPageChange={setCurrentPage}
+                onPageSizeChange={setPageSize}
                 onViewDetails={handleViewDetails}
+                isFiltered={statusFilter !== 'all' || methodFilter !== 'all' || searchQuery !== '' || dateRange !== 'all'}
+                mode="history"
               />
-            </>
-          )}
+            )}
 
-          {/* Tab 3: Payout Methods & Info (Mobile view) */}
-          {activeTab === 'methods' && (
-            <div className="lg:hidden w-full">
-              <PayoutSidebar
-                onManageMethods={() => setIsManageMethodsOpen(true)}
-                onSelectMethod={() => setIsManageMethodsOpen(true)}
-              />
-            </div>
-          )}
+            {activeTab === 'requests' && (
+              <>
+                <PayoutHistoryTable
+                  payouts={paginatedItems}
+                  totalCount={filteredItems.length}
+                  currentPage={currentPage}
+                  pageSize={pageSize}
+                  onPageChange={setCurrentPage}
+                  onPageSizeChange={setPageSize}
+                  onViewDetails={handleViewDetails}
+                  isFiltered={statusFilter !== 'all' || methodFilter !== 'all' || searchQuery !== '' || dateRange !== 'all'}
+                  mode="requests"
+                />
+                <PayoutRequestsList
+                  requests={pendingRequestsOnly}
+                  loading={loading}
+                  onRequestPayout={() => setIsRequestModalOpen(true)}
+                  onViewDetails={handleViewDetails}
+                />
+              </>
+            )}
+          </div>
+
+          {/* Right Sidebar */}
+          <div className={`lg:col-span-4 lg:block ${activeTab === 'methods' ? 'block' : 'hidden'}`}>
+            <PayoutSidebar
+              profileData={profileData}
+              kycData={kycData}
+              onManageMethods={() => setIsManageMethodsOpen(true)}
+              onRequestPayout={() => setIsRequestModalOpen(true)}
+            />
+          </div>
+
         </div>
 
-        {/* Right Column: Always side-by-side on desktop (lg: and above) */}
-        <div className="hidden lg:block w-[260px] xl:w-[280px] 2xl:w-[310px] shrink-0">
-          <PayoutSidebar
-            onManageMethods={() => setIsManageMethodsOpen(true)}
-            onSelectMethod={() => setIsManageMethodsOpen(true)}
-          />
+        {/* Mobile Floating Request Payout Pill */}
+        <div className="md:hidden fixed bottom-20 right-4 z-40">
+          <button
+            onClick={() => setIsRequestModalOpen(true)}
+            className="flex items-center gap-2 px-4 py-3 bg-[#4f3bf3] text-white rounded-full text-[13px] font-bold shadow-xl shadow-indigo-600/30 hover:bg-indigo-700 active:scale-95 transition-all"
+          >
+            <Plus className="w-4 h-4 stroke-[2.5]" />
+            <span>{t('payouts.header.requestBtn')}</span>
+          </button>
         </div>
 
       </div>
 
-      {/* Interactive Modals */}
       <RequestPayoutModal
         isOpen={isRequestModalOpen}
         onClose={() => setIsRequestModalOpen(false)}
         availableBalance={availableBalance}
-        minPayout={500.00}
+        profileData={profileData}
+        kycData={kycData}
         onSubmit={handleRequestPayoutSubmit}
       />
 
@@ -872,11 +432,14 @@ export default function Payouts() {
         isOpen={isDetailsModalOpen}
         onClose={() => setIsDetailsModalOpen(false)}
         payout={selectedPayout}
+        profileData={profileData}
       />
 
       <ManagePayoutMethodsModal
         isOpen={isManageMethodsOpen}
         onClose={() => setIsManageMethodsOpen(false)}
+        profileData={profileData}
+        kycData={kycData}
       />
     </div>
   );

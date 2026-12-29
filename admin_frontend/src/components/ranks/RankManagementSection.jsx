@@ -113,7 +113,7 @@ export default function RankManagementSection({ onToast }) {
       await reloadRanks();
       onToast?.('success', `"${payload.name}" rank added successfully.`);
     } catch (err) {
-      onToast?.('info', err || 'Failed to add rank.');
+      onToast?.('error', err || 'Failed to add rank.');
     }
   };
 
@@ -123,7 +123,7 @@ export default function RankManagementSection({ onToast }) {
       await reloadRanks();
       onToast?.('success', `"${payload.name}" rank updated successfully.`);
     } catch (err) {
-      onToast?.('info', err || 'Failed to update rank.');
+      onToast?.('error', err || 'Failed to update rank.');
     }
   };
 
@@ -131,9 +131,9 @@ export default function RankManagementSection({ onToast }) {
     try {
       const res = await dispatch(deleteRank(rank.rankId || rank.id)).unwrap();
       await reloadRanks();
-      onToast?.('info', res?.message || `"${rank.name}" rank removed.`);
+      onToast?.('success', res?.message || `"${rank.name}" rank removed.`);
     } catch (err) {
-      onToast?.('info', err || 'Failed to remove rank.');
+      onToast?.('error', err || 'Failed to remove rank.');
     }
   };
 
@@ -144,7 +144,7 @@ export default function RankManagementSection({ onToast }) {
       await reloadRanks();
       onToast?.('success', `"${rank.name}" rank marked as ${nextStatus}.`);
     } catch (err) {
-      onToast?.('info', err || 'Failed to toggle rank status.');
+      onToast?.('error', err || 'Failed to toggle rank status.');
     }
   };
 

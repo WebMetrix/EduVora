@@ -164,33 +164,39 @@ export default function TransactionManagementSection({
   };
 
   const exportCsv = (list, filename = 'transactions_export.csv') => {
-    const headers = [
-      'Transaction ID', 'Order ID', 'User ID', 'User Name',
-      'Package', 'Amount (INR)', 'Payment Method', 'Status', 'Transaction Date',
-    ];
-    const csv = [
-      headers.join(','),
-      ...list.map((r) =>
-        [
-          `"${r.txnId || 'Not generated yet'}"`,
-          `"${r.orderId}"`,
-          `"${r.userId}"`,
-          `"${r.name}"`,
-          `"${r.package}"`,
-          `"${r.amount}"`,
-          `"${r.paymentMethod}"`,
-          `"${normalizedStatus(r.paymentStatus)}"`,
-          `"${r.orderDate}"`,
-        ].join(',')
-      ),
-    ].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
+    try {
+      const headers = [
+        'Transaction ID', 'Order ID', 'User ID', 'User Name',
+        'Package', 'Amount (INR)', 'Payment Method', 'Status', 'Transaction Date',
+      ];
+      const csv = [
+        headers.join(','),
+        ...list.map((r) =>
+          [
+            `"${r.txnId || 'Not generated yet'}"`,
+            `"${r.orderId}"`,
+            `"${r.userId}"`,
+            `"${r.name}"`,
+            `"${r.package}"`,
+            `"${r.amount}"`,
+            `"${r.paymentMethod}"`,
+            `"${normalizedStatus(r.paymentStatus)}"`,
+            `"${r.orderDate}"`,
+          ].join(',')
+        ),
+      ].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      return true;
+    } catch {
+      onToast?.('error', 'Failed to export transactions CSV.');
+      return false;
+    }
   };
 
   const runStatusMutation = async (action, targetIds) => {
@@ -212,7 +218,7 @@ export default function TransactionManagementSection({
         })
       );
     } else {
-      onToast?.('info', res.payload || 'Unable to update selected transaction(s).');
+      onToast?.('error', res.payload || 'Unable to update selected transaction(s).');
     }
   };
 
@@ -235,8 +241,9 @@ export default function TransactionManagementSection({
       runStatusMutation('mark_failed', selectedIds);
     } else if (action === 'export_selected') {
       const subset = rows.filter((r) => selectedIds.includes(r.paymentId));
-      exportCsv(subset, 'selected_transactions.csv');
-      onToast?.('success', `Exported ${subset.length} selected transaction(s).`);
+      if (exportCsv(subset, 'selected_transactions.csv')) {
+        onToast?.('success', `Exported ${subset.length} selected transaction(s).`);
+      }
     }
   };
 

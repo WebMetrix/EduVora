@@ -41,11 +41,17 @@ export default function ContactInformationCard({ t, profileData }) {
                         <Mail className="w-4 h-4" />
                         <label className="text-[11px] font-bold uppercase tracking-wider truncate">{t('completeProfile.emailAddress')}</label>
                     </div>
-                    <div className="pl-6 text-[14px] text-slate-900 font-bold flex items-center justify-between">
+                    <div className="pl-6 text-[14px] text-slate-900 font-bold flex items-center justify-between gap-2">
                         <span className="truncate">{profileData?.EmailAddress || t('common.notAvailable')}</span>
-                        <span className="shrink-0 px-2 py-0.5 bg-emerald-100 text-emerald-600 text-[10px] font-bold rounded-full">
-                            {t('profile.contact.verified')}
-                        </span>
+                        {profileData?.IsEmailVerified ? (
+                            <span className="shrink-0 px-2 py-0.5 bg-emerald-100 text-emerald-600 text-[10px] font-bold rounded-full">
+                                {t('profile.contact.verified')}
+                            </span>
+                        ) : (
+                            <span className="shrink-0 px-2 py-0.5 bg-amber-100 text-amber-700 text-[10px] font-bold rounded-full">
+                                {t('profile.security.notVerified')}
+                            </span>
+                        )}
                     </div>
                 </div>
 

@@ -133,7 +133,7 @@ export default function CommissionVerificationSection({ onToast }) {
       dispatch(fetchCommissionVerification({ ...appliedFilters, page, limit: pageSize }));
       onToast?.('success', toastMsg);
     } else {
-      onToast?.('info', resAction.payload || 'Failed to verify commission records.');
+      onToast?.('error', resAction.payload || 'Failed to verify commission records.');
     }
   };
 

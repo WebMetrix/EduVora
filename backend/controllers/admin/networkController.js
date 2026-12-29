@@ -1,5 +1,7 @@
 import pool, { sql } from '../../config/db.js';
 import logger from '../../utils/logger.js';
+import { buildAvatarUrl } from '../../utils/avatarUrl.js';
+import { encryptUserId } from '../../utils/encryption.js';
 
 const toNullableDate = (val) => {
     if (!val) return null;
@@ -11,23 +13,6 @@ const toNullableInt = (val) => {
     if (val === undefined || val === null || val === '' || val === 'all') return null;
     const parsed = parseInt(val, 10);
     return Number.isNaN(parsed) ? null : parsed;
-};
-
-const buildAvatarUrl = (picturePath, fullName = 'User') => {
-    if (!picturePath || !String(picturePath).trim()) {
-        return null;
-    }
-    const raw = String(picturePath).trim();
-    if (/^https?:\/\//i.test(raw)) return raw;
-    const baseUrl = String(process.env.APP_URL || '').replace(/\/+$/, '');
-    const normalized = raw.replace(/\\/g, '/');
-    const userDataIdx = normalized.toLowerCase().indexOf('userdata');
-    if (userDataIdx !== -1) {
-        const rel = normalized.substring(userDataIdx);
-        return baseUrl ? `${baseUrl}/${rel}` : `/${rel}`;
-    }
-    const cleanRel = normalized.replace(/^\/+/, '');
-    return baseUrl ? `${baseUrl}/avatars/${cleanRel}` : `/avatars/${cleanRel}`;
 };
 
 const splitDateTime = (dateVal) => {
@@ -369,7 +354,7 @@ export const getMemberReferralDetails = async (req, res) => {
                     email: profileRow.EmailAddress || '-',
                     mobile: profileRow.MobileNumber || '-',
                     avatar: buildAvatarUrl(profileRow.ProfilePicturePath, profileRow.FullName),
-                    referralCode: profileRow.ReferralCode || profileRow.UserID,
+                    referralCode: profileRow.UserID ? encryptUserId(profileRow.UserID) : '',
                     joinDate: joinDt.date,
                     joinDateTime: joinDt.full,
                     status: profileRow.AccountStatus || 'Active',
@@ -649,7 +634,7 @@ export const resolveReferralException = async (req, res) => {
         request.input('SponsorIdentifier', sql.NVarChar(150), sponsorIdentifier ? String(sponsorIdentifier).trim() : null);
         request.input('TargetStatusId', sql.Int, resolvedStatusId);
         request.input('Remarks', sql.NVarChar(255), remarks ? String(remarks).trim() : null);
-        request.input('AdminUUID', sql.VarChar(36), req.user?.uuid || null);
+        request.input('AdminUUID', sql.VarChar(36), req.user?.id || req.user?.uuid || null);
 
         const result = await request.execute('dbo.EV_AdminManageNetwork');
         const outcome = result.recordsets?.[0]?.[0] || {};

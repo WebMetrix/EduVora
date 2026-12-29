@@ -149,34 +149,40 @@ export default function RefundManagementSection({ onToast }) {
   };
 
   const exportCsv = (list, filename = 'refund_requests.csv') => {
-    const headers = [
-      'Refund ID', 'Order ID', 'Transaction ID', 'User ID', 'User Name',
-      'Package', 'Refund Amount (INR)', 'Request Date', 'Refund Method', 'Status',
-    ];
-    const csv = [
-      headers.join(','),
-      ...list.map((r) =>
-        [
-          `"${r.refundId}"`,
-          `"${r.orderId}"`,
-          `"${r.txnId}"`,
-          `"${r.userId}"`,
-          `"${r.name}"`,
-          `"${r.package}"`,
-          `"${r.amount}"`,
-          `"${r.requestDate}"`,
-          `"${r.refundMethod}"`,
-          `"${r.status}"`,
-        ].join(',')
-      ),
-    ].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
+    try {
+      const headers = [
+        'Refund ID', 'Order ID', 'Transaction ID', 'User ID', 'User Name',
+        'Package', 'Refund Amount (INR)', 'Request Date', 'Refund Method', 'Status',
+      ];
+      const csv = [
+        headers.join(','),
+        ...list.map((r) =>
+          [
+            `"${r.refundId}"`,
+            `"${r.orderId}"`,
+            `"${r.txnId}"`,
+            `"${r.userId}"`,
+            `"${r.name}"`,
+            `"${r.package}"`,
+            `"${r.amount}"`,
+            `"${r.requestDate}"`,
+            `"${r.refundMethod}"`,
+            `"${r.status}"`,
+          ].join(',')
+        ),
+      ].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      return true;
+    } catch {
+      onToast?.('error', 'Failed to export refund requests CSV.');
+      return false;
+    }
   };
 
   const handleStatusUpdate = async (refundId, newStatus, adminRemarks) => {
@@ -192,7 +198,7 @@ export default function RefundManagementSection({ onToast }) {
       setSelectedIds([]);
       dispatch(fetchPaymentRefunds({ ...appliedFilters, page, limit: pageSize }));
     } else {
-      onToast?.('info', res.payload || 'Unable to update refund status.');
+      onToast?.('error', res.payload || 'Unable to update refund status.');
     }
   };
 
@@ -215,12 +221,13 @@ export default function RefundManagementSection({ onToast }) {
         setSelectedIds([]);
         dispatch(fetchPaymentRefunds({ ...appliedFilters, page, limit: pageSize }));
       } else {
-        onToast?.('info', res.payload || 'Unable to update selected refund requests.');
+        onToast?.('error', res.payload || 'Unable to update selected refund requests.');
       }
     } else if (action === 'export_selected') {
       const subset = refunds.filter((r) => selectedIds.includes(r.refundId));
-      exportCsv(subset, 'selected_refunds.csv');
-      onToast?.('success', `Exported ${subset.length} selected refund request(s).`);
+      if (exportCsv(subset, 'selected_refunds.csv')) {
+        onToast?.('success', `Exported ${subset.length} selected refund request(s).`);
+      }
     }
   };
 
@@ -234,7 +241,7 @@ export default function RefundManagementSection({ onToast }) {
       return { ok: true };
     }
     const errMsg = res.payload || 'Unable to initiate refund request.';
-    onToast?.('info', errMsg);
+    onToast?.('error', errMsg);
     return { ok: false, error: errMsg };
   };
 

@@ -1,16 +1,17 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { Search, Download, AlertCircle, CheckCircle2, X } from 'lucide-react';
+import { Search, Download, AlertCircle } from 'lucide-react';
 import ReferralExceptionsStats from '../../components/network/ReferralExceptionsStats';
 import ReferralExceptionsTable from '../../components/network/ReferralExceptionsTable';
 import ExceptionDetailsModal from '../../components/network/ExceptionDetailsModal';
 import DateRangePicker from '../../components/common/DateRangePicker';
 import CustomSelect from '../../components/common/CustomSelect';
+import AdminToastPortal, { useAdminToast } from '../../components/common/AdminToastPortal';
 import {
   fetchReferralExceptions,
   resolveReferralException,
+  clearNetworkError,
 } from '../../redux/slices/networkSlice';
 
 export default function ReferralExceptions() {
@@ -20,7 +21,7 @@ export default function ReferralExceptions() {
 
   const [selectedExceptionId, setSelectedExceptionId] = useState(null);
   const [exportFormat, setExportFormat] = useState('CSV');
-  const [toast, setToast] = useState(null);
+  const { toast, showToast, dismissToast } = useAdminToast(4000);
 
   const [draftFilters, setDraftFilters] = useState({
     dateRange: null,
@@ -36,10 +37,11 @@ export default function ReferralExceptions() {
     dispatch(fetchReferralExceptions(appliedFilters));
   }, [dispatch, appliedFilters]);
 
-  const showToast = (type, message) => {
-    setToast({ type, message });
-    setTimeout(() => setToast(null), 4000);
-  };
+  useEffect(() => {
+    return () => {
+      dispatch(clearNetworkError());
+    };
+  }, [dispatch]);
 
   const normalizedExceptions = useMemo(
     () =>
@@ -157,40 +159,49 @@ export default function ReferralExceptions() {
   };
 
   const handleExport = () => {
-    const headers = [
-      'Exception ID',
-      'Exception Type',
-      'Member ID',
-      'Member Name',
-      'Sponsor ID',
-      'Severity',
-      'Status',
-      'Detected Date',
-      'Assigned Admin',
-    ];
-    const rows = [
-      headers.join(','),
-      ...normalizedExceptions.map((r) =>
-        [
-          `"${r.id}"`,
-          `"${r.exceptionType}"`,
-          `"${r.memberId}"`,
-          `"${r.memberName}"`,
-          `"${r.sponsorId}"`,
-          `"${r.severity}"`,
-          `"${r.status}"`,
-          `"${r.detectedDate} ${r.detectedTime}"`,
-          `"${r.assignedAdmin}"`,
-        ].join(',')
-      ),
-    ];
-    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `referral_exceptions_${exportFormat.toLowerCase()}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    if (normalizedExceptions.length === 0) {
+      showToast('info', 'No exceptions found to export.');
+      return;
+    }
+    try {
+      const headers = [
+        'Exception ID',
+        'Exception Type',
+        'Member ID',
+        'Member Name',
+        'Sponsor ID',
+        'Severity',
+        'Status',
+        'Detected Date',
+        'Assigned Admin',
+      ];
+      const rows = [
+        headers.join(','),
+        ...normalizedExceptions.map((r) =>
+          [
+            `"${r.id}"`,
+            `"${r.exceptionType}"`,
+            `"${r.memberId}"`,
+            `"${r.memberName}"`,
+            `"${r.sponsorId}"`,
+            `"${r.severity}"`,
+            `"${r.status}"`,
+            `"${r.detectedDate} ${r.detectedTime}"`,
+            `"${r.assignedAdmin}"`,
+          ].join(',')
+        ),
+      ];
+      const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `referral_exceptions_${exportFormat.toLowerCase()}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+      showToast('success', 'Referral exceptions CSV exported successfully.');
+    } catch {
+      showToast('error', 'Failed to export referral exceptions CSV.');
+    }
   };
 
   return (
@@ -207,7 +218,7 @@ export default function ReferralExceptions() {
         </div>
 
         <div className="flex flex-col sm:items-end gap-2 shrink-0">
-          <nav className="flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap">
+          <nav className="hidden sm:flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap">
             <Link to="/dashboard" className="hover:text-indigo-600 transition-colors cursor-pointer">
               Dashboard
             </Link>
@@ -402,6 +413,7 @@ export default function ReferralExceptions() {
         exceptions={normalizedExceptions}
         onViewDetails={(row) => setSelectedExceptionId(row.id)}
         onQuickResolve={(row) => handleUpdateException(row, { status: 'Resolved' })}
+        onCopyId={(id) => showToast('success', `Copied exception ID ${id} to clipboard.`)}
         onNavigateMember={(row) =>
           navigate(`/network/referral-details?memberId=${encodeURIComponent(row?.memberId || '')}`)
         }
@@ -417,35 +429,7 @@ export default function ReferralExceptions() {
         mutating={mutating}
       />
 
-      {/* Portaled Toast above Header & Modals */}
-      {toast &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div className="fixed top-5 right-5 z-[10050] max-w-sm animate-fade-in">
-            <div
-              className={`flex items-start gap-2.5 px-4 py-3 rounded-2xl shadow-2xl border text-[12.5px] font-bold ${
-                toast.type === 'error'
-                  ? 'bg-rose-50 border-rose-200 text-rose-800'
-                  : 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              }`}
-            >
-              {toast.type === 'error' ? (
-                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-              ) : (
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-              )}
-              <span className="flex-1 leading-snug">{toast.message}</span>
-              <button
-                type="button"
-                onClick={() => setToast(null)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer shrink-0"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>,
-          document.body
-        )}
+      <AdminToastPortal toast={toast} onClose={dismissToast} />
     </div>
   );
 }

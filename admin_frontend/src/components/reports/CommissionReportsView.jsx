@@ -278,7 +278,7 @@ export default function CommissionReportsView({ onToast }) {
       }
       onToast?.('success', `Exported ${transactions.length} commission record(s) as ${format}.`);
     } catch {
-      onToast?.('info', 'Unable to export report right now.');
+      onToast?.('error', 'Unable to export report right now.');
     }
   };
 

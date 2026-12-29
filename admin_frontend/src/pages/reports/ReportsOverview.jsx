@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { AlertCircle, Calendar, CheckCircle2, Info, X } from 'lucide-react';
+import { AlertCircle, Calendar } from 'lucide-react';
 import ExcelJS from 'exceljs';
 import { fetchBusinessOverview } from '../../redux/slices/reportSlice';
+import AdminToastPortal, { useAdminToast } from '../../components/common/AdminToastPortal';
 import CustomSelect from '../../components/common/CustomSelect';
 import ReportStatsCards from '../../components/reports/ReportStatsCards';
 import PlatformOverviewChart from '../../components/reports/PlatformOverviewChart';
@@ -117,8 +117,7 @@ export default function ReportsOverview({ defaultTab = 'overview' }) {
   const [selectedPeriod, setSelectedPeriod] = useState('all_time');
   const [isUserDistModalOpen, setIsUserDistModalOpen] = useState(false);
   const [isExportHistoryModalOpen, setIsExportHistoryModalOpen] = useState(false);
-  const [toast, setToast] = useState(null);
-  const toastTimerRef = useRef(null);
+  const { toast, showToast, dismissToast } = useAdminToast(3500);
 
   useEffect(() => {
     setActiveTab(resolveTabFromPath(location.pathname));
@@ -129,18 +128,6 @@ export default function ReportsOverview({ defaultTab = 'overview' }) {
       dispatch(fetchBusinessOverview({ dateRange: selectedPeriod }));
     }
   }, [activeTab, selectedPeriod, dispatch]);
-
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    };
-  }, []);
-
-  const showToast = (type, message) => {
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setToast({ type, message });
-    toastTimerRef.current = setTimeout(() => setToast(null), 3500);
-  };
 
   const handleDownloadExport = async (row) => {
     try {
@@ -186,39 +173,11 @@ export default function ReportsOverview({ defaultTab = 'overview' }) {
       }
       showToast('success', `Downloaded ${row.reportName} (${row.format}).`);
     } catch {
-      showToast('info', `Prepared ${row.reportName} export.`);
+      showToast('error', `Failed to export ${row.reportName}.`);
     }
   };
 
-  const toastPortal =
-    toast &&
-    typeof document !== 'undefined' &&
-    createPortal(
-      <div
-        className={`fixed top-16 sm:top-[68px] left-4 right-4 sm:left-auto sm:right-5 z-[10050] flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-xl border max-w-md ${
-          toast.type === 'success'
-            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-            : 'bg-indigo-50 border-indigo-200 text-indigo-800'
-        }`}
-      >
-        <div className="flex items-center gap-2 text-[12px] font-bold">
-          {toast.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-          ) : (
-            <Info className="w-4 h-4 text-indigo-600 shrink-0" />
-          )}
-          <span>{toast.message}</span>
-        </div>
-        <button
-          type="button"
-          onClick={() => setToast(null)}
-          className="p-0.5 rounded-md hover:bg-black/5 cursor-pointer"
-        >
-          <X className="w-3.5 h-3.5" />
-        </button>
-      </div>,
-      document.body
-    );
+  const toastPortal = <AdminToastPortal toast={toast} onClose={dismissToast} />;
 
   if (activeTab === 'users') {
     return (

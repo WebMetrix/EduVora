@@ -160,7 +160,8 @@ export default function EbookManagementSection({
   const handleSaveModal = async (submitData) => {
     try {
       const res = await dispatch(saveAdminEbook(submitData)).unwrap();
-      onToast?.('success', res?.message || 'EBook saved successfully.');
+      const toastType = res?.workerEnqueued === false ? 'info' : 'success';
+      onToast?.(toastType, res?.message || 'EBook saved successfully.');
       if (editingBook) {
         setEditingBook(null);
       } else {

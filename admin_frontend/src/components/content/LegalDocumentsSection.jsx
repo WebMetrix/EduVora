@@ -189,7 +189,7 @@
 //           </p>
 //         </div>
 
-//         <nav className="flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap shrink-0 sm:pt-1">
+//         <nav className="hidden sm:flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap shrink-0 sm:pt-1">
 //           <Link to="/dashboard" className="hover:text-indigo-600 transition-colors cursor-pointer">
 //             Dashboard
 //           </Link>
@@ -268,11 +268,10 @@
 //   );
 // }
 
-import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { CheckCircle2, Info, X } from 'lucide-react';
+import AdminToastPortal, { useAdminToast } from '../common/AdminToastPortal';
 import {
   addLegalDocument,
   updateLegalDocument,
@@ -311,16 +310,9 @@ export default function LegalDocumentsSection() {
     mode: 'create',
     doc: null,
   });
-  const [toast, setToast] = useState(null);
-  const toastTimerRef = useRef(null);
+  const { toast, showToast, dismissToast } = useAdminToast(3500);
 
   const allDocuments = dbDocuments ?? reduxDocuments;
-
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    };
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -331,18 +323,13 @@ export default function LegalDocumentsSection() {
         setDbDocuments(documents);
       })
       .catch((err) => {
-        console.error('Failed to load legal documents from API:', err);
+        if (!active) return;
+        showToast('error', err?.message || 'Failed to load legal documents.');
       });
     return () => {
       active = false;
     };
-  }, []);
-
-  const showToast = (type, message) => {
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setToast({ type, message });
-    toastTimerRef.current = setTimeout(() => setToast(null), 3500);
-  };
+  }, [showToast]);
 
   const stats = useMemo(() => {
     let published = 0;
@@ -449,7 +436,8 @@ export default function LegalDocumentsSection() {
         showToast('success', `"${nextDoc.title}" added to Legal Documents.`);
       }
     } catch (err) {
-      showToast('info', err.message || 'Failed to save legal document.');
+      showToast('error', err?.message || 'Failed to save legal document.');
+      throw err;
     }
   };
 
@@ -466,42 +454,16 @@ export default function LegalDocumentsSection() {
       dispatch(deleteLegalDocument(target.id));
       setDbDocuments((prev) => (prev ? prev.filter((d) => d.id !== target.id) : prev));
       setDeleteTarget(null);
-      showToast('info', `"${target.title}" deactivated.`);
+      showToast('success', `"${target.title}" deactivated.`);
     } catch (err) {
-      showToast('info', err.message || 'Failed to deactivate legal document.');
+      showToast('error', err?.message || 'Failed to deactivate legal document.');
+      throw err;
     }
   };
 
   return (
     <div className="flex flex-col gap-4 sm:gap-5 animate-fade-in relative pb-1 sm:pb-2">
-      {toast &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            className={`fixed top-4 sm:top-5 left-4 right-4 sm:left-auto sm:right-5 z-[10050] flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-xl border ${
-              toast.type === 'success'
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                : 'bg-indigo-50 border-indigo-200 text-indigo-800'
-            }`}
-          >
-            <div className="flex items-center gap-2 text-[12px] font-bold">
-              {toast.type === 'success' ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              ) : (
-                <Info className="w-4 h-4 text-indigo-600 shrink-0" />
-              )}
-              <span>{toast.message}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setToast(null)}
-              className="p-0.5 rounded-md hover:bg-black/5 cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>,
-          document.body
-        )}
+      <AdminToastPortal toast={toast} onClose={dismissToast} />
 
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 sm:gap-3">
         <div>
@@ -513,7 +475,7 @@ export default function LegalDocumentsSection() {
           </p>
         </div>
 
-        <nav className="flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap shrink-0 sm:pt-1">
+        <nav className="hidden sm:flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap shrink-0 sm:pt-1">
           <Link to="/dashboard" className="hover:text-indigo-600 transition-colors cursor-pointer">
             Dashboard
           </Link>

@@ -1,7 +1,17 @@
 import React, { useState } from 'react';
 import { Calendar, Download, Filter, ChevronLeft, ChevronRight, MoreHorizontal, ArrowDownToLine, ArrowUpFromLine, Clock, Eye } from 'lucide-react';
+import { toast } from 'react-toastify';
 import { exportToExcel } from '../../utils/excelExport';
 import CustomSelect from '../common/CustomSelect';
+
+const cleanDescription = (raw = '') => {
+  const str = String(raw || '').trim();
+  const wadj = str.match(/^\[WADJ\|[^\]]*\]\s*(.*)$/);
+  if (wadj) return wadj[1] || 'Wallet Adjustment';
+  const adj = str.match(/^\[ADJ\|[^\]]*\]\s*(.*)$/);
+  if (adj) return adj[1] || 'Commission Adjustment';
+  return str;
+};
 
 export default function WalletTransactions({ t, loading, transactions }) {
   const [page, setPage] = useState(1);
@@ -55,21 +65,26 @@ export default function WalletTransactions({ t, loading, transactions }) {
 
   const filteredTransactions = getFilteredData();
 
-  const handleExport = () => {
-    const columns = [
-      { header: t('earnings.wallet.transactions.exportColumns.transactionId'), key: 'TransactionId', width: 15 },
-      { header: t('earnings.wallet.transactions.exportColumns.date'), key: 'Date', width: 25, format: (item) => new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }).format(new Date(item.Date)) },
-      { header: t('earnings.wallet.transactions.exportColumns.type'), key: 'Type', width: 20 },
-      { header: t('earnings.wallet.transactions.exportColumns.description'), key: 'Description', width: 40 },
-      { header: t('earnings.wallet.transactions.exportColumns.amount'), key: 'Amount', width: 15, format: (item) => `Rs. ${item.Amount}` },
-      { header: t('earnings.wallet.transactions.exportColumns.status'), key: 'Status', width: 15 }
-    ];
+  const handleExport = async () => {
+    try {
+      const columns = [
+        { header: t('earnings.wallet.transactions.exportColumns.transactionId'), key: 'TransactionId', width: 15 },
+        { header: t('earnings.wallet.transactions.exportColumns.date'), key: 'Date', width: 25, format: (item) => new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }).format(new Date(item.Date)) },
+        { header: t('earnings.wallet.transactions.exportColumns.type'), key: 'Type', width: 20 },
+        { header: t('earnings.wallet.transactions.exportColumns.description'), key: 'Description', width: 40, format: (item) => cleanDescription(item.Description) },
+        { header: t('earnings.wallet.transactions.exportColumns.amount'), key: 'Amount', width: 15, format: (item) => `Rs. ${item.Amount}` },
+        { header: t('earnings.wallet.transactions.exportColumns.status'), key: 'Status', width: 15 }
+      ];
 
-    exportToExcel({
-      data: filteredTransactions,
-      columns: columns,
-      fileName: t('earnings.wallet.transactions.exportFile')
-    });
+      await exportToExcel({
+        data: filteredTransactions,
+        columns: columns,
+        fileName: t('earnings.wallet.transactions.exportFile')
+      });
+      toast.success(t('payouts.export.successToast'));
+    } catch (err) {
+      toast.error(err?.message || t('payouts.export.errorToast'));
+    }
   };
 
   const totalPages = Math.ceil(filteredTransactions.length / itemsPerPage) || 1;
@@ -242,7 +257,7 @@ export default function WalletTransactions({ t, loading, transactions }) {
                   </td>
                   <td className="px-3 2xl:px-4 py-4">
                     <div className="flex flex-col">
-                      <span className="text-[13px] font-bold text-[#1a1446] leading-tight">{row.Description}</span>
+                      <span className="text-[13px] font-bold text-[#1a1446] leading-tight">{cleanDescription(row.Description)}</span>
                       {row.Remark && <span className="text-[12px] font-semibold text-slate-500 mt-0.5">{row.Remark}</span>}
                     </div>
                   </td>
@@ -290,7 +305,7 @@ export default function WalletTransactions({ t, loading, transactions }) {
               <div className="flex justify-between items-start mb-1">
                 <div className="flex flex-col">
                   <span className={`text-[15px] font-extrabold ${getAmountStyle(row.Type)}`}>{getAmountPrefix(row.Type)} {formatCurrency(row.Amount)}</span>
-                  <span className="text-[13px] font-bold text-[#1a1446] mt-1">{row.Description}</span>
+                  <span className="text-[13px] font-bold text-[#1a1446] mt-1">{cleanDescription(row.Description)}</span>
                 </div>
                 <span className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold border shadow-sm ${getStatusStyle(row.Status)}`}>
                   {row.Status}

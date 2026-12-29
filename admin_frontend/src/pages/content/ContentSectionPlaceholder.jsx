@@ -15,7 +15,7 @@ export default function ContentSectionPlaceholder({ title, subtitle }) {
           </p>
         </div>
 
-        <nav className="flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap shrink-0 sm:pt-1">
+        <nav className="hidden sm:flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap shrink-0 sm:pt-1">
           <Link to="/dashboard" className="hover:text-indigo-600 transition-colors cursor-pointer">
             Dashboard
           </Link>

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronLeft, ChevronRight, MoreHorizontal, Calendar, Download, Filter } from 'lucide-react';
+import { toast } from 'react-toastify';
 import { exportToExcel } from '../../utils/excelExport';
 import CustomSelect from '../common/CustomSelect';
 
@@ -50,24 +51,29 @@ export default function CommissionHistoryTable({ t, loading, commissions }) {
     return filtered;
   };
 
-  const handleExport = () => {
-    const columns = [
-      { header: t('earnings.history.table.exportColumns.ledgerId'), key: 'LedgerId', width: 15 },
-      { header: t('earnings.history.table.exportColumns.date'), key: 'Date', width: 25, format: (item) => new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }).format(new Date(item.Date)) },
-      { header: t('earnings.history.table.exportColumns.fromUserId'), key: 'FromUserId', width: 20 },
-      { header: t('earnings.history.table.exportColumns.fromUserName'), key: 'FromUserName', width: 25 },
-      { header: t('earnings.history.table.exportColumns.level'), key: 'Level', width: 15 },
-      { header: t('earnings.history.table.exportColumns.type'), key: 'Type', width: 25 },
-      { header: t('earnings.history.table.exportColumns.description'), key: 'Description', width: 40 },
-      { header: t('earnings.history.table.exportColumns.amount'), key: 'Amount', width: 15, format: (item) => `Rs. ${item.Amount}` },
-      { header: t('earnings.history.table.exportColumns.status'), key: 'Status', width: 15 }
-    ];
+  const handleExport = async () => {
+    try {
+      const columns = [
+        { header: t('earnings.history.table.exportColumns.ledgerId'), key: 'LedgerId', width: 15 },
+        { header: t('earnings.history.table.exportColumns.date'), key: 'Date', width: 25, format: (item) => new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }).format(new Date(item.Date)) },
+        { header: t('earnings.history.table.exportColumns.fromUserId'), key: 'FromUserId', width: 20 },
+        { header: t('earnings.history.table.exportColumns.fromUserName'), key: 'FromUserName', width: 25 },
+        { header: t('earnings.history.table.exportColumns.level'), key: 'Level', width: 15 },
+        { header: t('earnings.history.table.exportColumns.type'), key: 'Type', width: 25 },
+        { header: t('earnings.history.table.exportColumns.description'), key: 'Description', width: 40 },
+        { header: t('earnings.history.table.exportColumns.amount'), key: 'Amount', width: 15, format: (item) => `Rs. ${item.Amount}` },
+        { header: t('earnings.history.table.exportColumns.status'), key: 'Status', width: 15 }
+      ];
 
-    exportToExcel({
-      data: filteredCommissions,
-      columns: columns,
-      fileName: t('earnings.history.table.exportFile')
-    });
+      await exportToExcel({
+        data: filteredCommissions,
+        columns: columns,
+        fileName: t('earnings.history.table.exportFile')
+      });
+      toast.success(t('payouts.export.successToast'));
+    } catch (err) {
+      toast.error(err?.message || t('payouts.export.errorToast'));
+    }
   };
 
   const filteredCommissions = getFilteredData();
@@ -90,9 +96,14 @@ export default function CommissionHistoryTable({ t, loading, commissions }) {
   };
 
   const getStatusStyle = (status) => {
-    return status === 'Completed' || status === 'Credited' 
-      ? 'bg-emerald-100/60 text-emerald-700 border-emerald-200/50'
-      : 'bg-orange-100/60 text-orange-700 border-orange-200/50';
+    const s = String(status || '').toLowerCase();
+    if (s === 'completed' || s === 'credited' || s === 'approved') {
+      return 'bg-emerald-100/60 text-emerald-700 border-emerald-200/50';
+    }
+    if (s === 'reversed' || s === 'rejected' || s === 'failed' || s === 'cancelled') {
+      return 'bg-rose-100/60 text-rose-700 border-rose-200/50';
+    }
+    return 'bg-orange-100/60 text-orange-700 border-orange-200/50';
   };
 
   const formatCurrency = (amount) => {

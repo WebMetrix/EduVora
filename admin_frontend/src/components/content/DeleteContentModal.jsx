@@ -1,9 +1,22 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import ModalShell from '../common/ModalShell';
 
 export default function DeleteContentModal({ item, onClose, onConfirm }) {
+  const [isDeleting, setIsDeleting] = useState(false);
   if (!item) return null;
+
+  const handleConfirm = async () => {
+    setIsDeleting(true);
+    try {
+      await onConfirm?.(item);
+      onClose?.();
+    } catch {
+      // Parent handler already shows error toast; keep modal open on failure
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   return (
     <ModalShell
@@ -19,21 +32,20 @@ export default function DeleteContentModal({ item, onClose, onConfirm }) {
         <div className="flex flex-col-reverse sm:flex-row justify-end gap-2">
           <button
             type="button"
+            disabled={isDeleting}
             onClick={onClose}
-            className="w-full sm:w-auto px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-[12.5px] font-bold hover:bg-slate-50 transition-colors cursor-pointer"
+            className="w-full sm:w-auto px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 text-[12.5px] font-bold hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50"
           >
             Cancel
           </button>
           <button
             type="button"
-            onClick={() => {
-              onConfirm?.(item);
-              onClose?.();
-            }}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[12.5px] font-bold shadow-sm shadow-rose-600/20 transition-colors cursor-pointer"
+            disabled={isDeleting}
+            onClick={handleConfirm}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-[12.5px] font-bold shadow-sm shadow-rose-600/20 transition-colors cursor-pointer disabled:opacity-50"
           >
             <Trash2 className="w-3.5 h-3.5" />
-            <span>Delete</span>
+            <span>{isDeleting ? 'Deleting...' : 'Delete'}</span>
           </button>
         </div>
       }

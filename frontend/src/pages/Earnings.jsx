@@ -9,6 +9,7 @@ import EarningsStats from '../components/earnings/EarningsStats';
 import EarningsCharts from '../components/earnings/EarningsCharts';
 import RecentCommission from '../components/earnings/RecentCommission';
 import WalletSummary from '../components/earnings/WalletSummary';
+import CommissionRulesCard from '../components/earnings/CommissionRulesCard';
 import CommissionHistoryStats from '../components/earnings/CommissionHistoryStats';
 import CommissionHistoryFilters from '../components/earnings/CommissionHistoryFilters';
 import CommissionHistoryTable from '../components/earnings/CommissionHistoryTable';
@@ -127,6 +128,7 @@ export default function Earnings() {
               <WalletSummary t={t} loading={loading} summary={earningsData?.summary} />
             </div>
           </div>
+          <CommissionRulesCard rules={earningsData?.commissionRules} loading={loading} />
         </div>
       )}
 

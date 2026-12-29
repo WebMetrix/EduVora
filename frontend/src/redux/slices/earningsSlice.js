@@ -40,7 +40,8 @@ const earningsSlice = createSlice({
             chartData: [],
             levelStats: [],
             commissions: [],
-            transactions: []
+            transactions: [],
+            commissionRules: []
         },
         loading: false,
         error: null,
@@ -53,7 +54,8 @@ const earningsSlice = createSlice({
                 chartData: [],
                 levelStats: [],
                 commissions: [],
-                transactions: []
+                transactions: [],
+                commissionRules: []
             };
             state.error = null;
         }

@@ -1,6 +1,7 @@
 import pool, { sql } from "../config/db.js";
 import logger from '../utils/logger.js';
 import { t } from '../utils/translation.js';
+import { buildAvatarUrl } from '../utils/avatarUrl.js';
 
 // Get Dynamic Network Tree
 export const getNetworkTree = async (req, res) => {
@@ -57,8 +58,8 @@ export const getNetworkTree = async (req, res) => {
 
         // 3. Helper to format a DB row into the exact JSON format expected by React UI
         const mapToNode = (row) => {
-            // Reconstruct full avatar path if it exists
-            const avatarUrl = row.ProfilePicturePath ? `${process.env.APP_URL}/avatars/${row.ProfilePicturePath}` : null;
+            // Reconstruct full avatar URL cleanly (handles UNC /UserData paths and relative paths)
+            const avatarUrl = buildAvatarUrl(row.ProfilePicturePath, row.FullName);
 
             // Format Joining Date (e.g., "20 May 2025")
             let joiningDateStr = '';

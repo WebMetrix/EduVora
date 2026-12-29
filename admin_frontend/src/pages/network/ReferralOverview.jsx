@@ -38,7 +38,7 @@ export default function ReferralOverview() {
 
         {/* Right: Breadcrumbs & Date Filter */}
         <div className="flex flex-col sm:items-end gap-2 shrink-0">
-          <nav className="flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap">
+          <nav className="hidden sm:flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap">
             <Link to="/dashboard" className="hover:text-indigo-600 transition-colors cursor-pointer">
               Dashboard
             </Link>

@@ -1,15 +1,15 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
-  ShoppingCart, FileText, RotateCcw, Clock, AlertTriangle, CheckCircle2, Info, AlertCircle, X
+  ShoppingCart, FileText, RotateCcw, Clock, AlertTriangle, CheckCircle2, X
 } from 'lucide-react';
 import OrderStatsCards from '../../components/orders/OrderStatsCards';
 import OrderFiltersCard from '../../components/orders/OrderFiltersCard';
 import OrdersTable from '../../components/orders/OrdersTable';
 import InvoicePreviewModal from '../../components/orders/InvoicePreviewModal';
 import OrderActionDetailsModal from '../../components/orders/OrderActionDetailsModal';
+import AdminToastPortal, { useAdminToast } from '../../components/common/AdminToastPortal';
 import {
   fetchOrdersList,
   fetchOrderDetails,
@@ -119,25 +119,14 @@ export default function OrderManagement({ defaultTab = 'orders' }) {
   const [pageSize, setPageSize] = useState(10);
   const [viewingOrder, setViewingOrder] = useState(null);
   const [viewingInvoice, setViewingInvoice] = useState(null);
-  const [toast, setToast] = useState(null);
-  const toastTimerRef = useRef(null);
-
-  const showToast = (type, message) => {
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setToast({ type, message });
-    toastTimerRef.current = setTimeout(() => setToast(null), 3500);
-  };
-
-  useEffect(() => () => {
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-  }, []);
+  const { toast, showToast, dismissToast } = useAdminToast(3500);
 
   useEffect(() => {
     if (error) {
       showToast('error', error);
       dispatch(clearOrderError());
     }
-  }, [error, dispatch]);
+  }, [error, dispatch, showToast]);
 
   // Fetch filtered/paginated orders & global KPIs whenever tab, filters, or pagination change
   useEffect(() => {
@@ -197,11 +186,14 @@ export default function OrderManagement({ defaultTab = 'orders' }) {
     }
   };
 
-  const handleOpenOrderDetails = (orderRow) => {
+  const handleOpenOrderDetails = async (orderRow) => {
     setViewingOrder(orderRow);
     const targetId = orderRow?.numericOrderId ?? orderRow?.id ?? orderRow?.orderId;
     if (targetId) {
-      dispatch(fetchOrderDetails(targetId));
+      const res = await dispatch(fetchOrderDetails(targetId));
+      if (!fetchOrderDetails.fulfilled.match(res)) {
+        showToast('error', res.payload || 'Failed to load order details.');
+      }
     }
   };
 
@@ -303,7 +295,7 @@ export default function OrderManagement({ defaultTab = 'orders' }) {
           })
         );
       } else {
-        showToast('info', res.payload || 'Unable to generate invoices.');
+        showToast('error', res.payload || 'Unable to generate invoices.');
       }
       return;
     }
@@ -338,39 +330,7 @@ export default function OrderManagement({ defaultTab = 'orders' }) {
 
   return (
     <div className="flex flex-col gap-4 sm:gap-5 animate-fade-in relative pb-1 sm:pb-2">
-      {/* Toast Notification (Portaled above Header & Modals) */}
-      {toast &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            className={`fixed top-16 sm:top-[68px] left-4 right-4 sm:left-auto sm:right-5 z-[10050] flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-xl border animate-slide-in-right max-w-md ${
-              toast.type === 'success'
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                : toast.type === 'error'
-                ? 'bg-rose-50 border-rose-200 text-rose-800'
-                : 'bg-indigo-50 border-indigo-200 text-indigo-800'
-            }`}
-          >
-            <div className="flex items-center gap-2 text-[12px] font-bold">
-              {toast.type === 'success' ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              ) : toast.type === 'error' ? (
-                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-              ) : (
-                <Info className="w-4 h-4 text-indigo-600 shrink-0" />
-              )}
-              <span>{toast.message}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setToast(null)}
-              className="p-0.5 rounded-md hover:bg-black/5 cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>,
-          document.body
-        )}
+      <AdminToastPortal toast={toast} onClose={dismissToast} />
 
       {/* Header + Breadcrumbs */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3">
@@ -383,7 +343,7 @@ export default function OrderManagement({ defaultTab = 'orders' }) {
           </p>
         </div>
 
-        <nav className="flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap shrink-0">
+        <nav className="hidden sm:flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap shrink-0">
           <Link to="/dashboard" className="hover:text-indigo-600 transition-colors cursor-pointer">
             Dashboard
           </Link>

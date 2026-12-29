@@ -38,6 +38,7 @@ export default function ContentUpdateDetailsModal({
   onClose,
   onEditContent,
   onCreateNewVersion,
+  onActionBlocked,
   zIndexClass = 'z-[10015]',
 }) {
   const [isWebsitePreviewOpen, setIsWebsitePreviewOpen] = useState(false);
@@ -374,6 +375,8 @@ export default function ContentUpdateDetailsModal({
                     if (linkedItem) {
                       onClose?.();
                       onEditContent?.(linkedItem);
+                    } else {
+                      onActionBlocked?.('Original content item could not be found.');
                     }
                   }}
                   className="w-full h-9.5 px-3 rounded-xl border border-indigo-200/90 bg-white hover:bg-indigo-50/70 hover:border-indigo-300 text-indigo-700 font-bold text-[12px] flex items-center justify-center gap-2 shadow-2xs transition-all cursor-pointer active:scale-98"
@@ -387,6 +390,8 @@ export default function ContentUpdateDetailsModal({
                   onClick={() => {
                     if (linkedItem) {
                       onCreateNewVersion?.(linkedItem);
+                    } else {
+                      onActionBlocked?.('Original content item could not be found.');
                     }
                   }}
                   className="w-full h-9.5 px-3 rounded-xl border border-indigo-200/90 bg-white hover:bg-indigo-50/70 hover:border-indigo-300 text-indigo-700 font-bold text-[12px] flex items-center justify-center gap-2 shadow-2xs transition-all cursor-pointer active:scale-98"

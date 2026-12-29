@@ -7,12 +7,20 @@ import AuditHistoryTable from '../../components/network/AuditHistoryTable';
 import AuditEventDetailsModal from '../../components/network/AuditEventDetailsModal';
 import DateRangePicker from '../../components/common/DateRangePicker';
 import CustomSelect from '../../components/common/CustomSelect';
-import { fetchReferralAuditHistory } from '../../redux/slices/networkSlice';
+import AdminToastPortal, { useAdminToast } from '../../components/common/AdminToastPortal';
+import { fetchReferralAuditHistory, clearNetworkError } from '../../redux/slices/networkSlice';
 
 export default function ReferralAuditHistory() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { auditHistory, loadingAudit, error } = useSelector((state) => state.network);
+  const { toast, showToast, dismissToast } = useAdminToast(3500);
+
+  useEffect(() => {
+    return () => {
+      dispatch(clearNetworkError());
+    };
+  }, [dispatch]);
 
   const [draftFilters, setDraftFilters] = useState({
     dateRange: null,
@@ -79,42 +87,51 @@ export default function ReferralAuditHistory() {
   };
 
   const handleExport = () => {
-    const headers = [
-      'Audit ID',
-      'Event Type',
-      'Member ID',
-      'Member Name',
-      'Sponsor',
-      'Event Source',
-      'Date',
-      'Time',
-      'Reason / Details',
-      'Status',
-    ];
-    const rows = [
-      headers.join(','),
-      ...normalizedEvents.map((e) =>
-        [
-          `"${e.id}"`,
-          `"${e.eventType}"`,
-          `"${e.memberId}"`,
-          `"${e.memberName}"`,
-          `"${e.sponsorPrimary} ${e.sponsorSub}".trim()`,
-          `"${e.sourceShort} ${e.sourceSub}".trim()`,
-          `"${e.date.replace(',', '')}"`,
-          `"${e.time}"`,
-          `"${e.reason}"`,
-          `"${e.status}"`,
-        ].join(',')
-      ),
-    ];
-    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `referral_audit_history_${exportFormat.toLowerCase()}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    if (normalizedEvents.length === 0) {
+      showToast('info', 'No audit events available to export.');
+      return;
+    }
+    try {
+      const headers = [
+        'Audit ID',
+        'Event Type',
+        'Member ID',
+        'Member Name',
+        'Sponsor',
+        'Event Source',
+        'Date',
+        'Time',
+        'Reason / Details',
+        'Status',
+      ];
+      const rows = [
+        headers.join(','),
+        ...normalizedEvents.map((e) =>
+          [
+            `"${e.id}"`,
+            `"${e.eventType}"`,
+            `"${e.memberId}"`,
+            `"${e.memberName}"`,
+            `"${e.sponsorPrimary} ${e.sponsorSub}".trim()`,
+            `"${e.sourceShort} ${e.sourceSub}".trim()`,
+            `"${e.date.replace(',', '')}"`,
+            `"${e.time}"`,
+            `"${e.reason}"`,
+            `"${e.status}"`,
+          ].join(',')
+        ),
+      ];
+      const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `referral_audit_history_${exportFormat.toLowerCase()}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+      showToast('success', 'Referral audit history CSV exported successfully.');
+    } catch {
+      showToast('error', 'Failed to export referral audit history CSV.');
+    }
   };
 
   return (
@@ -131,7 +148,7 @@ export default function ReferralAuditHistory() {
         </div>
 
         <div className="flex flex-col sm:items-end gap-2 shrink-0">
-          <nav className="flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap">
+          <nav className="hidden sm:flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap">
             <Link to="/dashboard" className="hover:text-indigo-600 transition-colors cursor-pointer">
               Dashboard
             </Link>
@@ -308,6 +325,7 @@ export default function ReferralAuditHistory() {
       <AuditHistoryTable
         events={normalizedEvents}
         onViewEvent={(ev) => setSelectedEvent(ev)}
+        onCopyId={(id) => showToast('success', `Copied audit ID ${id} to clipboard.`)}
         onNavigateMember={(row) =>
           navigate(`/network/referral-details?memberId=${encodeURIComponent(row?.memberId || '')}`)
         }
@@ -323,6 +341,7 @@ export default function ReferralAuditHistory() {
         isOpen={Boolean(selectedEvent)}
         onClose={() => setSelectedEvent(null)}
       />
+      <AdminToastPortal toast={toast} onClose={dismissToast} />
     </div>
   );
 }

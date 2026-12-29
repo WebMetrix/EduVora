@@ -330,7 +330,7 @@ export default function UserDistributionReportModal({ isOpen, onClose, onToast }
       }
       onToast?.('success', `Exported ${usersList.length} user record(s) as ${format}.`);
     } catch {
-      onToast?.('info', 'Unable to export report right now.');
+      onToast?.('error', 'Unable to export report right now.');
     }
   };
 

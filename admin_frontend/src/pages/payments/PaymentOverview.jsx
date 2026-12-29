@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -10,11 +9,12 @@ import {
   downloadPaymentInvoice,
   resendPaymentInvoice,
   clearSelectedPayment,
+  clearPaymentError,
 } from '../../redux/slices/paymentSlice';
 import {
-  CreditCard, ArrowLeftRight, ShieldCheck, RotateCcw, Layers, AlertTriangle,
-  CheckCircle2, Info, X
+  CreditCard, ArrowLeftRight, ShieldCheck, RotateCcw, Layers, AlertTriangle
 } from 'lucide-react';
+import AdminToastPortal, { useAdminToast } from '../../components/common/AdminToastPortal';
 import PaymentFiltersCard from '../../components/payments/PaymentFiltersCard';
 import PaymentStatsCards from '../../components/payments/PaymentStatsCards';
 import PaymentCharts from '../../components/payments/PaymentCharts';
@@ -92,6 +92,7 @@ export default function PaymentOverview({ defaultTab = 'overview' }) {
     detailsLoading,
     downloadingInvoice,
     resendingInvoice,
+    error,
   } = useSelector((state) => state.payment);
 
   const resolveTabFromPath = (pathname) => {
@@ -119,12 +120,14 @@ export default function PaymentOverview({ defaultTab = 'overview' }) {
   const [activePreviewTxn, setActivePreviewTxn] = useState(null);
   const [viewingOrder, setViewingOrder] = useState(null);
   const [viewingInvoice, setViewingInvoice] = useState(null);
-  const [toast, setToast] = useState(null);
+  const { toast, showToast, dismissToast } = useAdminToast(3500);
 
-  const showToast = (type, message) => {
-    setToast({ type, message });
-    setTimeout(() => setToast(null), 3500);
-  };
+  useEffect(() => {
+    if (error) {
+      showToast('error', error);
+      dispatch(clearPaymentError());
+    }
+  }, [error, dispatch, showToast]);
 
   // Load overview data when on Overview tab (or ensure package catalog loads)
   useEffect(() => {
@@ -173,7 +176,7 @@ export default function PaymentOverview({ defaultTab = 'overview' }) {
     if (resendPaymentInvoice.fulfilled.match(res) && res.payload?.success) {
       showToast('success', res.payload.message || `Invoice resent to ${txn.email}.`);
     } else {
-      showToast('info', res.payload || 'Unable to resend invoice email.');
+      showToast('error', res.payload || 'Unable to resend invoice email.');
     }
   };
 
@@ -189,7 +192,7 @@ export default function PaymentOverview({ defaultTab = 'overview' }) {
     if (downloadPaymentInvoice.fulfilled.match(res)) {
       showToast('success', `Downloaded invoice ${txn.invoiceNo || txn.orderId}.`);
     } else {
-      showToast('info', res.payload || 'Invoice PDF file is not available on disk.');
+      showToast('error', res.payload || 'Invoice PDF file is not available on disk.');
     }
   };
 
@@ -213,7 +216,7 @@ export default function PaymentOverview({ defaultTab = 'overview' }) {
         dispatch(fetchPaymentTransactions({ tabMode: activeTab, page: 1, limit: 10 }));
       }
     } else {
-      showToast('info', res.payload || 'Unable to initiate refund for this payment.');
+      showToast('error', res.payload || 'Unable to initiate refund for this payment.');
     }
   };
 
@@ -224,35 +227,7 @@ export default function PaymentOverview({ defaultTab = 'overview' }) {
 
   return (
     <div className="flex flex-col gap-4 sm:gap-5 animate-fade-in relative pb-1 sm:pb-2">
-      {/* Toast Notification (Portaled to document.body above Header & Modals) */}
-      {toast &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            className={`fixed top-16 sm:top-[68px] left-4 right-4 sm:left-auto sm:right-5 z-[10050] flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-xl border animate-slide-in-right max-w-md ${
-              toast.type === 'success'
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                : 'bg-indigo-50 border-indigo-200 text-indigo-800'
-            }`}
-          >
-            <div className="flex items-center gap-2 text-[12px] font-bold">
-              {toast.type === 'success' ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-              ) : (
-                <Info className="w-4 h-4 text-indigo-600 shrink-0" />
-              )}
-              <span>{toast.message}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setToast(null)}
-              className="p-0.5 rounded-md hover:bg-black/5 cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>,
-          document.body
-        )}
+      <AdminToastPortal toast={toast} onClose={dismissToast} />
 
       {/* Header + Breadcrumbs */}
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 sm:gap-3">
@@ -265,7 +240,7 @@ export default function PaymentOverview({ defaultTab = 'overview' }) {
           </p>
         </div>
 
-        <nav className="flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap shrink-0">
+        <nav className="hidden sm:flex items-center gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12.5px] font-medium text-slate-500 flex-wrap shrink-0">
           <Link to="/dashboard" className="hover:text-indigo-600 transition-colors cursor-pointer">
             Dashboard
           </Link>
