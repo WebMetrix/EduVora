@@ -134,11 +134,11 @@ export function AudioBookDetailsModal({ book, isOpen, onClose, onEdit, onConvert
       <div className="space-y-4 text-[12.5px]">
         <div className="flex items-center gap-3.5 bg-white rounded-xl p-3.5 border border-slate-200/80 shadow-2xs">
           <AudioBookCoverTile book={book} size="lg" />
-          <div>
+          <div className="min-w-0 flex-1">
             <span className="inline-flex px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-[11px] font-bold">
               {book.code}
             </span>
-            <h3 className="text-[16px] font-black text-slate-900 mt-0.5">{book.title}</h3>
+            <h3 className="text-[16px] font-black text-slate-900 mt-0.5 [overflow-wrap:anywhere]">{book.title}</h3>
             <span className="inline-flex mt-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/70">
               {book.category}
             </span>

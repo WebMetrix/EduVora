@@ -317,11 +317,10 @@ export function AudioBookFormModal({ isOpen, onClose, initialBook, ebooks = [], 
                   type="button"
                   onClick={() => setForm({ ...form, coverTheme: t.id })}
                   title={t.label}
-                  className={`p-1.5 rounded-xl border flex items-center justify-center cursor-pointer transition-all ${
-                    selected
-                      ? 'border-indigo-600 bg-indigo-50 ring-2 ring-indigo-500/20'
-                      : 'border-slate-200 hover:border-indigo-300'
-                  }`}
+                  className={`p-1.5 rounded-xl border flex items-center justify-center cursor-pointer transition-all ${selected
+                    ? 'border-indigo-600 bg-indigo-50 ring-2 ring-indigo-500/20'
+                    : 'border-slate-200 hover:border-indigo-300'
+                    }`}
                 >
                   <span
                     className={`w-8 h-8 rounded-lg bg-linear-to-br ${t.gradient} flex items-center justify-center`}

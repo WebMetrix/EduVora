@@ -20,8 +20,6 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import {
-  CATALOG_EBOOKS,
-  CATALOG_AUDIO,
   PackageBadgeTile,
 } from './packageCatalogConfig';
 
@@ -52,8 +50,8 @@ export function PackageDetailsModal({ pkg, isOpen, onClose, onEdit, onToast }) {
   const displayTags = pkg.allTags?.length
     ? pkg.allTags
     : pkg.tags?.length
-    ? pkg.tags
-    : [];
+      ? pkg.tags
+      : [];
   const categoryLabel = pkg.category || 'Skill Development';
   const levelLabel = pkg.difficulty || 'Intermediate';
   const detailedDesc = pkg.detailedDescription || pkg.description || '-';
@@ -72,12 +70,12 @@ export function PackageDetailsModal({ pkg, isOpen, onClose, onEdit, onToast }) {
   const activityEntries = Array.isArray(pkg.activity) && pkg.activity.length > 0
     ? pkg.activity
     : [
-        {
-          date: '-',
-          actor: 'System',
-          action: `Package ${pkg.code} loaded with ${totalProducts} mapped product(s)`,
-        },
-      ];
+      {
+        date: '-',
+        actor: 'System',
+        action: `Package ${pkg.code} loaded with ${totalProducts} mapped product(s)`,
+      },
+    ];
 
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-end md:items-center justify-center p-0 md:p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity">
@@ -124,16 +122,14 @@ export function PackageDetailsModal({ pkg, isOpen, onClose, onEdit, onToast }) {
                       {pkg.code}
                     </span>
                     <span
-                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border ${
-                        pkg.active
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200/70'
-                          : 'bg-slate-100 text-slate-600 border-slate-200'
-                      }`}
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border ${pkg.active
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200/70'
+                        : 'bg-slate-100 text-slate-600 border-slate-200'
+                        }`}
                     >
                       <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          pkg.active ? 'bg-emerald-500' : 'bg-slate-400'
-                        }`}
+                        className={`w-1.5 h-1.5 rounded-full ${pkg.active ? 'bg-emerald-500' : 'bg-slate-400'
+                          }`}
                       />
                       {pkg.active ? 'Active' : 'Inactive'}
                     </span>
@@ -194,11 +190,10 @@ export function PackageDetailsModal({ pkg, isOpen, onClose, onEdit, onToast }) {
                     key={t.id}
                     type="button"
                     onClick={() => setDetailTab(t.id)}
-                    className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-[11.5px] font-bold transition-all duration-200 cursor-pointer whitespace-nowrap ${
-                      active
-                        ? 'bg-indigo-600 border-indigo-600 text-white shadow-xs shadow-indigo-600/20'
-                        : 'bg-white border-slate-200/90 text-slate-700 hover:border-indigo-300 hover:text-indigo-600 hover:-translate-y-0.5'
-                    }`}
+                    className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border text-[11.5px] font-bold transition-all duration-200 cursor-pointer whitespace-nowrap ${active
+                      ? 'bg-indigo-600 border-indigo-600 text-white shadow-xs shadow-indigo-600/20'
+                      : 'bg-white border-slate-200/90 text-slate-700 hover:border-indigo-300 hover:text-indigo-600 hover:-translate-y-0.5'
+                      }`}
                   >
                     <TabIcon className="w-3.5 h-3.5 shrink-0" />
                     <span>{t.label}</span>
@@ -222,9 +217,9 @@ export function PackageDetailsModal({ pkg, isOpen, onClose, onEdit, onToast }) {
                     { k: 'Difficulty Level', v: levelLabel },
                     { k: 'Short Description', v: pkg.description },
                     { k: 'Detailed Description', v: detailedDesc },
-                    { k: 'Tags', v: displayTags.join(', ') },
-                    { k: 'Created On', v: '10 Oct 2026, 11:20 AM' },
-                    { k: 'Last Updated', v: '12 Oct 2026, 03:45 PM' },
+                    { k: 'Tags', v: displayTags.length > 0 ? displayTags.join(', ') : '-' },
+                    { k: 'Courses Linked', v: `${pkg.coursesCount || 0} Course(s)` },
+                    { k: 'Last Updated', v: pkg.updatedOn && pkg.updatedOn !== '-' ? pkg.updatedOn : '-' },
                   ].map((row) => (
                     <div
                       key={row.k}
@@ -235,9 +230,8 @@ export function PackageDetailsModal({ pkg, isOpen, onClose, onEdit, onToast }) {
                       </span>
                       <span className="col-span-1 text-center text-slate-400 font-bold">:</span>
                       <span
-                        className={`col-span-6 sm:col-span-7 text-slate-700 leading-snug ${
-                          row.bold ? 'font-bold text-slate-900' : 'font-medium'
-                        }`}
+                        className={`col-span-6 sm:col-span-7 text-slate-700 leading-snug ${row.bold ? 'font-bold text-slate-900' : 'font-medium'
+                          }`}
                       >
                         {row.v}
                       </span>
@@ -254,28 +248,35 @@ export function PackageDetailsModal({ pkg, isOpen, onClose, onEdit, onToast }) {
                   <div className="flex items-center gap-3.5 pt-3">
                     <PackageBadgeTile pkg={pkg} size="lg" />
                     <div className="flex-1 min-w-0 space-y-1 text-[11.5px]">
-                      <div className="grid grid-cols-12 gap-1">
-                        <span className="col-span-5 font-bold text-slate-700">File Name</span>
-                        <span className="col-span-1 text-slate-400">:</span>
-                        <span className="col-span-6 text-slate-800 font-medium truncate">
-                          {slugName}.jpg
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-12 gap-1">
-                        <span className="col-span-5 font-bold text-slate-700">Format</span>
-                        <span className="col-span-1 text-slate-400">:</span>
-                        <span className="col-span-6 text-slate-800 font-medium">JPG</span>
-                      </div>
-                      <div className="grid grid-cols-12 gap-1">
-                        <span className="col-span-5 font-bold text-slate-700">Size</span>
-                        <span className="col-span-1 text-slate-400">:</span>
-                        <span className="col-span-6 text-slate-800 font-medium">245 KB</span>
-                      </div>
-                      <div className="grid grid-cols-12 gap-1">
-                        <span className="col-span-5 font-bold text-slate-700">Dimension</span>
-                        <span className="col-span-1 text-slate-400">:</span>
-                        <span className="col-span-6 text-slate-800 font-medium">400 × 400 px</span>
-                      </div>
+                      {pkg.coverImagePath ? (
+                        <>
+                          <div className="grid grid-cols-12 gap-1">
+                            <span className="col-span-5 font-bold text-slate-700">File Name</span>
+                            <span className="col-span-1 text-slate-400">:</span>
+                            <span className="col-span-6 text-slate-800 font-medium truncate">
+                              {pkg.coverImagePath.split(/[\\/]/).pop() || `${slugName}.jpg`}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-12 gap-1">
+                            <span className="col-span-5 font-bold text-slate-700">Type</span>
+                            <span className="col-span-1 text-slate-400">:</span>
+                            <span className="col-span-6 text-slate-800 font-medium">Uploaded Cover Image</span>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="grid grid-cols-12 gap-1">
+                            <span className="col-span-5 font-bold text-slate-700">Display</span>
+                            <span className="col-span-1 text-slate-400">:</span>
+                            <span className="col-span-6 text-slate-800 font-medium">Default Theme Badge</span>
+                          </div>
+                          <div className="grid grid-cols-12 gap-1">
+                            <span className="col-span-5 font-bold text-slate-700">Theme</span>
+                            <span className="col-span-1 text-slate-400">:</span>
+                            <span className="col-span-6 text-slate-800 font-medium capitalize">{pkg.theme || 'purple'}</span>
+                          </div>
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -292,9 +293,8 @@ export function PackageDetailsModal({ pkg, isOpen, onClose, onEdit, onToast }) {
                       </span>
                       <span className="col-span-1 text-slate-400">:</span>
                       <span
-                        className={`col-span-6 font-bold ${
-                          pkg.active ? 'text-emerald-700' : 'text-rose-600'
-                        }`}
+                        className={`col-span-6 font-bold ${pkg.active ? 'text-emerald-700' : 'text-rose-600'
+                          }`}
                       >
                         {pkg.active ? 'Active' : 'Inactive'}
                       </span>
@@ -344,7 +344,7 @@ export function PackageDetailsModal({ pkg, isOpen, onClose, onEdit, onToast }) {
                       </span>
                       <span className="col-span-1 text-slate-400">:</span>
                       <span className="col-span-6 font-semibold text-slate-800">
-                        10 Oct 2026 – No End Date
+                        {pkg.accessDuration || 'Lifetime Access'}
                       </span>
                     </div>
                   </div>

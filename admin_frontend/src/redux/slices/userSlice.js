@@ -357,6 +357,7 @@ const userSlice = createSlice({
       // Instant Avatar Scan & Upload
       .addCase(updateUserPicture.pending, (state) => {
         state.uploadingAvatar = true;
+        state.error = null;
       })
       .addCase(updateUserPicture.fulfilled, (state, action) => {
         state.uploadingAvatar = false;
@@ -367,8 +368,9 @@ const userSlice = createSlice({
           };
         }
       })
-      .addCase(updateUserPicture.rejected, (state) => {
+      .addCase(updateUserPicture.rejected, (state, action) => {
         state.uploadingAvatar = false;
+        state.error = action.payload;
       })
       // KYC Submissions
       .addCase(fetchKycSubmissions.pending, (state) => {

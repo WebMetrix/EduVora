@@ -167,11 +167,10 @@ export default function ContentAccessSection({
           <button
             type="button"
             onClick={() => setSubTab('mapping')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-[12px] sm:text-[12.5px] font-bold transition-all duration-200 cursor-pointer whitespace-nowrap ${
-              subTab === 'mapping'
-                ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm shadow-indigo-600/20'
-                : 'bg-white/90 border-slate-200/80 text-slate-700 hover:border-indigo-300 hover:text-indigo-600 hover:-translate-y-0.5 hover:shadow-xs'
-            }`}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-[12px] sm:text-[12.5px] font-bold transition-all duration-200 cursor-pointer whitespace-nowrap ${subTab === 'mapping'
+              ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm shadow-indigo-600/20'
+              : 'bg-white/90 border-slate-200/80 text-slate-700 hover:border-indigo-300 hover:text-indigo-600 hover:-translate-y-0.5 hover:shadow-xs'
+              }`}
           >
             <Layers className="w-4 h-4 shrink-0" />
             <span>Access Mapping</span>
@@ -180,11 +179,10 @@ export default function ContentAccessSection({
           <button
             type="button"
             onClick={() => setSubTab('ebook')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-[12px] sm:text-[12.5px] font-bold transition-all duration-200 cursor-pointer whitespace-nowrap ${
-              subTab === 'ebook'
-                ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm shadow-indigo-600/20'
-                : 'bg-white/90 border-slate-200/80 text-slate-700 hover:border-indigo-300 hover:text-indigo-600 hover:-translate-y-0.5 hover:shadow-xs'
-            }`}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-[12px] sm:text-[12.5px] font-bold transition-all duration-200 cursor-pointer whitespace-nowrap ${subTab === 'ebook'
+              ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm shadow-indigo-600/20'
+              : 'bg-white/90 border-slate-200/80 text-slate-700 hover:border-indigo-300 hover:text-indigo-600 hover:-translate-y-0.5 hover:shadow-xs'
+              }`}
           >
             <BookOpen className="w-4 h-4 shrink-0" />
             <span>eBook Access</span>
@@ -193,11 +191,10 @@ export default function ContentAccessSection({
           <button
             type="button"
             onClick={() => setSubTab('audio')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-[12px] sm:text-[12.5px] font-bold transition-all duration-200 cursor-pointer whitespace-nowrap ${
-              subTab === 'audio'
-                ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm shadow-indigo-600/20'
-                : 'bg-white/90 border-slate-200/80 text-slate-700 hover:border-indigo-300 hover:text-indigo-600 hover:-translate-y-0.5 hover:shadow-xs'
-            }`}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-[12px] sm:text-[12.5px] font-bold transition-all duration-200 cursor-pointer whitespace-nowrap ${subTab === 'audio'
+              ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm shadow-indigo-600/20'
+              : 'bg-white/90 border-slate-200/80 text-slate-700 hover:border-indigo-300 hover:text-indigo-600 hover:-translate-y-0.5 hover:shadow-xs'
+              }`}
           >
             <Headphones className="w-4 h-4 shrink-0" />
             <span>Audio Book Access</span>
@@ -357,16 +354,14 @@ export default function ContentAccessSection({
                           <button
                             type="button"
                             onClick={() => toggleStatus(row)}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${
-                              row.active
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80 hover:bg-emerald-100/70'
-                                : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200/70'
-                            }`}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${row.active
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80 hover:bg-emerald-100/70'
+                              : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200/70'
+                              }`}
                           >
                             <span
-                              className={`w-1.5 h-1.5 rounded-full ${
-                                row.active ? 'bg-emerald-500' : 'bg-slate-400'
-                              }`}
+                              className={`w-1.5 h-1.5 rounded-full ${row.active ? 'bg-emerald-500' : 'bg-slate-400'
+                                }`}
                             />
                             <span>{row.active ? 'Active' : 'Inactive'}</span>
                           </button>
@@ -440,16 +435,14 @@ export default function ContentAccessSection({
                       <button
                         type="button"
                         onClick={() => toggleStatus(row)}
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border shrink-0 cursor-pointer ${
-                          row.active
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
-                            : 'bg-slate-100 text-slate-600 border-slate-200'
-                        }`}
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border shrink-0 cursor-pointer ${row.active
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
+                          : 'bg-slate-100 text-slate-600 border-slate-200'
+                          }`}
                       >
                         <span
-                          className={`w-1.5 h-1.5 rounded-full ${
-                            row.active ? 'bg-emerald-500' : 'bg-slate-400'
-                          }`}
+                          className={`w-1.5 h-1.5 rounded-full ${row.active ? 'bg-emerald-500' : 'bg-slate-400'
+                            }`}
                         />
                         {row.active ? 'Active' : 'Inactive'}
                       </button>
@@ -543,11 +536,10 @@ export default function ContentAccessSection({
                       key={p}
                       type="button"
                       onClick={() => setPage(p)}
-                      className={`w-7 h-7 rounded-lg text-[11.5px] font-bold cursor-pointer ${
-                        safePage === p
-                          ? 'bg-indigo-600 text-white shadow-xs'
-                          : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                      }`}
+                      className={`w-7 h-7 rounded-lg text-[11.5px] font-bold cursor-pointer ${safePage === p
+                        ? 'bg-indigo-600 text-white shadow-xs'
+                        : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                        }`}
                     >
                       {p}
                     </button>
@@ -631,11 +623,10 @@ export default function ContentAccessSection({
                                     packageId: pkg.packageId,
                                   })
                                 }
-                                className={`w-7 h-7 rounded-lg border inline-flex items-center justify-center cursor-pointer transition-colors ${
-                                  enabled
-                                    ? 'bg-emerald-50 border-emerald-200 text-emerald-600'
-                                    : 'bg-slate-50 border-slate-200 text-slate-300'
-                                }`}
+                                className={`w-7 h-7 rounded-lg border inline-flex items-center justify-center cursor-pointer transition-colors ${enabled
+                                  ? 'bg-emerald-50 border-emerald-200 text-emerald-600'
+                                  : 'bg-slate-50 border-slate-200 text-slate-300'
+                                  }`}
                               >
                                 <Check className="w-3.5 h-3.5" />
                               </button>
@@ -651,11 +642,10 @@ export default function ContentAccessSection({
                                 current: extraEnabled,
                               })
                             }
-                            className={`w-7 h-7 rounded-lg border inline-flex items-center justify-center cursor-pointer transition-colors ${
-                              extraEnabled
-                                ? 'bg-emerald-50 border-emerald-200 text-emerald-600'
-                                : 'bg-slate-50 border-slate-200 text-slate-300'
-                            }`}
+                            className={`w-7 h-7 rounded-lg border inline-flex items-center justify-center cursor-pointer transition-colors ${extraEnabled
+                              ? 'bg-emerald-50 border-emerald-200 text-emerald-600'
+                              : 'bg-slate-50 border-slate-200 text-slate-300'
+                              }`}
                           >
                             <Check className="w-3.5 h-3.5" />
                           </button>
@@ -693,11 +683,10 @@ export default function ContentAccessSection({
                               packageId: pkg.packageId,
                             })
                           }
-                          className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer ${
-                            enabled
-                              ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                              : 'bg-white border-slate-200 text-slate-400'
-                          }`}
+                          className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer ${enabled
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                            : 'bg-white border-slate-200 text-slate-400'
+                            }`}
                         >
                           {enabled ? '✓ ' : ''}
                           {pkg.shortName || pkg.packageName}
@@ -712,11 +701,10 @@ export default function ContentAccessSection({
                           current: extraEnabled,
                         })
                       }
-                      className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer ${
-                        extraEnabled
-                          ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                          : 'bg-white border-slate-200 text-slate-400'
-                      }`}
+                      className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer ${extraEnabled
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                        : 'bg-white border-slate-200 text-slate-400'
+                        }`}
                     >
                       {extraEnabled ? '✓ ' : ''}
                       {subTab === 'ebook' ? 'PDF Download' : 'Offline Audio'}

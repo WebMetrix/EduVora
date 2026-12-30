@@ -66,17 +66,18 @@ export function EbookCoverTile({ book, size = 'md' }) {
   const theme =
     EBOOK_COVER_THEMES.find((t) => t.id === book.coverTheme) || EBOOK_COVER_THEMES[0];
   const CoverIcon = theme.Icon;
-  const dims = size === 'lg' ? 'w-20 h-24 rounded-xl p-2' : 'w-14 h-16 rounded-xl p-1.5';
+  const dims = size === 'lg' ? 'w-20 h-24 rounded-xl p-2' : 'w-12 h-14 rounded-xl p-1.5';
   const iconDims = size === 'lg' ? 'w-6 h-6' : 'w-4 h-4';
+  const coverLabel = String(book.title || '').replace(/_/g, ' ').trim();
 
   return (
     <div
       className={`${dims} shrink-0 bg-linear-to-br ${theme.gradient} flex flex-col items-center justify-between text-center shadow-md border border-white/20 select-none overflow-hidden`}
     >
-      <span className="text-[8.5px] font-black text-white leading-[1.08] line-clamp-2 mt-0.5 tracking-tight">
-        {book.title}
+      <span className="w-full text-[8px] font-black text-white leading-[1.1] line-clamp-2 [overflow-wrap:anywhere] mt-0.5 tracking-tight">
+        {coverLabel}
       </span>
-      <CoverIcon className={`${iconDims} ${theme.accent} drop-shadow-sm mb-0.5`} />
+      <CoverIcon className={`${iconDims} ${theme.accent} drop-shadow-sm mb-0.5 shrink-0`} />
     </div>
   );
 }

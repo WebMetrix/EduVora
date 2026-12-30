@@ -33,12 +33,12 @@ export function AccessPackageIcon({ packageName = '' }) {
   const key = ACCESS_PACKAGE_META[packageName]
     ? packageName
     : lower.includes('silver')
-    ? 'Growth Package'
-    : lower.includes('gold')
-    ? 'Pro Package'
-    : lower.includes('diamond')
-    ? 'Elite Package'
-    : 'Starter Package';
+      ? 'Growth Package'
+      : lower.includes('gold')
+        ? 'Pro Package'
+        : lower.includes('diamond')
+          ? 'Elite Package'
+          : 'Starter Package';
   const meta = ACCESS_PACKAGE_META[key] || ACCESS_PACKAGE_META['Starter Package'];
   const Icon = meta.Icon;
   return (

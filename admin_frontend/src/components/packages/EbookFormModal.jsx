@@ -312,11 +312,10 @@ export function EbookFormModal({ isOpen, onClose, initialBook, courses = [], onS
                   key={t.id}
                   type="button"
                   onClick={() => setForm({ ...form, coverTheme: t.id })}
-                  className={`p-2 rounded-xl border flex flex-col items-center gap-1 cursor-pointer transition-all ${
-                    selected
-                      ? 'border-indigo-600 bg-indigo-50/70 ring-2 ring-indigo-500/20'
-                      : 'border-slate-200 hover:border-indigo-300'
-                  }`}
+                  className={`p-2 rounded-xl border flex flex-col items-center gap-1 cursor-pointer transition-all ${selected
+                    ? 'border-indigo-600 bg-indigo-50/70 ring-2 ring-indigo-500/20'
+                    : 'border-slate-200 hover:border-indigo-300'
+                    }`}
                 >
                   <span
                     className={`w-8 h-8 rounded-lg bg-linear-to-br ${t.gradient} flex items-center justify-center`}

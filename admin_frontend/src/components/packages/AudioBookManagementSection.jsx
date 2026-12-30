@@ -338,18 +338,18 @@ export default function AudioBookManagementSection({
         <div className="hidden lg:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-indigo-100/70 bg-slate-50/80 text-[11.5px] font-bold text-slate-700">
-                <th className="py-3 pl-5 pr-2 w-10">#</th>
-                <th className="py-3 px-3">Audio Book</th>
-                <th className="py-3 px-2.5">Code</th>
-                <th className="py-3 px-2.5 text-center">Category</th>
-                <th className="py-3 px-2.5 text-center">Language</th>
-                <th className="py-3 px-2.5">Duration</th>
-                <th className="py-3 px-2.5">File Size</th>
-                <th className="py-3 px-2.5 text-center">Visibility</th>
-                <th className="py-3 px-2.5 text-center">Featured</th>
-                <th className="py-3 px-2.5 text-center">Status</th>
-                <th className="py-3 pl-2.5 pr-5 text-center">Actions</th>
+              <tr className="border-b border-indigo-100/70 bg-slate-50/80 text-[11px] font-bold text-slate-700">
+                <th className="py-3 pl-3.5 pr-1.5 w-8">#</th>
+                <th className="py-3 px-2 w-[210px] max-w-[210px]">Audio Book</th>
+                <th className="py-3 px-1.5">Code</th>
+                <th className="py-3 px-1.5 text-center">Category</th>
+                <th className="py-3 px-1.5 text-center">Language</th>
+                <th className="py-3 px-1.5">Duration</th>
+                <th className="py-3 px-1.5">File Size</th>
+                <th className="py-3 px-1.5 text-center">Visibility</th>
+                <th className="py-3 px-1.5 text-center">Featured</th>
+                <th className="py-3 px-1.5 text-center">Status</th>
+                <th className="py-3 pl-1.5 pr-3.5 text-center">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-[12px]">
@@ -373,16 +373,19 @@ export default function AudioBookManagementSection({
                       key={`${book.id}-${rowNum}`}
                       className="hover:bg-indigo-50/30 transition-colors"
                     >
-                      <td className="py-3 pl-5 pr-2 font-bold text-slate-700">{rowNum}</td>
+                      <td className="py-3 pl-3.5 pr-1.5 font-bold text-slate-700">{rowNum}</td>
 
-                      <td className="py-3 px-3 max-w-[270px]">
-                        <div className="flex items-center gap-3">
+                      <td className="py-3 px-2 w-[210px] max-w-[210px] overflow-hidden">
+                        <div className="flex items-center gap-2.5 min-w-0 w-full">
                           <AudioBookCoverTile book={book} />
-                          <div className="min-w-0">
-                            <h4 className="text-[13px] font-black text-indigo-700 leading-tight truncate">
+                          <div className="min-w-0 flex-1 overflow-hidden">
+                            <h4
+                              title={book.title}
+                              className="text-[12.5px] font-black text-indigo-700 leading-tight line-clamp-2 [overflow-wrap:anywhere]"
+                            >
                               {book.title}
                             </h4>
-                            <p className="text-[11px] text-slate-500 mt-0.5 leading-snug line-clamp-1">
+                            <p className="text-[11px] text-slate-500 mt-0.5 leading-snug line-clamp-1 [overflow-wrap:anywhere]">
                               {book.conversionStatus && book.conversionStatus !== 'COMPLETED'
                                 ? `Worker: ${book.conversionStatus}`
                                 : book.description || book.ebookTitle}
@@ -391,36 +394,36 @@ export default function AudioBookManagementSection({
                         </div>
                       </td>
 
-                      <td className="py-3 px-2.5 font-bold text-slate-800 whitespace-nowrap">
+                      <td className="py-3 px-1.5 font-bold text-slate-800 whitespace-nowrap">
                         {book.code}
                       </td>
 
-                      <td className="py-3 px-2.5 text-center whitespace-nowrap">
-                        <span className="inline-flex px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70 text-[11px] font-bold">
+                      <td className="py-3 px-1.5 text-center whitespace-nowrap">
+                        <span className="inline-flex px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70 text-[10.5px] font-bold">
                           {book.category}
                         </span>
                       </td>
 
-                      <td className="py-3 px-2.5 text-center font-medium text-slate-700 whitespace-nowrap">
+                      <td className="py-3 px-1.5 text-center font-medium text-slate-700 whitespace-nowrap">
                         {book.language}
                       </td>
 
-                      <td className="py-3 px-2.5 whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 tabular-nums">
+                      <td className="py-3 px-1.5 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1 font-semibold text-slate-700 tabular-nums">
                           <Clock className="w-3.5 h-3.5 text-indigo-500" />
                           {book.duration}
                         </span>
                       </td>
 
-                      <td className="py-3 px-2.5 font-semibold text-slate-700 whitespace-nowrap">
+                      <td className="py-3 px-1.5 font-semibold text-slate-700 whitespace-nowrap">
                         {book.fileSize}
                       </td>
 
-                      <td className="py-3 px-2.5 text-center whitespace-nowrap">
+                      <td className="py-3 px-1.5 text-center whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => toggleField(book, 'visible')}
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold border cursor-pointer transition-colors ${
                             book.visible
                               ? 'bg-indigo-50 text-indigo-700 border-indigo-200/80 hover:bg-indigo-100/70'
                               : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200/70'
@@ -431,11 +434,11 @@ export default function AudioBookManagementSection({
                         </button>
                       </td>
 
-                      <td className="py-3 px-2.5 text-center whitespace-nowrap">
+                      <td className="py-3 px-1.5 text-center whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => toggleField(book, 'featured')}
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold border cursor-pointer transition-colors ${
                             book.featured
                               ? 'bg-indigo-50 text-indigo-700 border-indigo-200/80 hover:bg-indigo-100/70'
                               : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
@@ -450,11 +453,11 @@ export default function AudioBookManagementSection({
                         </button>
                       </td>
 
-                      <td className="py-3 px-2.5 text-center whitespace-nowrap">
+                      <td className="py-3 px-1.5 text-center whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => toggleField(book, 'active')}
-                          className={`inline-flex px-3 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${
+                          className={`inline-flex px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border cursor-pointer transition-colors ${
                             book.active
                               ? 'bg-emerald-50 text-emerald-700 border-emerald-200/80 hover:bg-emerald-100/70'
                               : 'bg-amber-50 text-amber-700 border-amber-200/80 hover:bg-amber-100/70'
@@ -464,13 +467,13 @@ export default function AudioBookManagementSection({
                         </button>
                       </td>
 
-                      <td className="py-3 pl-2.5 pr-5 text-center whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
+                      <td className="py-3 pl-1.5 pr-3.5 text-center whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
                             onClick={() => setEditingBook(book)}
                             title="Edit Audio Book"
-                            className="w-7.5 h-7.5 rounded-lg border border-indigo-200/80 bg-white hover:bg-indigo-50 text-indigo-600 inline-flex items-center justify-center shadow-2xs cursor-pointer transition-colors"
+                            className="w-7 h-7 rounded-lg border border-indigo-200/80 bg-white hover:bg-indigo-50 text-indigo-600 inline-flex items-center justify-center shadow-2xs cursor-pointer transition-colors"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
@@ -478,7 +481,7 @@ export default function AudioBookManagementSection({
                             type="button"
                             onClick={() => setViewingBook(book)}
                             title="View Audio Book"
-                            className="w-7.5 h-7.5 rounded-lg border border-indigo-200/80 bg-white hover:bg-indigo-50 text-indigo-600 inline-flex items-center justify-center shadow-2xs cursor-pointer transition-colors"
+                            className="w-7 h-7 rounded-lg border border-indigo-200/80 bg-white hover:bg-indigo-50 text-indigo-600 inline-flex items-center justify-center shadow-2xs cursor-pointer transition-colors"
                           >
                             <Eye className="w-3.5 h-3.5" />
                           </button>
@@ -487,7 +490,7 @@ export default function AudioBookManagementSection({
                               type="button"
                               onClick={() => handleConvertAudio(book)}
                               title="Generate AI Audio from PDF"
-                              className="w-7.5 h-7.5 rounded-lg border border-emerald-200/80 bg-white hover:bg-emerald-50 text-emerald-600 inline-flex items-center justify-center shadow-2xs cursor-pointer transition-colors"
+                              className="w-7 h-7 rounded-lg border border-emerald-200/80 bg-white hover:bg-emerald-50 text-emerald-600 inline-flex items-center justify-center shadow-2xs cursor-pointer transition-colors"
                             >
                               <Sparkles className="w-3.5 h-3.5" />
                             </button>
@@ -496,7 +499,7 @@ export default function AudioBookManagementSection({
                             type="button"
                             onClick={() => handleDuplicate(book)}
                             title="Duplicate Audio Book"
-                            className="w-7.5 h-7.5 rounded-lg border border-indigo-200/80 bg-white hover:bg-indigo-50 text-indigo-600 inline-flex items-center justify-center shadow-2xs cursor-pointer transition-colors"
+                            className="w-7 h-7 rounded-lg border border-indigo-200/80 bg-white hover:bg-indigo-50 text-indigo-600 inline-flex items-center justify-center shadow-2xs cursor-pointer transition-colors"
                           >
                             <Copy className="w-3.5 h-3.5" />
                           </button>
@@ -504,7 +507,7 @@ export default function AudioBookManagementSection({
                             type="button"
                             onClick={() => setDeletingBook(book)}
                             title="Delete Audio Book"
-                            className="w-7.5 h-7.5 rounded-lg border border-rose-200/80 bg-white hover:bg-rose-50 text-rose-500 inline-flex items-center justify-center shadow-2xs cursor-pointer transition-colors"
+                            className="w-7 h-7 rounded-lg border border-rose-200/80 bg-white hover:bg-rose-50 text-rose-500 inline-flex items-center justify-center shadow-2xs cursor-pointer transition-colors"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -535,15 +538,15 @@ export default function AudioBookManagementSection({
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="flex items-start gap-3 min-w-0">
                       <AudioBookCoverTile book={book} />
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1 overflow-hidden">
                         <div className="flex items-center gap-1.5">
                           <span className="text-[10.5px] font-bold text-slate-400">#{rowNum}</span>
                           <span className="text-[11px] font-bold text-slate-700">{book.code}</span>
                         </div>
-                        <h4 className="text-[13.5px] font-black text-indigo-700 mt-0.5 leading-tight">
+                        <h4 className="text-[13.5px] font-black text-indigo-700 mt-0.5 leading-tight line-clamp-2 [overflow-wrap:anywhere]">
                           {book.title}
                         </h4>
-                        <p className="text-[11.5px] text-slate-600 mt-0.5 line-clamp-2">
+                        <p className="text-[11.5px] text-slate-600 mt-0.5 line-clamp-2 [overflow-wrap:anywhere]">
                           {book.description || book.ebookTitle}
                         </p>
                       </div>
