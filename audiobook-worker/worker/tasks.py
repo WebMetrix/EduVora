@@ -1,7 +1,7 @@
 import re
 from worker.celery_app import celery_app
 from worker.config import OUTPUT_BASE_DIR, TTS_VOICE, TTS_RATE
-from worker.db import update_job_status
+from worker.db import resolve_audiobook_output_dir, update_job_status
 from worker.logger import get_logger
 from worker.pdf_extractor import extract_clean_pdf_text
 from worker.script_generator import generate_teacher_script
@@ -55,7 +55,8 @@ def process_chapter_pdf(
         update_job_status(job_id, "SCRIPTING")
         script_text = generate_teacher_script(course_title, chapter_title, raw_text)
 
-        course_dir = OUTPUT_BASE_DIR / f"course_{course_id}"
+        output_base_dir = resolve_audiobook_output_dir(OUTPUT_BASE_DIR)
+        course_dir = output_base_dir / f"course_{course_id}"
         course_dir.mkdir(parents=True, exist_ok=True)
         base_name = f"Chapter_{int(chapter_number):02d}_{_slugify(chapter_title)}"
 
@@ -75,7 +76,9 @@ def process_chapter_pdf(
             voice=voice,
             rate=rate,
         )
-        log.info("Generated MP3 -> %s (%s sec)", audio_path, duration_sec)
+        file_size_mb = max(0.1, audio_path.stat().st_size / (1024 * 1024))
+        file_size_text = f"{file_size_mb:.1f} MB"
+        log.info("Generated MP3 -> %s (%s sec, %s)", audio_path, duration_sec, file_size_text)
 
         # Step 4: Mark COMPLETED in SQL Server
         update_job_status(
@@ -84,6 +87,7 @@ def process_chapter_pdf(
             script_path=str(script_path),
             audio_path=str(audio_path),
             duration_sec=duration_sec,
+            file_size_text=file_size_text,
         )
 
         return {

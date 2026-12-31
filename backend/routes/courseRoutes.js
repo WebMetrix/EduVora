@@ -3,7 +3,8 @@ import {
     getUserCourses,
     getEBookReaderDetails,
     saveUserProgress,
-    getChapterAudio
+    getChapterAudio,
+    streamUserCourseMedia
 } from '../controllers/courseController.js';
 import { isLoggedIn } from '../middlewares/authMiddleware.js';
 
@@ -11,6 +12,9 @@ const router = express.Router();
 
 // Get Full Courses Overview: Cumulative Unlocked Packages, EBooks, and Curriculum Breakdown
 router.get('/', isLoggedIn, getUserCourses);
+
+// Stream EBook PDF or Chapter Audio for enrolled user
+router.get('/media/:kind/:id', isLoggedIn, streamUserCourseMedia);
 
 // Get EBook Reader Canvas & Table of Contents Details
 router.get('/reader/:ebookId', isLoggedIn, getEBookReaderDetails);

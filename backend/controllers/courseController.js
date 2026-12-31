@@ -1,5 +1,7 @@
+import path from 'path';
 import pool, { sql } from '../config/db.js';
 import logger from '../utils/logger.js';
+import { canAccessPathQuickly } from '../utils/invoicePathResolver.js';
 
 // Helper to normalize Course Package summary from DB
 const normalizePackage = (p) => {
@@ -68,6 +70,7 @@ const normalizeEBook = (eb, chaptersList = []) => {
         totalPages: Number(eb.TotalPages) || 0,
         coverImagePath: eb.CoverImagePath || null,
         pdfFilePath: eb.PdfFilePath || null,
+        streamPdfUrl: eb.PdfFilePath ? `/courses/media/ebook/${eb.EBookId}` : null,
         displayOrder: eb.DisplayOrder || 1,
         currentPage: Number(eb.CurrentPage) || 1,
         lastChapterId: eb.LastChapterId || null,
@@ -91,6 +94,7 @@ const normalizeEBook = (eb, chaptersList = []) => {
             endPage: c.EndPage ?? c.endPage ?? 1,
             audioTitle: c.AudioTitle ?? c.audioTitle ?? 'N/A',
             audioUrlPath: c.AudioUrlPath ?? c.audioUrlPath ?? null,
+            streamAudioUrl: (c.AudioUrlPath ?? c.audioUrlPath) ? `/courses/media/audio/${c.ChapterId ?? c.id}` : null,
             audioDurationSeconds: Number(c.AudioDurationSeconds ?? c.audioDurationSeconds) || 0
         }))
     };
@@ -198,6 +202,7 @@ export const getEBookReaderDetails = async (req, res) => {
             totalPages: Number(rawEBook.TotalPages) || 0,
             coverImagePath: rawEBook.CoverImagePath || null,
             pdfFilePath: rawEBook.PdfFilePath || null,
+            streamPdfUrl: rawEBook.PdfFilePath ? `/courses/media/ebook/${rawEBook.EBookId}` : null,
             currentPage: Number(rawEBook.CurrentPage) || 1,
             lastChapterId: rawEBook.LastChapterId || null,
             isBookmarked: rawEBook.IsBookmarked === true || rawEBook.IsBookmarked === 1,
@@ -220,6 +225,7 @@ export const getEBookReaderDetails = async (req, res) => {
             displayOrder: Number(ch.DisplayOrder) || 1,
             audioTitle: ch.AudioTitle || 'N/A',
             audioUrlPath: ch.AudioUrlPath || null,
+            streamAudioUrl: ch.AudioUrlPath ? `/courses/media/audio/${ch.ChapterId}` : null,
             audioDurationSeconds: Number(ch.AudioDurationSeconds) || 0,
             isCurrentActive: ch.IsCurrentActive === 1 || ch.IsCurrentActive === true,
             isLocked: ch.IsLocked === 1 || ch.IsLocked === true
@@ -241,6 +247,7 @@ export const getEBookReaderDetails = async (req, res) => {
             audioTitle: rawActiveChapter.AudioTitle || 'N/A',
             audioDesc: rawActiveChapter.AudioDesc || 'N/A',
             audioUrlPath: rawActiveChapter.AudioUrlPath || null,
+            streamAudioUrl: rawActiveChapter.AudioUrlPath ? `/courses/media/audio/${rawActiveChapter.ChapterId}` : null,
             audioDurationSeconds: Number(rawActiveChapter.AudioDurationSeconds) || 0,
             displayOrder: Number(rawActiveChapter.DisplayOrder) || 1,
             audioPositionSeconds: Number(rawActiveChapter.AudioPositionSeconds) || 0,
@@ -332,6 +339,7 @@ export const getChapterAudio = async (req, res) => {
             audioTitle: a.AudioTitle || a.ChapterTitle || 'N/A',
             audioDesc: a.AudioDesc || 'N/A',
             audioUrlPath: a.AudioUrlPath || null,
+            streamAudioUrl: a.AudioUrlPath ? `/courses/media/audio/${a.ChapterId}` : null,
             audioDurationSeconds: Number(a.AudioDurationSeconds) || 0,
             audioPositionSeconds: Number(a.AudioPositionSeconds) || 0
         }));
@@ -347,5 +355,62 @@ export const getChapterAudio = async (req, res) => {
             success: false,
             message: 'Failed to fetch audio track details'
         });
+    }
+};
+
+// GET /courses/media/:kind/:id - Authenticated user PDF/Audio streaming from UNC/local storage
+export const streamUserCourseMedia = async (req, res) => {
+    try {
+        const uuid = req.user.id;
+        const kind = String(req.params.kind || '').toLowerCase();
+        const targetId = parseInt(req.params.id, 10);
+
+        if (!targetId || (kind !== 'ebook' && kind !== 'audio')) {
+            return res.status(400).json({ success: false, message: 'Invalid course media request' });
+        }
+
+        let filePath = null;
+        if (kind === 'ebook') {
+            const reqReader = pool.request();
+            reqReader.input('Action', sql.Int, 2);
+            reqReader.input('UUID', sql.VarChar(36), uuid);
+            reqReader.input('EBookId', sql.Int, targetId);
+            const r = await reqReader.execute('EV_GetUserCourses');
+            const eb = r.recordsets?.[0]?.[0];
+            if (!eb || eb.Success === 0) {
+                return res.status(403).json({ success: false, message: eb?.Message || 'Access denied' });
+            }
+            filePath = eb.PdfFilePath;
+        } else {
+            const reqAudio = pool.request();
+            reqAudio.input('Action', sql.Int, 4);
+            reqAudio.input('UUID', sql.VarChar(36), uuid);
+            reqAudio.input('ChapterId', sql.Int, targetId);
+            const r = await reqAudio.execute('EV_GetUserCourses');
+            const ch = r.recordsets?.[0]?.[0];
+            if (!ch?.EBookId) {
+                return res.status(404).json({ success: false, message: 'Audio track not found' });
+            }
+
+            const reqAccess = pool.request();
+            reqAccess.input('Action', sql.Int, 2);
+            reqAccess.input('UUID', sql.VarChar(36), uuid);
+            reqAccess.input('EBookId', sql.Int, ch.EBookId);
+            const accessRes = await reqAccess.execute('EV_GetUserCourses');
+            const firstRow = accessRes.recordsets?.[0]?.[0];
+            if (!firstRow || firstRow.Success === 0) {
+                return res.status(403).json({ success: false, message: firstRow?.Message || 'Access denied' });
+            }
+            filePath = ch.AudioUrlPath;
+        }
+
+        if (!filePath || !(await canAccessPathQuickly(filePath))) {
+            return res.status(404).json({ success: false, message: 'Media file not found on storage' });
+        }
+
+        res.sendFile(path.resolve(filePath));
+    } catch (error) {
+        logger.error(`Error streaming user course media: ${error.message}`, { error });
+        res.status(500).json({ success: false, message: 'Failed to load course media' });
     }
 };

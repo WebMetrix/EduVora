@@ -80,15 +80,9 @@ const parseCsvIds = (csv) => {
         .filter((n) => !Number.isNaN(n));
 };
 
-const parseTagsList = (rawTags, fallbackCoursesCsv = '') => {
+const parseTagsList = (rawTags) => {
     if (rawTags && String(rawTags).trim()) {
         return String(rawTags)
-            .split(',')
-            .map((t) => t.trim())
-            .filter(Boolean);
-    }
-    if (fallbackCoursesCsv && String(fallbackCoursesCsv).trim()) {
-        return String(fallbackCoursesCsv)
             .split(',')
             .map((t) => t.trim())
             .filter(Boolean);
@@ -96,38 +90,151 @@ const parseTagsList = (rawTags, fallbackCoursesCsv = '') => {
     return [];
 };
 
-// Resolve writable directory for uploaded package assets (UNC repo when reachable, else local audiobook-worker/storage/uploads)
+// Resolve writable directory for uploaded package assets:
+// 1) RepoMaster (dbo.EV_GetFileRepositoryPath)
+// 2) Last resort: explicit path from .env (PACKAGE_EBOOKS_PATH / PACKAGE_AUDIOBOOKS_PATH / PACKAGE_CONTENT_PATH)
+// Fails closed with a clear error if unreachable (never writes to local fallback storage).
 export const resolvePackageUploadDir = async (subFolder = 'ebooks') => {
-    try {
-        const pathReq = pool.request();
-        pathReq.input('DocumentType', sql.VarChar(100), 'PackageContent');
-        const pathRes = await pathReq.execute('dbo.EV_GetFileRepositoryPath');
-        const repoPath = pathRes.recordset?.[0]?.path;
-        if (repoPath) {
-            const uncMatch = String(repoPath).match(/^\\\\([^\\]+)\\/);
-            const reachable = uncMatch ? await canReachUncHost(uncMatch[1]) : true;
-            if (reachable) {
-                const target = path.join(repoPath, subFolder);
-                if (!fs.existsSync(target)) fs.mkdirSync(target, { recursive: true });
-                return target;
-            }
-        }
-    } catch (err) {
-        logger.warn(`[PackageStorage] Repo path lookup fallback triggered: ${err.message}`);
+    const rawSub = String(subFolder || 'ebooks').trim().toLowerCase();
+    let normalizedFolder = subFolder;
+    let docTypes = ['PackageContent'];
+    let envSpecificPath = null;
+
+    if (rawSub === 'ebooks' || rawSub === 'ebook') {
+        normalizedFolder = 'ebooks';
+        docTypes = ['EBooks', 'PackageContent'];
+        envSpecificPath = process.env.PACKAGE_EBOOKS_PATH?.trim() || null;
+    } else if (rawSub === 'audiobooks' || rawSub === 'audiobook' || rawSub === 'audio') {
+        normalizedFolder = 'AudioBooks';
+        docTypes = ['AudioBooks', 'PackageContent'];
+        envSpecificPath = process.env.PACKAGE_AUDIOBOOKS_PATH?.trim() || null;
     }
 
-    const fallbackBase = path.resolve(process.cwd(), '..', 'audiobook-worker', 'storage', 'uploads', subFolder);
-    if (!fs.existsSync(fallbackBase)) {
-        fs.mkdirSync(fallbackBase, { recursive: true });
+    let lastReason = '';
+
+    for (const docType of docTypes) {
+        try {
+            const pathReq = pool.request();
+            pathReq.input('DocumentType', sql.VarChar(100), docType);
+            const pathRes = await pathReq.execute('dbo.EV_GetFileRepositoryPath');
+            const repoPath = pathRes.recordset?.[0]?.path;
+            if (!repoPath) continue;
+
+            const target = docType === 'PackageContent'
+                ? path.join(repoPath, normalizedFolder)
+                : repoPath;
+
+            const uncMatch = String(target).match(/^\\\\([^\\]+)\\/);
+            const reachable = uncMatch ? await canReachUncHost(uncMatch[1]) : true;
+            if (!reachable) {
+                lastReason = `Storage server "${uncMatch[1]}" (${target}) is unreachable.`;
+                logger.error(`[PackageStorage] RepoMaster (${docType}) unreachable: ${target}`);
+                continue;
+            }
+
+            if (!fs.existsSync(target)) fs.mkdirSync(target, { recursive: true });
+            return target;
+        } catch (err) {
+            lastReason = err.message;
+            logger.warn(`[PackageStorage] RepoMaster lookup (${docType}) failed: ${err.message}`);
+        }
     }
-    return fallbackBase;
+
+    // Last resort: .env configured path only
+    const envBase = process.env.PACKAGE_CONTENT_PATH?.trim() || null;
+    const envTarget = envSpecificPath || (envBase ? path.join(envBase, normalizedFolder) : null);
+
+    if (!envTarget) {
+        throw new Error(
+            lastReason || `Storage path for "${normalizedFolder}" is unreachable and no fallback path is configured in .env.`
+        );
+    }
+
+    const uncMatch = String(envTarget).match(/^\\\\([^\\]+)\\/);
+    if (uncMatch && !(await canReachUncHost(uncMatch[1]))) {
+        throw new Error(`Storage server "${uncMatch[1]}" (${envTarget}) is unreachable. Please check network/share access.`);
+    }
+
+    try {
+        if (!fs.existsSync(envTarget)) fs.mkdirSync(envTarget, { recursive: true });
+        return envTarget;
+    } catch (err) {
+        throw new Error(`Cannot access storage directory "${envTarget}": ${err.message}`);
+    }
 };
 
-const mapPackageRow = (row) => {
+const normalizeStoragePathKey = (filePath) => String(filePath || '').trim().toLowerCase();
+
+const deleteUnreferencedMediaFiles = async (candidatePaths = [], remainingPaths = []) => {
+    const keepSet = new Set(remainingPaths.map(normalizeStoragePathKey).filter(Boolean));
+    const uniqueCandidates = [];
+    const seen = new Set();
+
+    for (const rawPath of candidatePaths) {
+        const clean = String(rawPath || '').trim();
+        const key = clean.toLowerCase();
+        if (!clean || seen.has(key) || keepSet.has(key)) continue;
+        seen.add(key);
+        uniqueCandidates.push(clean);
+    }
+
+    for (const filePath of uniqueCandidates) {
+        try {
+            if (!(await canAccessPathQuickly(filePath))) continue;
+            await fs.promises.unlink(filePath);
+            logger.info(`[PackageStorage] Deleted unreferenced file from storage: ${filePath}`);
+
+            const parentDir = path.dirname(filePath);
+            if (/^course_\d+$/i.test(path.basename(parentDir))) {
+                const leftover = await fs.promises.readdir(parentDir).catch(() => null);
+                if (Array.isArray(leftover) && leftover.length === 0) {
+                    await fs.promises.rmdir(parentDir).catch(() => {});
+                }
+            }
+        } catch (err) {
+            logger.warn(`[PackageStorage] Failed deleting file "${filePath}": ${err.message}`);
+        }
+    }
+};
+
+const fetchAllEbooksForCleanup = async () => {
+    const res = await pool
+        .request()
+        .input('ActionType', sql.Int, 4)
+        .input('PageNumber', sql.Int, 1)
+        .input('PageSize', sql.Int, 10000)
+        .execute('dbo.EV_AdminManagePackages');
+    return res.recordsets?.[1] || [];
+};
+
+const fetchAllChaptersForCleanup = async () => {
+    const res = await pool
+        .request()
+        .input('ActionType', sql.Int, 6)
+        .input('PageNumber', sql.Int, 1)
+        .input('PageSize', sql.Int, 10000)
+        .execute('dbo.EV_AdminManagePackages');
+    return res.recordsets?.[1] || [];
+};
+
+const mapPackageRow = (row, catalogEbooks = [], catalogAudio = []) => {
     const price = Number(row.Price || 0);
     const mrp = Number(row.OriginalPrice || price);
     const discountPct = mrp > price && mrp > 0 ? Math.round(((mrp - price) / mrp) * 100) : 0;
-    const allTags = parseTagsList(row.Tags, row.CourseNamesCsv);
+    const allTags = parseTagsList(row.Tags);
+    const coursesList = parseTagsList(row.CourseNamesCsv);
+    const mappedEbookIds = parseCsvIds(row.MappedEBookIdsCsv);
+    const mappedChapterIds = parseCsvIds(row.MappedChapterIdsCsv);
+
+    const matchedEbookTitles = (catalogEbooks || [])
+        .filter((e) => mappedEbookIds.includes(e.EBookId) || Number(e.PackageId) === Number(row.PackageId))
+        .map((e) => e.Title)
+        .filter(Boolean);
+    const matchedAudioTitles = (catalogAudio || [])
+        .filter((a) => mappedChapterIds.includes(a.ChapterId) || Number(a.PackageId) === Number(row.PackageId))
+        .map((a) => a.Title)
+        .filter(Boolean);
+    const includedProducts = Array.from(new Set([...matchedEbookTitles, ...matchedAudioTitles]));
 
     return {
         id: row.PackageId,
@@ -143,9 +250,13 @@ const mapPackageRow = (row) => {
         ebooksCount: Number(row.EBooksCount || 0),
         audiobooksCount: Number(row.AudioBooksCount || 0),
         coursesCount: Number(row.CoursesCount || 0),
+        coursesList,
         allTags,
         tags: allTags.slice(0, 2),
         extraCount: Math.max(0, allTags.length - 2),
+        includedProducts,
+        productPills: includedProducts.slice(0, 2),
+        extraProductsCount: Math.max(0, includedProducts.length - 2),
         mrp,
         price,
         discountPct,
@@ -160,8 +271,9 @@ const mapPackageRow = (row) => {
         accessDuration: row.AccessDuration || 'Lifetime Access',
         allowPdfDownload: row.AllowPdfDownload === undefined ? true : Boolean(row.AllowPdfDownload),
         allowAudioOffline: row.AllowAudioOffline === undefined ? true : Boolean(row.AllowAudioOffline),
-        mappedEbookIds: parseCsvIds(row.MappedEBookIdsCsv),
-        mappedChapterIds: parseCsvIds(row.MappedChapterIdsCsv),
+        mappedEbookIds,
+        mappedChapterIds,
+        updatedOn: formatDateTime(row.UpdatedDate),
     };
 };
 
@@ -178,7 +290,7 @@ const mapEbookRow = (row) => ({
     description: row.Summary || '',
     category: row.Category || 'Technology',
     pages: Number(row.TotalPages || 1),
-    fileSize: row.FileSizeText || '6.5 MB',
+    fileSize: row.FileSizeText || '-',
     language: row.Language || 'English',
     createdOn: formatDateTime(row.CreatedDate),
     timestamp: row.CreatedDate ? new Date(row.CreatedDate).getTime() : 0,
@@ -213,7 +325,7 @@ const mapAudioRow = (row) => ({
     language: row.Language || 'English',
     duration: formatDurationHMS(row.AudioDurationSeconds),
     durationSeconds: Number(row.AudioDurationSeconds || 0),
-    fileSize: row.FileSizeText || '12.0 MB',
+    fileSize: row.FileSizeText || '-',
     visible: row.IsVisible === undefined ? true : Boolean(row.IsVisible),
     featured: Boolean(row.IsFeatured),
     active: Boolean(row.IsActive),
@@ -277,7 +389,7 @@ export const getPackagesList = async (req, res) => {
                 inactive: Number(statsRow.InactivePackages || 0),
                 totalPurchases: Number(statsRow.TotalPurchases || 0),
             },
-            packages: rawPackages.map(mapPackageRow),
+            packages: rawPackages.map((pkgRow) => mapPackageRow(pkgRow, rawEbooks, rawAudio)),
             catalog: {
                 ebooks: rawEbooks.map((e) => ({
                     id: e.EBookId,
@@ -325,32 +437,48 @@ export const getPackageDetails = async (req, res) => {
             return res.status(404).json({ success: false, message: 'Package not found.' });
         }
 
+        const courses = (result.recordsets[1] || []).map((c) => ({
+            courseId: c.CourseId,
+            courseName: c.CourseName,
+            description: c.CourseDescr,
+            active: Boolean(c.IsActive),
+        }));
+        const ebooks = (result.recordsets[2] || []).map((e) => ({
+            id: e.EBookId,
+            code: e.EBookCode,
+            title: e.Title,
+            category: e.Category || 'Technology',
+            pages: e.TotalPages,
+            active: Boolean(e.IsActive),
+        }));
+        const audiobooks = (result.recordsets[3] || []).map((a) => ({
+            id: a.ChapterId,
+            code: a.AudioCode,
+            title: a.Title,
+            duration: formatDurationHMS(a.AudioDurationSeconds),
+            hasAudio: Boolean(a.AudioUrlPath),
+            active: Boolean(a.IsActive),
+        }));
+        const basePkg = mapPackageRow(pkg);
+        const includedProducts = Array.from(
+            new Set([...ebooks.map((e) => e.title), ...audiobooks.map((a) => a.title)].filter(Boolean))
+        );
+
         res.status(200).json({
             success: true,
             package: {
-                ...mapPackageRow(pkg),
-                courses: (result.recordsets[1] || []).map((c) => ({
-                    courseId: c.CourseId,
-                    courseName: c.CourseName,
-                    description: c.CourseDescr,
-                    active: Boolean(c.IsActive),
-                })),
-                ebooks: (result.recordsets[2] || []).map((e) => ({
-                    id: e.EBookId,
-                    code: e.EBookCode,
-                    title: e.Title,
-                    category: e.Category || 'Technology',
-                    pages: e.TotalPages,
-                    active: Boolean(e.IsActive),
-                })),
-                audiobooks: (result.recordsets[3] || []).map((a) => ({
-                    id: a.ChapterId,
-                    code: a.AudioCode,
-                    title: a.Title,
-                    duration: formatDurationHMS(a.AudioDurationSeconds),
-                    hasAudio: Boolean(a.AudioUrlPath),
-                    active: Boolean(a.IsActive),
-                })),
+                ...basePkg,
+                coursesCount: courses.length,
+                ebooksCount: ebooks.length,
+                audiobooksCount: audiobooks.length,
+                includedProducts,
+                productPills: includedProducts.slice(0, 2),
+                extraProductsCount: Math.max(0, includedProducts.length - 2),
+                mappedEbookIds: ebooks.map((e) => e.id),
+                mappedChapterIds: audiobooks.map((a) => a.id),
+                courses,
+                ebooks,
+                audiobooks,
                 activity: (result.recordsets[4] || []).map((log) => ({
                     date: formatDateTime(log.CreatedDate),
                     actor: log.ActorName || 'Admin User',
@@ -375,21 +503,36 @@ export const savePackage = async (req, res) => {
         }
 
         const coverPath = req.file ? req.file.path : null;
+        let previousCoverPath = null;
+        let remainingCoverPaths = [];
+        if (packageId && coverPath) {
+            const pkgListRes = await pool
+                .request()
+                .input('ActionType', sql.Int, 1)
+                .input('PageNumber', sql.Int, 1)
+                .input('PageSize', sql.Int, 1000)
+                .execute('dbo.EV_AdminManagePackages');
+            const allPkgs = pkgListRes.recordsets?.[1] || [];
+            previousCoverPath = allPkgs.find((p) => Number(p.PackageId) === packageId)?.CoverImagePath || null;
+            remainingCoverPaths = allPkgs
+                .filter((p) => Number(p.PackageId) !== packageId)
+                .map((p) => p.CoverImagePath);
+        }
         const tagsStr = Array.isArray(body.tags)
             ? body.tags.join(',')
             : typeof body.tags === 'string'
-            ? body.tags
-            : null;
+                ? body.tags
+                : null;
         const ebookIdsCsv = Array.isArray(body.ebookIds)
             ? body.ebookIds.join(',')
             : typeof body.ebookIds === 'string'
-            ? body.ebookIds
-            : null;
+                ? body.ebookIds
+                : null;
         const chapterIdsCsv = Array.isArray(body.chapterIds)
             ? body.chapterIds.join(',')
             : typeof body.chapterIds === 'string'
-            ? body.chapterIds
-            : null;
+                ? body.chapterIds
+                : null;
 
         const request = pool.request();
         request.input('ActionType', sql.Int, 3);
@@ -420,7 +563,12 @@ export const savePackage = async (req, res) => {
         const result = await request.execute('dbo.EV_AdminManagePackages');
         const row = result.recordset?.[0];
         if (!row?.Success) {
+            if (coverPath) await deleteUnreferencedMediaFiles([coverPath], []);
             return res.status(400).json({ success: false, message: row?.Message || 'Failed to save package.' });
+        }
+
+        if (previousCoverPath && normalizeStoragePathKey(previousCoverPath) !== normalizeStoragePathKey(coverPath)) {
+            await deleteUnreferencedMediaFiles([previousCoverPath], remainingCoverPaths);
         }
 
         res.status(packageId ? 200 : 201).json({
@@ -476,6 +624,18 @@ export const duplicatePackage = async (req, res) => {
 export const deletePackage = async (req, res) => {
     try {
         const packageId = toNullableInt(req.params.packageId);
+        const pkgListRes = await pool
+            .request()
+            .input('ActionType', sql.Int, 1)
+            .input('PageNumber', sql.Int, 1)
+            .input('PageSize', sql.Int, 1000)
+            .execute('dbo.EV_AdminManagePackages');
+        const allPkgs = pkgListRes.recordsets?.[1] || [];
+        const targetCover = allPkgs.find((p) => Number(p.PackageId) === packageId)?.CoverImagePath || null;
+        const remainingCovers = allPkgs
+            .filter((p) => Number(p.PackageId) !== packageId)
+            .map((p) => p.CoverImagePath);
+
         const request = pool.request();
         request.input('ActionType', sql.Int, 3);
         request.input('SubAction', sql.Int, 6);
@@ -484,6 +644,11 @@ export const deletePackage = async (req, res) => {
 
         const result = await request.execute('dbo.EV_AdminManagePackages');
         const row = result.recordset?.[0];
+        const msg = String(row?.Message || '');
+        if (row?.Success && targetCover && !msg.toLowerCase().includes('archived')) {
+            await deleteUnreferencedMediaFiles([targetCover], remainingCovers);
+        }
+
         res.status(200).json({ success: Boolean(row?.Success), message: row?.Message || 'Package deleted.' });
     } catch (error) {
         logger.error(`Error deleting package: ${error.message}`, { error });
@@ -558,6 +723,16 @@ export const saveEbook = async (req, res) => {
         const uploadedPdfPath = req.file ? req.file.path : null;
         const fileSizeText = req.file ? formatFileSizeMB(req.file.size) : body.fileSize?.trim() || null;
 
+        let previousPdfPath = null;
+        let remainingPdfPaths = [];
+        if (ebookId && uploadedPdfPath) {
+            const allEbooks = await fetchAllEbooksForCleanup();
+            previousPdfPath = allEbooks.find((e) => Number(e.EBookId) === ebookId)?.PdfFilePath || null;
+            remainingPdfPaths = allEbooks
+                .filter((e) => Number(e.EBookId) !== ebookId)
+                .map((e) => e.PdfFilePath);
+        }
+
         const request = pool.request();
         request.input('ActionType', sql.Int, 5);
         request.input('SubAction', sql.Int, subAction);
@@ -579,7 +754,12 @@ export const saveEbook = async (req, res) => {
         const result = await request.execute('dbo.EV_AdminManagePackages');
         const row = result.recordset?.[0];
         if (!row?.Success) {
+            if (uploadedPdfPath) await deleteUnreferencedMediaFiles([uploadedPdfPath], []);
             return res.status(400).json({ success: false, message: row?.Message || 'Failed to save EBook.' });
+        }
+
+        if (previousPdfPath && normalizeStoragePathKey(previousPdfPath) !== normalizeStoragePathKey(uploadedPdfPath)) {
+            await deleteUnreferencedMediaFiles([previousPdfPath], remainingPdfPaths);
         }
 
         const queueRes = await dispatchWorkerIfQueued(row);
@@ -639,13 +819,41 @@ export const duplicateEbook = async (req, res) => {
 export const deleteEbook = async (req, res) => {
     try {
         const ebookId = toNullableInt(req.params.ebookId);
+        const [allEbooks, allChapters] = await Promise.all([
+            fetchAllEbooksForCleanup(),
+            fetchAllChaptersForCleanup(),
+        ]);
+
+        const targetEbook = allEbooks.find((e) => Number(e.EBookId) === ebookId);
+        const targetChapters = allChapters.filter((c) => Number(c.EBookId) === ebookId);
+
+        const candidatePaths = [
+            targetEbook?.PdfFilePath,
+            targetEbook?.ConvertedAudioPath,
+            ...targetChapters.flatMap((c) => [c.AudioUrlPath, c.ScriptFilePath]),
+        ];
+
+        const remainingPaths = [
+            ...allEbooks
+                .filter((e) => Number(e.EBookId) !== ebookId)
+                .flatMap((e) => [e.PdfFilePath, e.ConvertedAudioPath]),
+            ...allChapters
+                .filter((c) => Number(c.EBookId) !== ebookId)
+                .flatMap((c) => [c.AudioUrlPath, c.ScriptFilePath]),
+        ];
+
         const request = pool.request();
         request.input('ActionType', sql.Int, 5);
         request.input('SubAction', sql.Int, 6);
         request.input('EBookId', sql.Int, ebookId);
 
         const result = await request.execute('dbo.EV_AdminManagePackages');
-        res.status(200).json({ success: Boolean(result.recordset?.[0]?.Success), message: 'EBook deleted.' });
+        const ok = Boolean(result.recordset?.[0]?.Success);
+        if (ok) {
+            await deleteUnreferencedMediaFiles(candidatePaths, remainingPaths);
+        }
+
+        res.status(200).json({ success: ok, message: 'EBook and associated files deleted.' });
     } catch (error) {
         logger.error(`Error deleting ebook: ${error.message}`, { error });
         res.status(500).json({ success: false, message: 'Failed to delete EBook' });
@@ -705,6 +913,23 @@ export const getAudioBooksList = async (req, res) => {
         const rawEbooks = result.recordsets[2] || [];
         const filteredTotal = Number(statsRow.FilteredCount || 0);
 
+        const audiobooks = await Promise.all(
+            rawAudio.map(async (row) => {
+                const mapped = mapAudioRow(row);
+                if ((!mapped.fileSize || mapped.fileSize === '-' || mapped.fileSize === '12.0 MB' || mapped.fileSize === '24.0 MB') && mapped.audioUrlPath) {
+                    try {
+                        if (await canAccessPathQuickly(mapped.audioUrlPath)) {
+                            const stat = await fs.promises.stat(mapped.audioUrlPath);
+                            mapped.fileSize = formatFileSizeMB(stat.size) || mapped.fileSize;
+                        }
+                    } catch {
+                        // keep existing fileSize fallback
+                    }
+                }
+                return mapped;
+            })
+        );
+
         res.status(200).json({
             success: true,
             stats: {
@@ -713,7 +938,7 @@ export const getAudioBooksList = async (req, res) => {
                 inactive: Number(statsRow.InactiveAudioBooks || 0),
                 featured: Number(statsRow.FeaturedAudioBooks || 0),
             },
-            audiobooks: rawAudio.map(mapAudioRow),
+            audiobooks,
             ebooks: rawEbooks.map((e) => ({
                 ebookId: e.EBookId,
                 title: e.Title,
@@ -747,6 +972,16 @@ export const saveAudioBook = async (req, res) => {
         const audioPath = req.file ? req.file.path : null;
         const fileSizeText = req.file ? formatFileSizeMB(req.file.size) : body.fileSize?.trim() || null;
 
+        let previousAudioPath = null;
+        let remainingAudioPaths = [];
+        if (chapterId && audioPath) {
+            const allChapters = await fetchAllChaptersForCleanup();
+            previousAudioPath = allChapters.find((c) => Number(c.ChapterId) === chapterId)?.AudioUrlPath || null;
+            remainingAudioPaths = allChapters
+                .filter((c) => Number(c.ChapterId) !== chapterId)
+                .flatMap((c) => [c.AudioUrlPath, c.ScriptFilePath]);
+        }
+
         const request = pool.request();
         request.input('ActionType', sql.Int, 7);
         request.input('SubAction', sql.Int, subAction);
@@ -768,7 +1003,12 @@ export const saveAudioBook = async (req, res) => {
         const result = await request.execute('dbo.EV_AdminManagePackages');
         const row = result.recordset?.[0];
         if (!row?.Success) {
+            if (audioPath) await deleteUnreferencedMediaFiles([audioPath], []);
             return res.status(400).json({ success: false, message: row?.Message || 'Failed to save Audio Book.' });
+        }
+
+        if (previousAudioPath && normalizeStoragePathKey(previousAudioPath) !== normalizeStoragePathKey(audioPath)) {
+            await deleteUnreferencedMediaFiles([previousAudioPath], remainingAudioPaths);
         }
 
         res.status(chapterId ? 200 : 201).json({
@@ -820,13 +1060,26 @@ export const duplicateAudioBook = async (req, res) => {
 export const deleteAudioBook = async (req, res) => {
     try {
         const chapterId = toNullableInt(req.params.chapterId);
+        const allChapters = await fetchAllChaptersForCleanup();
+        const targetChapter = allChapters.find((c) => Number(c.ChapterId) === chapterId);
+
+        const candidatePaths = [targetChapter?.AudioUrlPath, targetChapter?.ScriptFilePath];
+        const remainingPaths = allChapters
+            .filter((c) => Number(c.ChapterId) !== chapterId)
+            .flatMap((c) => [c.AudioUrlPath, c.ScriptFilePath]);
+
         const request = pool.request();
         request.input('ActionType', sql.Int, 7);
         request.input('SubAction', sql.Int, 7);
         request.input('ChapterId', sql.Int, chapterId);
 
         const result = await request.execute('dbo.EV_AdminManagePackages');
-        res.status(200).json({ success: Boolean(result.recordset?.[0]?.Success), message: 'Audio book deleted.' });
+        const ok = Boolean(result.recordset?.[0]?.Success);
+        if (ok) {
+            await deleteUnreferencedMediaFiles(candidatePaths, remainingPaths);
+        }
+
+        res.status(200).json({ success: ok, message: 'Audio book and associated files deleted.' });
     } catch (error) {
         logger.error(`Error deleting audio book: ${error.message}`, { error });
         res.status(500).json({ success: false, message: 'Failed to delete audio book' });

@@ -88,7 +88,7 @@ const uploadPdf = multer({
 
 const uploadAudio = multer({
     storage: scanStorage({
-        storage: buildStorage('audio', 'audiobook'),
+        storage: buildStorage('AudioBooks', 'audiobook'),
         allowedTypes: ['audio/mpeg', 'audio/mp4', 'audio/x-m4a', 'audio/wav', 'audio/vnd.wave'],
         maxBytes: 200 * 1024 * 1024,
     }),

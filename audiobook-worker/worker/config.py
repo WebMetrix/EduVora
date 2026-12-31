@@ -35,5 +35,10 @@ AUDIO_OUTRO_LINE = os.environ.get("AUDIO_OUTRO_LINE", "Thanks for hearing.").str
 AUDIO_WATERMARK_PHRASE = os.environ.get("AUDIO_WATERMARK_PHRASE", "EduVora. Learn, Grow, Earn.").strip()
 
 COVER_ART_PATH = _resolve_path("COVER_ART_PATH", "assets/EduVora_Cover_Art.jpg")
-OUTPUT_BASE_DIR = _resolve_path("OUTPUT_BASE_DIR", "storage/audiobooks")
+_raw_output_dir = os.getenv("OUTPUT_BASE_DIR", "").strip()
+OUTPUT_BASE_DIR = (
+    (Path(_raw_output_dir) if Path(_raw_output_dir).is_absolute() else (BASE_DIR / _raw_output_dir).resolve())
+    if _raw_output_dir
+    else None
+)
 LOG_DIR = _resolve_path("LOG_DIR", "logs")
