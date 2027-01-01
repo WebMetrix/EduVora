@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useDispatch } from 'react-redux';
 import { Headphones, Eye, EyeOff, Star, Clock, Play, Pause, Sparkles } from 'lucide-react';
 import PackageModalShell from './PackageModalShell';
 import { AudioBookCoverTile } from './audioBookConfig';
-import api from '../../https/axios';
+import { fetchPackageMediaBlob } from '../../redux/slices/packageSlice';
 
 export function AudioBookDetailsModal({ book, isOpen, onClose, onEdit, onConvertAudio, onToast }) {
+  const dispatch = useDispatch();
   const [playingPreview, setPlayingPreview] = useState(false);
   const [audioBlobUrl, setAudioBlobUrl] = useState('');
   const audioElRef = useRef(null);
@@ -40,10 +42,12 @@ export function AudioBookDetailsModal({ book, isOpen, onClose, onEdit, onConvert
     try {
       let src = audioBlobUrl;
       if (!src) {
-        const resp = await api.get(`/admin/packages/media/audio/${book.id}`, {
-          responseType: 'blob',
-        });
-        src = window.URL.createObjectURL(new Blob([resp.data], { type: 'audio/mpeg' }));
+        src = await dispatch(
+          fetchPackageMediaBlob({
+            endpoint: `/admin/packages/media/audio/${book.id}`,
+            mimeType: 'audio/mpeg',
+          })
+        ).unwrap();
         setAudioBlobUrl(src);
       }
       setTimeout(() => {

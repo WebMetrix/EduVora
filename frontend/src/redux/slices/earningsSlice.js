@@ -44,6 +44,7 @@ const earningsSlice = createSlice({
             commissionRules: []
         },
         loading: false,
+        loaded: false,
         error: null,
     },
     reducers: {
@@ -57,6 +58,7 @@ const earningsSlice = createSlice({
                 transactions: [],
                 commissionRules: []
             };
+            state.loaded = false;
             state.error = null;
         }
     },
@@ -68,6 +70,7 @@ const earningsSlice = createSlice({
             })
             .addCase(fetchEarnings.fulfilled, (state, action) => {
                 state.loading = false;
+                state.loaded = true;
                 state.data = action.payload;
             })
             .addCase(fetchEarnings.rejected, (state, action) => {

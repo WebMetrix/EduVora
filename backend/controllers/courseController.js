@@ -1,7 +1,28 @@
+import fs from 'fs';
 import path from 'path';
 import pool, { sql } from '../config/db.js';
 import logger from '../utils/logger.js';
-import { canAccessPathQuickly } from '../utils/invoicePathResolver.js';
+import { canReachUncHost } from '../utils/invoicePathResolver.js';
+
+const ensureCourseDbConnected = async () => {
+    if (!pool.connected) {
+        await pool.connect();
+    }
+};
+
+const canAccessCourseMedia = async (filePath) => {
+    if (!filePath) return false;
+    const uncMatch = String(filePath).match(/^\\\\([^\\]+)\\/);
+    if (uncMatch && !(await canReachUncHost(uncMatch[1], 3000))) {
+        return false;
+    }
+    try {
+        await fs.promises.access(filePath, fs.constants.R_OK);
+        return true;
+    } catch {
+        return false;
+    }
+};
 
 // Helper to normalize Course Package summary from DB
 const normalizePackage = (p) => {
@@ -54,6 +75,9 @@ const normalizeCourse = (c) => {
 const normalizeEBook = (eb, chaptersList = []) => {
     if (!eb) return null;
     const ebChapters = chaptersList.filter(c => c.EBookId === eb.EBookId || c.ebookId === eb.EBookId);
+    const firstCh = ebChapters[0] || null;
+    const firstAudioPath = firstCh ? (firstCh.AudioUrlPath ?? firstCh.audioUrlPath ?? null) : null;
+    const firstChapterId = firstCh ? (firstCh.ChapterId ?? firstCh.id ?? null) : null;
 
     return {
         id: `eb-${eb.EBookId}`,
@@ -71,6 +95,9 @@ const normalizeEBook = (eb, chaptersList = []) => {
         coverImagePath: eb.CoverImagePath || null,
         pdfFilePath: eb.PdfFilePath || null,
         streamPdfUrl: eb.PdfFilePath ? `/courses/media/ebook/${eb.EBookId}` : null,
+        audioUrlPath: firstAudioPath,
+        streamAudioUrl: firstAudioPath && firstChapterId ? `/courses/media/audio/${firstChapterId}` : null,
+        audioDurationSeconds: firstCh ? (Number(firstCh.AudioDurationSeconds ?? firstCh.audioDurationSeconds) || 0) : 0,
         displayOrder: eb.DisplayOrder || 1,
         currentPage: Number(eb.CurrentPage) || 1,
         lastChapterId: eb.LastChapterId || null,
@@ -104,6 +131,7 @@ const normalizeEBook = (eb, chaptersList = []) => {
 export const getUserCourses = async (req, res) => {
     // #swagger.tags = ['Courses']
     try {
+        await ensureCourseDbConnected();
         const uuid = req.user.id;
         const packageId = req.query.packageId ? parseInt(req.query.packageId) : null;
 
@@ -166,6 +194,7 @@ export const getUserCourses = async (req, res) => {
 export const getEBookReaderDetails = async (req, res) => {
     // #swagger.tags = ['Courses']
     try {
+        await ensureCourseDbConnected();
         const uuid = req.user.id;
         const ebookId = parseInt(req.params.ebookId);
         const chapterId = req.query.chapterId ? parseInt(req.query.chapterId) : null;
@@ -273,6 +302,7 @@ export const getEBookReaderDetails = async (req, res) => {
 export const saveUserProgress = async (req, res) => {
     // #swagger.tags = ['Courses']
     try {
+        await ensureCourseDbConnected();
         const uuid = req.user.id;
         const {
             ebookId,
@@ -317,6 +347,7 @@ export const saveUserProgress = async (req, res) => {
 export const getChapterAudio = async (req, res) => {
     // #swagger.tags = ['Courses']
     try {
+        await ensureCourseDbConnected();
         const uuid = req.user.id;
         const chapterId = req.query.chapterId ? parseInt(req.query.chapterId) : null;
         const ebookId = req.query.ebookId ? parseInt(req.query.ebookId) : null;
@@ -361,6 +392,7 @@ export const getChapterAudio = async (req, res) => {
 // GET /courses/media/:kind/:id - Authenticated user PDF/Audio streaming from UNC/local storage
 export const streamUserCourseMedia = async (req, res) => {
     try {
+        await ensureCourseDbConnected();
         const uuid = req.user.id;
         const kind = String(req.params.kind || '').toLowerCase();
         const targetId = parseInt(req.params.id, 10);
@@ -404,7 +436,7 @@ export const streamUserCourseMedia = async (req, res) => {
             filePath = ch.AudioUrlPath;
         }
 
-        if (!filePath || !(await canAccessPathQuickly(filePath))) {
+        if (!filePath || !(await canAccessCourseMedia(filePath))) {
             return res.status(404).json({ success: false, message: 'Media file not found on storage' });
         }
 

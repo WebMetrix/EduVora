@@ -1,10 +1,12 @@
 import React from 'react';
+import { useDispatch } from 'react-redux';
 import { BookOpen, Eye, EyeOff, FileText, Download, Headphones } from 'lucide-react';
 import PackageModalShell from './PackageModalShell';
 import { CATEGORY_META, EbookCoverTile } from './ebookConfig';
-import api from '../../https/axios';
+import { fetchPackageMediaBlob } from '../../redux/slices/packageSlice';
 
 export function EbookDetailsModal({ book, isOpen, onClose, onEdit, onToast, onConvertAudio }) {
+  const dispatch = useDispatch();
   if (!book) return null;
   const catMeta = CATEGORY_META[book.category] || CATEGORY_META.Technology;
   const CatIcon = catMeta.Icon;
@@ -15,11 +17,12 @@ export function EbookDetailsModal({ book, isOpen, onClose, onEdit, onToast, onCo
       return;
     }
     try {
-      const response = await api.get(`/admin/packages/media/ebook/${book.id}`, {
-        responseType: 'blob',
-      });
-      const blob = new Blob([response.data], { type: 'application/pdf' });
-      const url = window.URL.createObjectURL(blob);
+      const url = await dispatch(
+        fetchPackageMediaBlob({
+          endpoint: `/admin/packages/media/ebook/${book.id}`,
+          mimeType: 'application/pdf',
+        })
+      ).unwrap();
       window.open(url, '_blank');
     } catch {
       onToast?.('error', 'PDF file could not be loaded from storage.');

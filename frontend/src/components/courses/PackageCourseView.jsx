@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useDispatch } from 'react-redux';
 import {
   FileText, Headphones, Calendar, ChevronRight,
   ChevronDown, BookOpen, ChevronsUpDown, Info, Play, Pause,
@@ -8,6 +9,7 @@ import {
 import EBookReaderModal from './EBookReaderModal';
 import ListenToAudioModal from './ListenToAudioModal';
 import { useTranslation } from '../../hooks/useTranslation';
+import { fetchCourseMediaBlob } from '../../redux/slices/courseSlice';
 
 // Helper to remove raw HTML tags from DB description
 const stripHtml = (html) => {
@@ -24,6 +26,7 @@ export default function PackageCourseView({
   loading = false
 }) {
   const { t } = useTranslation();
+  const dispatch = useDispatch();
   const [internalSelectedPackageId, setInternalSelectedPackageId] = useState(1);
   const selectedPackageId = propPackageId !== undefined ? propPackageId : internalSelectedPackageId;
   const setSelectedPackageId = propOnSelectPackage || setInternalSelectedPackageId;
@@ -553,11 +556,25 @@ export default function PackageCourseView({
                                         {t('myCourses.packageView.durationLabel')} <strong className="text-slate-700">{ebook.duration || t('common.naLabel')}</strong> • {t('myCourses.packageView.lengthLabel')} <strong className="text-slate-700">{ebook.pages || t('common.naLabel')}</strong>
                                       </span>
                                       <button
-                                        onClick={() => {
-                                          if (ebook.pdfFilePath) {
-                                            window.open(ebook.pdfFilePath, '_blank');
-                                          } else {
+                                        onClick={async () => {
+                                          const pdfEndpoint = ebook.streamPdfUrl || (ebook.pdfFilePath && ebook.ebookId ? `/courses/media/ebook/${ebook.ebookId}` : null);
+                                          if (!pdfEndpoint) {
                                             alert(t('myCourses.packageView.offlinePdfAlert', { title: ebook.title || t('myCourses.packageView.defaultEbookRef') }));
+                                            return;
+                                          }
+                                          try {
+                                            const blobUrl = await dispatch(
+                                              fetchCourseMediaBlob({ endpoint: pdfEndpoint, mimeType: 'application/pdf' })
+                                            ).unwrap();
+                                            const link = document.createElement('a');
+                                            link.href = blobUrl;
+                                            link.download = `${(ebook.title || 'ebook').replace(/[^a-zA-Z0-9_-]+/g, '_')}.pdf`;
+                                            document.body.appendChild(link);
+                                            link.click();
+                                            link.remove();
+                                            setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60000);
+                                          } catch {
+                                            alert('PDF file could not be loaded from storage.');
                                           }
                                         }}
                                         className="text-indigo-600 font-bold hover:underline flex items-center gap-1 cursor-pointer"
@@ -606,11 +623,28 @@ export default function PackageCourseView({
       <ListenToAudioModal
         isOpen={!!activeAudioModalItem}
         onClose={() => setActiveAudioModalItem(null)}
-        chapterNumber={activeAudioModalItem?.number ? activeAudioModalItem.number.replace(/\D/g, '').padStart(2, '0') : t('common.naLabel')}
-        chapterTitle={activeAudioModalItem?.chapters?.[0]?.replace(/^\d+\.\s*/, '') || activeAudioModalItem?.title || t('common.naLabel')}
+        chapterNumber={
+          activeAudioModalItem?.chaptersData?.[0]?.number ||
+          (activeAudioModalItem?.number ? activeAudioModalItem.number.replace(/\D/g, '').padStart(2, '0') : t('common.naLabel'))
+        }
+        chapterTitle={
+          activeAudioModalItem?.chaptersData?.[0]?.audioTitle ||
+          activeAudioModalItem?.chapters?.[0]?.replace(/^\d+\.\s*/, '') ||
+          activeAudioModalItem?.title ||
+          t('common.naLabel')
+        }
         chapterDesc={activeAudioModalItem?.summary || t('common.naLabel')}
-        audioUrlPath={activeAudioModalItem?.audioUrlPath || null}
-        audioDurationSeconds={activeAudioModalItem?.audioDurationSeconds || 0}
+        audioUrlPath={activeAudioModalItem?.chaptersData?.[0]?.audioUrlPath || activeAudioModalItem?.audioUrlPath || null}
+        streamAudioUrl={
+          activeAudioModalItem?.chaptersData?.[0]?.streamAudioUrl ||
+          activeAudioModalItem?.streamAudioUrl ||
+          (activeAudioModalItem?.chaptersData?.[0]?.chapterId ? `/courses/media/audio/${activeAudioModalItem.chaptersData[0].chapterId}` : null)
+        }
+        audioDurationSeconds={
+          activeAudioModalItem?.chaptersData?.[0]?.audioDurationSeconds ||
+          activeAudioModalItem?.audioDurationSeconds ||
+          0
+        }
       />
 
     </div>

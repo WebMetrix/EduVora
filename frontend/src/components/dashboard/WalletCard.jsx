@@ -10,14 +10,14 @@ export default function WalletCard() {
   const { t } = useTranslation();
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { data, loading } = useSelector((state) => state.earnings);
+  const { data, loading, loaded, error } = useSelector((state) => state.earnings);
   const [isVisible, setIsVisible] = useState(true);
 
   useEffect(() => {
-    if (!data?.summary) {
+    if (!loaded && !loading && !error) {
       dispatch(fetchEarnings());
     }
-  }, [dispatch, data]);
+  }, [dispatch, loaded, loading, error]);
 
   const summary = data?.summary || {};
   const currentBalance = summary.CurrentBalance || 0;

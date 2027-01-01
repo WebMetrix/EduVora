@@ -67,6 +67,20 @@ export const fetchChapterAudio = createAsyncThunk(
     }
 );
 
+// Fetch authenticated course media (PDF or MP3) as a Blob Object URL
+export const fetchCourseMediaBlob = createAsyncThunk(
+    'course/fetchCourseMediaBlob',
+    async ({ endpoint, mimeType = 'application/octet-stream' }, { rejectWithValue }) => {
+        try {
+            const response = await api.get(endpoint, { responseType: 'blob' });
+            const resolvedType = response.headers?.['content-type'] || mimeType;
+            return window.URL.createObjectURL(new Blob([response.data], { type: resolvedType }));
+        } catch (error) {
+            return rejectWithValue(error.response?.data?.message || 'Media file could not be loaded from storage.');
+        }
+    }
+);
+
 const initialState = {
     packages: [],
     ebooks: [],

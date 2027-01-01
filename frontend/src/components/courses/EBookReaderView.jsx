@@ -3,12 +3,13 @@ import { useDispatch, useSelector } from 'react-redux';
 import {
   ArrowLeft, Bookmark, Maximize2, Minimize2, BookOpen,
   Lock, Headphones, ChevronLeft, ChevronRight, ChevronDown,
-  Minus, Plus, Loader2, AlertCircle
+  Minus, Plus, Loader2, AlertCircle, Download
 } from 'lucide-react';
 import ListenToAudioModal from './ListenToAudioModal';
 import { useTranslation } from '../../hooks/useTranslation';
 import {
   fetchEBookReaderDetails,
+  fetchCourseMediaBlob,
   saveUserCourseProgress,
   setActiveChapter,
   updateLocalProgress
@@ -31,8 +32,14 @@ export default function EBookReaderView({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [activeChapterIndex, setActiveChapterIndex] = useState(0);
   const [mobileTab, setMobileTab] = useState('reader'); // 'reader' or 'contents'
+  const [pdfBlobUrl, setPdfBlobUrl] = useState('');
+  const [pdfLoading, setPdfLoading] = useState(false);
 
   const resolvedEBookId = ebookData?.ebookId || (typeof ebookData?.id === 'number' ? ebookData.id : parseInt(String(ebookData?.id).replace(/\D/g, ''))) || 1;
+  const pdfStreamEndpoint =
+    readerEBook?.streamPdfUrl ||
+    ebookData?.streamPdfUrl ||
+    ((readerEBook?.pdfFilePath || ebookData?.pdfFilePath) ? `/courses/media/ebook/${resolvedEBookId}` : null);
 
   // Fetch reader details from backend on mount or ebook change
   useEffect(() => {
@@ -40,6 +47,40 @@ export default function EBookReaderView({
       dispatch(fetchEBookReaderDetails({ ebookId: resolvedEBookId }));
     }
   }, [dispatch, resolvedEBookId]);
+
+  // Fetch authenticated PDF stream for inline viewing
+  useEffect(() => {
+    let active = true;
+    let createdUrl = '';
+
+    if (!pdfStreamEndpoint) {
+      setPdfBlobUrl('');
+      return undefined;
+    }
+
+    setPdfLoading(true);
+    dispatch(fetchCourseMediaBlob({ endpoint: pdfStreamEndpoint, mimeType: 'application/pdf' }))
+      .unwrap()
+      .then((url) => {
+        if (!active) {
+          window.URL.revokeObjectURL(url);
+          return;
+        }
+        createdUrl = url;
+        setPdfBlobUrl(createdUrl);
+      })
+      .catch(() => {
+        if (active) setPdfBlobUrl('');
+      })
+      .finally(() => {
+        if (active) setPdfLoading(false);
+      });
+
+    return () => {
+      active = false;
+      if (createdUrl) window.URL.revokeObjectURL(createdUrl);
+    };
+  }, [pdfStreamEndpoint]);
 
   // Sync initial state when readerEBook updates
   useEffect(() => {
@@ -216,6 +257,27 @@ export default function EBookReaderView({
             </button>
           </div>
 
+          {/* Download PDF Button */}
+          {pdfStreamEndpoint && (
+            <button
+              onClick={() => {
+                if (pdfBlobUrl) {
+                  const a = document.createElement('a');
+                  a.href = pdfBlobUrl;
+                  a.download = `${(readerEBook?.title || ebookData?.title || 'ebook').replace(/[^a-zA-Z0-9_-]+/g, '_')}.pdf`;
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                }
+              }}
+              className="flex items-center gap-1.5 p-1.5 sm:px-3 sm:py-1.5 rounded-xl text-[11px] sm:text-[13px] font-bold text-indigo-600 hover:bg-indigo-50 bg-white border border-indigo-200/90 shadow-2xs transition-colors cursor-pointer"
+              title="Download PDF"
+            >
+              <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <span className="hidden md:inline">PDF</span>
+            </button>
+          )}
+
           {/* Bookmark Button */}
           <button
             onClick={handleBookmarkToggle}
@@ -250,10 +312,18 @@ export default function EBookReaderView({
           className={`lg:col-span-8 xl:col-span-8 flex flex-col items-center justify-center bg-transparent sm:bg-[#f8fafc] sm:border border-slate-200/70 sm:rounded-[28px] p-0 sm:p-8 lg:p-12 relative sm:shadow-inner ${mobileTab === 'contents' ? 'hidden lg:flex' : 'flex'
             }`}
         >
-          {readerLoading ? (
+          {(readerLoading || pdfLoading) ? (
             <div className="flex flex-col items-center justify-center py-20 gap-3 text-slate-400">
               <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
               <span className="text-[13px] font-semibold">{t('myCourses.reader.loadingChapter')}</span>
+            </div>
+          ) : pdfBlobUrl ? (
+            <div className="w-full h-[68vh] sm:h-[76vh] bg-white rounded-2xl shadow-md border border-slate-200/90 overflow-hidden">
+              <iframe
+                src={`${pdfBlobUrl}#page=${currentPage}`}
+                title={readerEBook?.title || ebookData?.title || 'EBook PDF'}
+                className="w-full h-full border-0"
+              />
             </div>
           ) : !hasChapters ? (
             /* Empty State when no chapters are in DB */
@@ -499,6 +569,13 @@ export default function EBookReaderView({
             ? currentChapter.audioDesc
             : t('common.naLabel')}
         audioUrlPath={reduxActiveChapter?.audioUrlPath || currentChapter?.audioUrlPath || null}
+        streamAudioUrl={
+          reduxActiveChapter?.streamAudioUrl ||
+          currentChapter?.streamAudioUrl ||
+          ((reduxActiveChapter?.chapterId || currentChapter?.chapterId || currentChapter?.id)
+            ? `/courses/media/audio/${reduxActiveChapter?.chapterId || currentChapter?.chapterId || currentChapter?.id}`
+            : null)
+        }
         audioDurationSeconds={reduxActiveChapter?.audioDurationSeconds || currentChapter?.audioDurationSeconds || 0}
       />
     </div>

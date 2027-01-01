@@ -1,10 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useDispatch } from 'react-redux';
 import { 
   X, Play, Pause, SkipBack, SkipForward, 
-  CheckCircle2, ChevronDown, AlertCircle, Headphones, Music
+  CheckCircle2, ChevronDown, AlertCircle, Headphones, Loader2
 } from 'lucide-react';
 import { t as translate, useTranslation } from '../../hooks/useTranslation';
+import { fetchCourseMediaBlob } from '../../redux/slices/courseSlice';
 
 export default function ListenToAudioModal({ 
   isOpen, 
@@ -13,9 +15,11 @@ export default function ListenToAudioModal({
   chapterTitle,
   chapterDesc,
   audioUrlPath = null,
+  streamAudioUrl = null,
   audioDurationSeconds = 0
 }) {
   const { t } = useTranslation();
+  const dispatch = useDispatch();
   const displayNum = chapterNumber || t('common.naLabel');
   const displayTitle = chapterTitle || t('common.naLabel');
   const displayDesc = chapterDesc || t('common.naLabel');
@@ -24,10 +28,16 @@ export default function ListenToAudioModal({
   const [progress, setProgress] = useState(0);
   const [playbackSpeed, setPlaybackSpeed] = useState('1.0x');
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
+  const [audioBlobUrl, setAudioBlobUrl] = useState('');
+  const [audioLoading, setAudioLoading] = useState(false);
+  const [audioError, setAudioError] = useState('');
+  const [actualDuration, setActualDuration] = useState(0);
+  const [currentTimeSec, setCurrentTimeSec] = useState(0);
+  const audioRef = useRef(null);
 
-  // Total duration from database or 0
-  const totalSeconds = Number(audioDurationSeconds) || 0;
-  const currentSeconds = totalSeconds > 0 ? Math.floor((progress / 100) * totalSeconds) : 0;
+  // Total duration from real audio element metadata or database fallback
+  const totalSeconds = actualDuration > 0 ? Math.round(actualDuration) : (Number(audioDurationSeconds) || 0);
+  const currentSeconds = audioBlobUrl ? Math.floor(currentTimeSec) : (totalSeconds > 0 ? Math.floor((progress / 100) * totalSeconds) : 0);
 
   const formatTime = (secs) => {
     if (!secs || secs <= 0) return '00:00';
@@ -36,18 +46,61 @@ export default function ListenToAudioModal({
     return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
   };
 
+  // Fetch authenticated audio stream when modal opens
+  useEffect(() => {
+    let active = true;
+    let createdUrl = '';
+
+    if (!isOpen) {
+      setIsPlaying(false);
+      setProgress(0);
+      setCurrentTimeSec(0);
+      setActualDuration(0);
+      setAudioError('');
+      setAudioBlobUrl((prev) => {
+        if (prev) window.URL.revokeObjectURL(prev);
+        return '';
+      });
+      return undefined;
+    }
+
+    const fetchUrl = streamAudioUrl || (typeof audioUrlPath === 'string' && audioUrlPath.startsWith('/courses/media/') ? audioUrlPath : null);
+    if (!fetchUrl) {
+      return undefined;
+    }
+
+    setAudioLoading(true);
+    setAudioError('');
+    dispatch(fetchCourseMediaBlob({ endpoint: fetchUrl, mimeType: 'audio/mpeg' }))
+      .unwrap()
+      .then((url) => {
+        if (!active) {
+          window.URL.revokeObjectURL(url);
+          return;
+        }
+        createdUrl = url;
+        setAudioBlobUrl(createdUrl);
+      })
+      .catch(() => {
+        if (!active) return;
+        setAudioError('Audio file could not be loaded from storage.');
+      })
+      .finally(() => {
+        if (active) setAudioLoading(false);
+      });
+
+    return () => {
+      active = false;
+      if (createdUrl) window.URL.revokeObjectURL(createdUrl);
+    };
+  }, [isOpen, streamAudioUrl, audioUrlPath]);
+
   // Prevent background scrolling when modal is open
   useEffect(() => {
     if (isOpen) {
       const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
       document.body.style.paddingRight = `${scrollbarWidth}px`;
       document.body.style.overflow = 'hidden';
-      // Reset play state if no audio track exists
-      if (!audioUrlPath && totalSeconds <= 0) {
-        setIsPlaying(false);
-      } else {
-        setIsPlaying(true);
-      }
     } else {
       document.body.style.paddingRight = '';
       document.body.style.overflow = 'unset';
@@ -57,36 +110,58 @@ export default function ListenToAudioModal({
       document.body.style.paddingRight = '';
       document.body.style.overflow = 'unset';
     };
-  }, [isOpen, audioUrlPath, totalSeconds]);
+  }, [isOpen]);
 
-  // Simulated playback ticker (if duration is available)
+  // Keep <audio> element in sync with playbackSpeed & blob URL
   useEffect(() => {
-    let interval;
-    if (isOpen && isPlaying && totalSeconds > 0) {
-      const speedMultiplier = parseFloat(playbackSpeed) || 1;
-      interval = setInterval(() => {
-        setProgress((prev) => {
-          if (prev >= 100) {
-            setIsPlaying(false);
-            return 100;
-          }
-          const step = (1 / totalSeconds) * 100 * speedMultiplier;
-          return Math.min(100, prev + step);
-        });
-      }, 1000);
-    }
-    return () => clearInterval(interval);
-  }, [isOpen, isPlaying, playbackSpeed, totalSeconds]);
+    if (!audioRef.current) return;
+    audioRef.current.playbackRate = parseFloat(playbackSpeed) || 1;
+  }, [playbackSpeed, audioBlobUrl]);
 
   if (!isOpen) return null;
 
+  const hasAudio = Boolean(streamAudioUrl || audioUrlPath || totalSeconds > 0);
+
+  const togglePlayPause = () => {
+    if (!hasAudio || audioLoading) return;
+    const el = audioRef.current;
+    if (el && audioBlobUrl) {
+      if (isPlaying) {
+        el.pause();
+        setIsPlaying(false);
+      } else {
+        el.play()
+          .then(() => setIsPlaying(true))
+          .catch(() => setAudioError('Unable to start audio playback in this browser.'));
+      }
+      return;
+    }
+    setIsPlaying((prev) => !prev);
+  };
+
   const skipSeconds = (secs) => {
     if (totalSeconds <= 0) return;
+    const el = audioRef.current;
+    if (el && audioBlobUrl) {
+      const nextTime = Math.min(el.duration || totalSeconds, Math.max(0, el.currentTime + secs));
+      el.currentTime = nextTime;
+      setCurrentTimeSec(nextTime);
+      setProgress(totalSeconds > 0 ? (nextTime / totalSeconds) * 100 : 0);
+      return;
+    }
     const percentChange = (secs / totalSeconds) * 100;
     setProgress((p) => Math.min(100, Math.max(0, p + percentChange)));
   };
 
-  const hasAudio = !!audioUrlPath || totalSeconds > 0;
+  const handleSeek = (pct) => {
+    setProgress(pct);
+    const el = audioRef.current;
+    if (el && audioBlobUrl && (el.duration || totalSeconds) > 0) {
+      const targetTime = (pct / 100) * (el.duration || totalSeconds);
+      el.currentTime = targetTime;
+      setCurrentTimeSec(targetTime);
+    }
+  };
 
   return createPortal(
     <div className="fixed inset-0 z-[10000] flex items-end md:items-center justify-center p-0 md:p-4 bg-slate-900/60 backdrop-blur-sm transition-opacity">
@@ -162,12 +237,34 @@ export default function ListenToAudioModal({
             </div>
           </div>
 
-          {/* Audio Unavailable Notice if no track in DB */}
-          {!hasAudio && (
+          {/* Audio Unavailable Notice or Error */}
+          {(!hasAudio || audioError) && (
             <div className="p-3 bg-amber-50 border border-amber-200/80 rounded-xl flex items-center gap-2.5 text-amber-800 text-[12px] font-medium">
               <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-              <span>{t('myCourses.audioModal.unavailableNotice')}</span>
+              <span>{audioError || t('myCourses.audioModal.unavailableNotice')}</span>
             </div>
+          )}
+
+          {/* Hidden HTML5 Audio Player */}
+          {audioBlobUrl && (
+            <audio
+              ref={audioRef}
+              src={audioBlobUrl}
+              onLoadedMetadata={(e) => {
+                const dur = e.currentTarget.duration;
+                if (Number.isFinite(dur) && dur > 0) setActualDuration(dur);
+              }}
+              onTimeUpdate={(e) => {
+                const el = e.currentTarget;
+                setCurrentTimeSec(el.currentTime);
+                const dur = el.duration || totalSeconds;
+                if (dur > 0) setProgress((el.currentTime / dur) * 100);
+              }}
+              onEnded={() => {
+                setIsPlaying(false);
+                setProgress(100);
+              }}
+            />
           )}
 
           {/* Progress Bar & Timers */}
@@ -183,8 +280,8 @@ export default function ListenToAudioModal({
                   max="100"
                   step="0.1"
                   value={progress}
-                  disabled={!hasAudio}
-                  onChange={(e) => setProgress(Number(e.target.value))}
+                  disabled={!hasAudio || audioLoading}
+                  onChange={(e) => handleSeek(Number(e.target.value))}
                   className="w-full h-1.5 bg-slate-200 rounded-full appearance-none cursor-pointer accent-[#4f3bf3] focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed"
                 />
               </div>
@@ -224,14 +321,14 @@ export default function ListenToAudioModal({
 
             {/* Center Play/Pause Button */}
             <button
-              onClick={() => {
-                if (hasAudio) setIsPlaying(!isPlaying);
-              }}
-              disabled={!hasAudio}
+              onClick={togglePlayPause}
+              disabled={!hasAudio || audioLoading}
               className="w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-[#4f3bf3] hover:bg-[#4330ea] text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 transition-transform active:scale-95 shrink-0 hover:scale-105 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               aria-label={isPlaying ? t('myCourses.audioModal.pauseAria') : t('myCourses.audioModal.playAria')}
             >
-              {isPlaying ? (
+              {audioLoading ? (
+                <Loader2 className="w-5 h-5 sm:w-6 sm:h-6 animate-spin" />
+              ) : isPlaying ? (
                 <Pause className="w-5 h-5 sm:w-6 sm:h-6 fill-current" />
               ) : (
                 <Play className="w-5 h-5 sm:w-6 sm:h-6 fill-current ml-0.5" />

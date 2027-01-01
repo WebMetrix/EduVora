@@ -73,15 +73,29 @@ export default function AudioBookManagementSection({
     loadAudioBooks();
   }, [loadAudioBooks]);
 
-  // Auto-refresh while any worker conversion job is running
+  const hasPendingAudioJob = useMemo(
+    () =>
+      audiobooks.some((b) =>
+        ['QUEUED', 'EXTRACTING', 'SCRIPTING', 'SYNTHESIZING'].includes(b.conversionStatus)
+      ),
+    [audiobooks]
+  );
+
+  // Auto-refresh gently while any worker conversion job is running
   useEffect(() => {
-    const hasPending = audiobooks.some((b) =>
-      ['QUEUED', 'EXTRACTING', 'SCRIPTING', 'SYNTHESIZING'].includes(b.conversionStatus)
-    );
-    if (!hasPending) return undefined;
-    const timer = setInterval(() => loadAudioBooks(), 6000);
-    return () => clearInterval(timer);
-  }, [audiobooks, loadAudioBooks]);
+    if (!hasPendingAudioJob) return undefined;
+    const timer = setInterval(() => {
+      if (!document.hidden) loadAudioBooks();
+    }, 10000);
+    const handleVisibility = () => {
+      if (!document.hidden) loadAudioBooks();
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [hasPendingAudioJob, loadAudioBooks]);
 
   const totalCatalogCount = audioPagination?.total ?? audiobooks.length;
   const totalPages = Math.max(1, audioPagination?.totalPages || 1);

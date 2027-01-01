@@ -5,6 +5,49 @@ import logger from '../../utils/logger.js';
 import { enqueueChapterAudioJob } from '../../utils/audiobookQueue.js';
 import { canAccessPathQuickly, canReachUncHost } from '../../utils/invoicePathResolver.js';
 
+let dbReconnectPromise = null;
+const ensurePackageDbConnected = async (force = false) => {
+    if (!force && pool.connected) return pool;
+    if (dbReconnectPromise) return dbReconnectPromise;
+
+    dbReconnectPromise = (async () => {
+        try {
+            if (force && pool.connected) {
+                await pool.close().catch(() => {});
+            }
+            if (!pool.connected) {
+                await pool.connect();
+                logger.info('[PackageDB] SQL Server connected cleanly.');
+            }
+            return pool;
+        } finally {
+            dbReconnectPromise = null;
+        }
+    })();
+
+    return dbReconnectPromise;
+};
+
+const createConnectedRequest = async () => {
+    await ensurePackageDbConnected();
+    const req = pool.request();
+    const origExecute = req.execute.bind(req);
+    req.execute = async (spName) => {
+        await ensurePackageDbConnected();
+        try {
+            return await origExecute(spName);
+        } catch (err) {
+            const msg = String(err?.message || '');
+            if (err?.code === 'ECONNCLOSED' || /Connection is closed|Connection lost/i.test(msg)) {
+                await ensurePackageDbConnected(true);
+                return await origExecute(spName);
+            }
+            throw err;
+        }
+    };
+    return req;
+};
+
 const toNullableInt = (val) => {
     if (val === undefined || val === null || val === '' || val === 'all') return null;
     const parsed = parseInt(val, 10);
@@ -114,7 +157,7 @@ export const resolvePackageUploadDir = async (subFolder = 'ebooks') => {
 
     for (const docType of docTypes) {
         try {
-            const pathReq = pool.request();
+            const pathReq = (await createConnectedRequest());
             pathReq.input('DocumentType', sql.VarChar(100), docType);
             const pathRes = await pathReq.execute('dbo.EV_GetFileRepositoryPath');
             const repoPath = pathRes.recordset?.[0]?.path;
@@ -165,23 +208,56 @@ export const resolvePackageUploadDir = async (subFolder = 'ebooks') => {
 
 const normalizeStoragePathKey = (filePath) => String(filePath || '').trim().toLowerCase();
 
-const deleteUnreferencedMediaFiles = async (candidatePaths = [], remainingPaths = []) => {
-    const keepSet = new Set(remainingPaths.map(normalizeStoragePathKey).filter(Boolean));
+const deleteUnreferencedMediaFiles = async (candidatePaths = []) => {
     const uniqueCandidates = [];
     const seen = new Set();
 
     for (const rawPath of candidatePaths) {
         const clean = String(rawPath || '').trim();
         const key = clean.toLowerCase();
-        if (!clean || seen.has(key) || keepSet.has(key)) continue;
+        if (!clean || seen.has(key)) continue;
         seen.add(key);
         uniqueCandidates.push(clean);
     }
 
+    if (uniqueCandidates.length === 0) {
+        return;
+    }
+
+    logger.info(`[PackageStorage] Deleting ${uniqueCandidates.length} unreferenced file(s): ${uniqueCandidates.join(' | ')}`);
+
+    const uncReachableCache = new Map();
+    const isHostReachable = async (host) => {
+        const key = String(host || '').toLowerCase();
+        if (!uncReachableCache.has(key)) {
+            uncReachableCache.set(key, await canReachUncHost(host, 3000));
+        }
+        return uncReachableCache.get(key);
+    };
+
     for (const filePath of uniqueCandidates) {
         try {
-            if (!(await canAccessPathQuickly(filePath))) continue;
-            await fs.promises.unlink(filePath);
+            const uncMatch = String(filePath).match(/^\\\\([^\\]+)\\/);
+            if (uncMatch && !(await isHostReachable(uncMatch[1]))) {
+                logger.warn(`[PackageStorage] UNC host "${uncMatch[1]}" unreachable; cannot delete "${filePath}"`);
+                continue;
+            }
+
+            try {
+                await fs.promises.unlink(filePath);
+            } catch (unlinkErr) {
+                if (unlinkErr.code === 'ENOENT') {
+                    logger.info(`[PackageStorage] File already absent: ${filePath}`);
+                    continue;
+                }
+                if (['EBUSY', 'EPERM', 'EACCES'].includes(unlinkErr.code)) {
+                    await new Promise((r) => setTimeout(r, 350));
+                    await fs.promises.unlink(filePath);
+                } else {
+                    throw unlinkErr;
+                }
+            }
+
             logger.info(`[PackageStorage] Deleted unreferenced file from storage: ${filePath}`);
 
             const parentDir = path.dirname(filePath);
@@ -197,24 +273,11 @@ const deleteUnreferencedMediaFiles = async (candidatePaths = [], remainingPaths 
     }
 };
 
-const fetchAllEbooksForCleanup = async () => {
-    const res = await pool
-        .request()
-        .input('ActionType', sql.Int, 4)
-        .input('PageNumber', sql.Int, 1)
-        .input('PageSize', sql.Int, 10000)
-        .execute('dbo.EV_AdminManagePackages');
-    return res.recordsets?.[1] || [];
-};
-
-const fetchAllChaptersForCleanup = async () => {
-    const res = await pool
-        .request()
-        .input('ActionType', sql.Int, 6)
-        .input('PageNumber', sql.Int, 1)
-        .input('PageSize', sql.Int, 10000)
-        .execute('dbo.EV_AdminManagePackages');
-    return res.recordsets?.[1] || [];
+const deleteFilesReturnedBySp = async (spResult) => {
+    const filePaths = (spResult?.recordsets?.[1] || []).map((r) => r.FilePath).filter(Boolean);
+    if (filePaths.length > 0) {
+        await deleteUnreferencedMediaFiles(filePaths);
+    }
 };
 
 const mapPackageRow = (row, catalogEbooks = [], catalogAudio = []) => {
@@ -364,7 +427,7 @@ export const getPackagesList = async (req, res) => {
         const page = toNullableInt(req.query.page) || 1;
         const limit = toNullableInt(req.query.limit) || 8;
 
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 1);
         request.input('SearchQuery', sql.NVarChar(150), req.query.search?.trim() || null);
         request.input('StatusFilter', sql.VarChar(50), req.query.status || null);
@@ -427,7 +490,7 @@ export const getPackageDetails = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Valid PackageId is required.' });
         }
 
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 2);
         request.input('PackageId', sql.Int, packageId);
 
@@ -503,21 +566,6 @@ export const savePackage = async (req, res) => {
         }
 
         const coverPath = req.file ? req.file.path : null;
-        let previousCoverPath = null;
-        let remainingCoverPaths = [];
-        if (packageId && coverPath) {
-            const pkgListRes = await pool
-                .request()
-                .input('ActionType', sql.Int, 1)
-                .input('PageNumber', sql.Int, 1)
-                .input('PageSize', sql.Int, 1000)
-                .execute('dbo.EV_AdminManagePackages');
-            const allPkgs = pkgListRes.recordsets?.[1] || [];
-            previousCoverPath = allPkgs.find((p) => Number(p.PackageId) === packageId)?.CoverImagePath || null;
-            remainingCoverPaths = allPkgs
-                .filter((p) => Number(p.PackageId) !== packageId)
-                .map((p) => p.CoverImagePath);
-        }
         const tagsStr = Array.isArray(body.tags)
             ? body.tags.join(',')
             : typeof body.tags === 'string'
@@ -534,7 +582,7 @@ export const savePackage = async (req, res) => {
                 ? body.chapterIds
                 : null;
 
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 3);
         request.input('SubAction', sql.Int, subAction);
         request.input('PackageId', sql.Int, packageId);
@@ -563,13 +611,11 @@ export const savePackage = async (req, res) => {
         const result = await request.execute('dbo.EV_AdminManagePackages');
         const row = result.recordset?.[0];
         if (!row?.Success) {
-            if (coverPath) await deleteUnreferencedMediaFiles([coverPath], []);
+            if (coverPath) await deleteUnreferencedMediaFiles([coverPath]);
             return res.status(400).json({ success: false, message: row?.Message || 'Failed to save package.' });
         }
 
-        if (previousCoverPath && normalizeStoragePathKey(previousCoverPath) !== normalizeStoragePathKey(coverPath)) {
-            await deleteUnreferencedMediaFiles([previousCoverPath], remainingCoverPaths);
-        }
+        await deleteFilesReturnedBySp(result);
 
         res.status(packageId ? 200 : 201).json({
             success: true,
@@ -577,6 +623,9 @@ export const savePackage = async (req, res) => {
             message: packageId ? `Updated package "${body.name.trim()}".` : `Created new package "${body.name.trim()}".`,
         });
     } catch (error) {
+        if (req.file?.path) {
+            await deleteUnreferencedMediaFiles([req.file.path]);
+        }
         logger.error(`Error saving package: ${error.message}`, { error });
         res.status(500).json({ success: false, message: 'Failed to save package' });
     }
@@ -588,7 +637,7 @@ export const togglePackageField = async (req, res) => {
         const field = String(req.body?.field || 'active').toLowerCase();
         const subAction = field === 'visible' ? 4 : 3;
 
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 3);
         request.input('SubAction', sql.Int, subAction);
         request.input('PackageId', sql.Int, packageId);
@@ -606,7 +655,7 @@ export const togglePackageField = async (req, res) => {
 export const duplicatePackage = async (req, res) => {
     try {
         const packageId = toNullableInt(req.params.packageId);
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 3);
         request.input('SubAction', sql.Int, 5);
         request.input('PackageId', sql.Int, packageId);
@@ -624,19 +673,7 @@ export const duplicatePackage = async (req, res) => {
 export const deletePackage = async (req, res) => {
     try {
         const packageId = toNullableInt(req.params.packageId);
-        const pkgListRes = await pool
-            .request()
-            .input('ActionType', sql.Int, 1)
-            .input('PageNumber', sql.Int, 1)
-            .input('PageSize', sql.Int, 1000)
-            .execute('dbo.EV_AdminManagePackages');
-        const allPkgs = pkgListRes.recordsets?.[1] || [];
-        const targetCover = allPkgs.find((p) => Number(p.PackageId) === packageId)?.CoverImagePath || null;
-        const remainingCovers = allPkgs
-            .filter((p) => Number(p.PackageId) !== packageId)
-            .map((p) => p.CoverImagePath);
-
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 3);
         request.input('SubAction', sql.Int, 6);
         request.input('PackageId', sql.Int, packageId);
@@ -644,9 +681,8 @@ export const deletePackage = async (req, res) => {
 
         const result = await request.execute('dbo.EV_AdminManagePackages');
         const row = result.recordset?.[0];
-        const msg = String(row?.Message || '');
-        if (row?.Success && targetCover && !msg.toLowerCase().includes('archived')) {
-            await deleteUnreferencedMediaFiles([targetCover], remainingCovers);
+        if (row?.Success) {
+            await deleteFilesReturnedBySp(result);
         }
 
         res.status(200).json({ success: Boolean(row?.Success), message: row?.Message || 'Package deleted.' });
@@ -665,7 +701,7 @@ export const getEbooksList = async (req, res) => {
         const page = toNullableInt(req.query.page) || 1;
         const limit = toNullableInt(req.query.limit) || 5;
 
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 4);
         request.input('SearchQuery', sql.NVarChar(150), req.query.search?.trim() || null);
         request.input('CategoryFilter', sql.NVarChar(100), req.query.category || null);
@@ -723,17 +759,7 @@ export const saveEbook = async (req, res) => {
         const uploadedPdfPath = req.file ? req.file.path : null;
         const fileSizeText = req.file ? formatFileSizeMB(req.file.size) : body.fileSize?.trim() || null;
 
-        let previousPdfPath = null;
-        let remainingPdfPaths = [];
-        if (ebookId && uploadedPdfPath) {
-            const allEbooks = await fetchAllEbooksForCleanup();
-            previousPdfPath = allEbooks.find((e) => Number(e.EBookId) === ebookId)?.PdfFilePath || null;
-            remainingPdfPaths = allEbooks
-                .filter((e) => Number(e.EBookId) !== ebookId)
-                .map((e) => e.PdfFilePath);
-        }
-
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 5);
         request.input('SubAction', sql.Int, subAction);
         request.input('EBookId', sql.Int, ebookId);
@@ -754,13 +780,11 @@ export const saveEbook = async (req, res) => {
         const result = await request.execute('dbo.EV_AdminManagePackages');
         const row = result.recordset?.[0];
         if (!row?.Success) {
-            if (uploadedPdfPath) await deleteUnreferencedMediaFiles([uploadedPdfPath], []);
+            if (uploadedPdfPath) await deleteUnreferencedMediaFiles([uploadedPdfPath]);
             return res.status(400).json({ success: false, message: row?.Message || 'Failed to save EBook.' });
         }
 
-        if (previousPdfPath && normalizeStoragePathKey(previousPdfPath) !== normalizeStoragePathKey(uploadedPdfPath)) {
-            await deleteUnreferencedMediaFiles([previousPdfPath], remainingPdfPaths);
-        }
+        await deleteFilesReturnedBySp(result);
 
         const queueRes = await dispatchWorkerIfQueued(row);
 
@@ -776,6 +800,9 @@ export const saveEbook = async (req, res) => {
                 : `${ebookId ? 'Updated' : 'Saved'} EBook "${body.title.trim()}".`,
         });
     } catch (error) {
+        if (req.file?.path) {
+            await deleteUnreferencedMediaFiles([req.file.path]);
+        }
         logger.error(`Error saving ebook: ${error.message}`, { error });
         res.status(500).json({ success: false, message: 'Failed to save EBook' });
     }
@@ -787,7 +814,7 @@ export const toggleEbookField = async (req, res) => {
         const field = String(req.body?.field || 'active').toLowerCase();
         const subAction = field === 'visible' ? 4 : 3;
 
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 5);
         request.input('SubAction', sql.Int, subAction);
         request.input('EBookId', sql.Int, ebookId);
@@ -803,7 +830,7 @@ export const toggleEbookField = async (req, res) => {
 export const duplicateEbook = async (req, res) => {
     try {
         const ebookId = toNullableInt(req.params.ebookId);
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 5);
         request.input('SubAction', sql.Int, 5);
         request.input('EBookId', sql.Int, ebookId);
@@ -819,30 +846,7 @@ export const duplicateEbook = async (req, res) => {
 export const deleteEbook = async (req, res) => {
     try {
         const ebookId = toNullableInt(req.params.ebookId);
-        const [allEbooks, allChapters] = await Promise.all([
-            fetchAllEbooksForCleanup(),
-            fetchAllChaptersForCleanup(),
-        ]);
-
-        const targetEbook = allEbooks.find((e) => Number(e.EBookId) === ebookId);
-        const targetChapters = allChapters.filter((c) => Number(c.EBookId) === ebookId);
-
-        const candidatePaths = [
-            targetEbook?.PdfFilePath,
-            targetEbook?.ConvertedAudioPath,
-            ...targetChapters.flatMap((c) => [c.AudioUrlPath, c.ScriptFilePath]),
-        ];
-
-        const remainingPaths = [
-            ...allEbooks
-                .filter((e) => Number(e.EBookId) !== ebookId)
-                .flatMap((e) => [e.PdfFilePath, e.ConvertedAudioPath]),
-            ...allChapters
-                .filter((c) => Number(c.EBookId) !== ebookId)
-                .flatMap((c) => [c.AudioUrlPath, c.ScriptFilePath]),
-        ];
-
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 5);
         request.input('SubAction', sql.Int, 6);
         request.input('EBookId', sql.Int, ebookId);
@@ -850,7 +854,7 @@ export const deleteEbook = async (req, res) => {
         const result = await request.execute('dbo.EV_AdminManagePackages');
         const ok = Boolean(result.recordset?.[0]?.Success);
         if (ok) {
-            await deleteUnreferencedMediaFiles(candidatePaths, remainingPaths);
+            await deleteFilesReturnedBySp(result);
         }
 
         res.status(200).json({ success: ok, message: 'EBook and associated files deleted.' });
@@ -863,7 +867,7 @@ export const deleteEbook = async (req, res) => {
 export const convertEbookToAudio = async (req, res) => {
     try {
         const ebookId = toNullableInt(req.params.ebookId);
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 7);
         request.input('SubAction', sql.Int, 8);
         request.input('EBookId', sql.Int, ebookId);
@@ -898,7 +902,7 @@ export const getAudioBooksList = async (req, res) => {
         const page = toNullableInt(req.query.page) || 1;
         const limit = toNullableInt(req.query.limit) || 8;
 
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 6);
         request.input('SearchQuery', sql.NVarChar(150), req.query.search?.trim() || null);
         request.input('CategoryFilter', sql.NVarChar(100), req.query.category || null);
@@ -913,12 +917,23 @@ export const getAudioBooksList = async (req, res) => {
         const rawEbooks = result.recordsets[2] || [];
         const filteredTotal = Number(statsRow.FilteredCount || 0);
 
+        const uncHostCache = new Map();
+        const checkHostReachable = async (filePath) => {
+            const uncMatch = String(filePath || '').match(/^\\\\([^\\]+)\\/);
+            if (!uncMatch) return true;
+            const key = uncMatch[1].toLowerCase();
+            if (!uncHostCache.has(key)) {
+                uncHostCache.set(key, await canReachUncHost(uncMatch[1]));
+            }
+            return uncHostCache.get(key);
+        };
+
         const audiobooks = await Promise.all(
             rawAudio.map(async (row) => {
                 const mapped = mapAudioRow(row);
                 if ((!mapped.fileSize || mapped.fileSize === '-' || mapped.fileSize === '12.0 MB' || mapped.fileSize === '24.0 MB') && mapped.audioUrlPath) {
                     try {
-                        if (await canAccessPathQuickly(mapped.audioUrlPath)) {
+                        if (await checkHostReachable(mapped.audioUrlPath)) {
                             const stat = await fs.promises.stat(mapped.audioUrlPath);
                             mapped.fileSize = formatFileSizeMB(stat.size) || mapped.fileSize;
                         }
@@ -972,17 +987,7 @@ export const saveAudioBook = async (req, res) => {
         const audioPath = req.file ? req.file.path : null;
         const fileSizeText = req.file ? formatFileSizeMB(req.file.size) : body.fileSize?.trim() || null;
 
-        let previousAudioPath = null;
-        let remainingAudioPaths = [];
-        if (chapterId && audioPath) {
-            const allChapters = await fetchAllChaptersForCleanup();
-            previousAudioPath = allChapters.find((c) => Number(c.ChapterId) === chapterId)?.AudioUrlPath || null;
-            remainingAudioPaths = allChapters
-                .filter((c) => Number(c.ChapterId) !== chapterId)
-                .flatMap((c) => [c.AudioUrlPath, c.ScriptFilePath]);
-        }
-
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 7);
         request.input('SubAction', sql.Int, subAction);
         request.input('ChapterId', sql.Int, chapterId);
@@ -1003,13 +1008,11 @@ export const saveAudioBook = async (req, res) => {
         const result = await request.execute('dbo.EV_AdminManagePackages');
         const row = result.recordset?.[0];
         if (!row?.Success) {
-            if (audioPath) await deleteUnreferencedMediaFiles([audioPath], []);
+            if (audioPath) await deleteUnreferencedMediaFiles([audioPath]);
             return res.status(400).json({ success: false, message: row?.Message || 'Failed to save Audio Book.' });
         }
 
-        if (previousAudioPath && normalizeStoragePathKey(previousAudioPath) !== normalizeStoragePathKey(audioPath)) {
-            await deleteUnreferencedMediaFiles([previousAudioPath], remainingAudioPaths);
-        }
+        await deleteFilesReturnedBySp(result);
 
         res.status(chapterId ? 200 : 201).json({
             success: true,
@@ -1017,6 +1020,9 @@ export const saveAudioBook = async (req, res) => {
             message: `${chapterId ? 'Updated' : 'Created'} audio book "${body.title.trim()}".`,
         });
     } catch (error) {
+        if (req.file?.path) {
+            await deleteUnreferencedMediaFiles([req.file.path]);
+        }
         logger.error(`Error saving audio book: ${error.message}`, { error });
         res.status(500).json({ success: false, message: 'Failed to save Audio Book' });
     }
@@ -1028,7 +1034,7 @@ export const toggleAudioBookField = async (req, res) => {
         const field = String(req.body?.field || 'active').toLowerCase();
         const subAction = field === 'visible' ? 4 : field === 'featured' ? 5 : 3;
 
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 7);
         request.input('SubAction', sql.Int, subAction);
         request.input('ChapterId', sql.Int, chapterId);
@@ -1044,7 +1050,7 @@ export const toggleAudioBookField = async (req, res) => {
 export const duplicateAudioBook = async (req, res) => {
     try {
         const chapterId = toNullableInt(req.params.chapterId);
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 7);
         request.input('SubAction', sql.Int, 6);
         request.input('ChapterId', sql.Int, chapterId);
@@ -1060,15 +1066,7 @@ export const duplicateAudioBook = async (req, res) => {
 export const deleteAudioBook = async (req, res) => {
     try {
         const chapterId = toNullableInt(req.params.chapterId);
-        const allChapters = await fetchAllChaptersForCleanup();
-        const targetChapter = allChapters.find((c) => Number(c.ChapterId) === chapterId);
-
-        const candidatePaths = [targetChapter?.AudioUrlPath, targetChapter?.ScriptFilePath];
-        const remainingPaths = allChapters
-            .filter((c) => Number(c.ChapterId) !== chapterId)
-            .flatMap((c) => [c.AudioUrlPath, c.ScriptFilePath]);
-
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 7);
         request.input('SubAction', sql.Int, 7);
         request.input('ChapterId', sql.Int, chapterId);
@@ -1076,7 +1074,7 @@ export const deleteAudioBook = async (req, res) => {
         const result = await request.execute('dbo.EV_AdminManagePackages');
         const ok = Boolean(result.recordset?.[0]?.Success);
         if (ok) {
-            await deleteUnreferencedMediaFiles(candidatePaths, remainingPaths);
+            await deleteFilesReturnedBySp(result);
         }
 
         res.status(200).json({ success: ok, message: 'Audio book and associated files deleted.' });
@@ -1089,7 +1087,7 @@ export const deleteAudioBook = async (req, res) => {
 export const convertChapterAudio = async (req, res) => {
     try {
         const chapterId = toNullableInt(req.params.chapterId);
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 7);
         request.input('SubAction', sql.Int, 8);
         request.input('ChapterId', sql.Int, chapterId);
@@ -1124,7 +1122,7 @@ export const getPackageMappings = async (req, res) => {
         const page = toNullableInt(req.query.page) || 1;
         const limit = toNullableInt(req.query.limit) || 8;
 
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 8);
         request.input('PackageId', sql.Int, toNullableInt(req.query.packageId));
         request.input('ProductTypeFilter', sql.VarChar(50), req.query.productType || null);
@@ -1205,7 +1203,7 @@ export const savePackageMappings = async (req, res) => {
         const ebookIdsCsv = Array.isArray(body.ebookIds) ? body.ebookIds.join(',') : body.ebookIds || '';
         const chapterIdsCsv = Array.isArray(body.chapterIds) ? body.chapterIds.join(',') : body.chapterIds || '';
 
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 9);
         request.input('SubAction', sql.Int, 1);
         request.input('PackageId', sql.Int, packageId);
@@ -1224,7 +1222,7 @@ export const savePackageMappings = async (req, res) => {
 export const toggleMappingStatus = async (req, res) => {
     try {
         const mappingId = toNullableInt(req.params.mappingId);
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 9);
         request.input('SubAction', sql.Int, 2);
         request.input('MappingId', sql.Int, mappingId);
@@ -1242,7 +1240,7 @@ export const bulkToggleMappings = async (req, res) => {
         const ids = Array.isArray(req.body?.ids) ? req.body.ids.join(',') : '';
         const active = toNullableBit(req.body?.active) ?? 1;
 
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 9);
         request.input('SubAction', sql.Int, 3);
         request.input('TargetIds', sql.VarChar(sql.MAX), ids);
@@ -1259,7 +1257,7 @@ export const bulkToggleMappings = async (req, res) => {
 export const deleteMapping = async (req, res) => {
     try {
         const mappingId = toNullableInt(req.params.mappingId);
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 9);
         request.input('SubAction', sql.Int, 4);
         request.input('MappingId', sql.Int, mappingId);
@@ -1278,7 +1276,7 @@ export const deleteMapping = async (req, res) => {
 
 export const getPricingAndOffers = async (req, res) => {
     try {
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 10);
         request.input('SearchQuery', sql.NVarChar(150), req.query.search?.trim() || null);
 
@@ -1342,7 +1340,7 @@ export const updatePackagePricing = async (req, res) => {
         const packageId = toNullableInt(req.params.packageId);
         const body = req.body || {};
 
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 11);
         request.input('SubAction', sql.Int, 1);
         request.input('PackageId', sql.Int, packageId);
@@ -1363,7 +1361,7 @@ export const updatePackagePricing = async (req, res) => {
 export const togglePackagePricingStatus = async (req, res) => {
     try {
         const packageId = toNullableInt(req.params.packageId);
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 11);
         request.input('SubAction', sql.Int, 2);
         request.input('PackageId', sql.Int, packageId);
@@ -1380,7 +1378,7 @@ export const togglePackagePricingStatus = async (req, res) => {
 export const resetPackagePricing = async (req, res) => {
     try {
         const packageId = toNullableInt(req.params.packageId);
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 11);
         request.input('SubAction', sql.Int, 3);
         request.input('PackageId', sql.Int, packageId);
@@ -1404,7 +1402,7 @@ export const saveOffer = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Offer Title is required.' });
         }
 
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 11);
         request.input('SubAction', sql.Int, subAction);
         request.input('OfferId', sql.Int, offerId);
@@ -1432,7 +1430,7 @@ export const saveOffer = async (req, res) => {
 export const toggleOfferStatus = async (req, res) => {
     try {
         const offerId = toNullableInt(req.params.offerId);
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 11);
         request.input('SubAction', sql.Int, 6);
         request.input('OfferId', sql.Int, offerId);
@@ -1449,7 +1447,7 @@ export const toggleOfferStatus = async (req, res) => {
 export const deleteOffer = async (req, res) => {
     try {
         const offerId = toNullableInt(req.params.offerId);
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 11);
         request.input('SubAction', sql.Int, 7);
         request.input('OfferId', sql.Int, offerId);
@@ -1469,7 +1467,7 @@ export const deleteOffer = async (req, res) => {
 
 export const getContentAccess = async (req, res) => {
     try {
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 12);
         request.input('PackageId', sql.Int, toNullableInt(req.query.packageId));
         request.input('StatusFilter', sql.VarChar(50), req.query.status || null);
@@ -1531,7 +1529,7 @@ export const saveContentAccess = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Package selection is required.' });
         }
 
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 13);
         request.input('SubAction', sql.Int, 1);
         request.input('PackageId', sql.Int, packageId);
@@ -1551,7 +1549,7 @@ export const saveContentAccess = async (req, res) => {
 export const toggleContentAccessStatus = async (req, res) => {
     try {
         const packageId = toNullableInt(req.params.packageId);
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 13);
         request.input('SubAction', sql.Int, 2);
         request.input('PackageId', sql.Int, packageId);
@@ -1567,7 +1565,7 @@ export const toggleContentAccessStatus = async (req, res) => {
 export const deleteContentAccess = async (req, res) => {
     try {
         const packageId = toNullableInt(req.params.packageId);
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 13);
         request.input('SubAction', sql.Int, 3);
         request.input('PackageId', sql.Int, packageId);
@@ -1585,7 +1583,7 @@ export const toggleAccessMatrixPermission = async (req, res) => {
         const { kind, itemId, packageId, allowFlag } = req.body || {};
         const isEbook = kind === 'ebook';
 
-        const request = pool.request();
+        const request = (await createConnectedRequest());
         request.input('ActionType', sql.Int, 13);
         request.input('SubAction', sql.Int, isEbook ? 4 : 5);
         request.input('PackageId', sql.Int, toNullableInt(packageId));
@@ -1619,14 +1617,14 @@ export const streamPackageMedia = async (req, res) => {
 
         let filePath = null;
         if (kind === 'cover') {
-            const r = await pool.request().input('ActionType', sql.Int, 2).input('PackageId', sql.Int, targetId).execute('dbo.EV_AdminManagePackages');
+            const r = await (await createConnectedRequest()).input('ActionType', sql.Int, 2).input('PackageId', sql.Int, targetId).execute('dbo.EV_AdminManagePackages');
             filePath = r.recordsets?.[0]?.[0]?.CoverImagePath;
         } else if (kind === 'ebook') {
-            const r = await pool.request().input('ActionType', sql.Int, 4).input('PageNumber', sql.Int, 1).input('PageSize', sql.Int, 1000).execute('dbo.EV_AdminManagePackages');
+            const r = await (await createConnectedRequest()).input('ActionType', sql.Int, 4).input('PageNumber', sql.Int, 1).input('PageSize', sql.Int, 1000).execute('dbo.EV_AdminManagePackages');
             const match = (r.recordsets?.[1] || []).find((x) => Number(x.EBookId) === targetId);
             filePath = match?.PdfFilePath;
         } else if (kind === 'audio') {
-            const r = await pool.request().input('ActionType', sql.Int, 6).input('PageNumber', sql.Int, 1).input('PageSize', sql.Int, 1000).execute('dbo.EV_AdminManagePackages');
+            const r = await (await createConnectedRequest()).input('ActionType', sql.Int, 6).input('PageNumber', sql.Int, 1).input('PageSize', sql.Int, 1000).execute('dbo.EV_AdminManagePackages');
             const match = (r.recordsets?.[1] || []).find((x) => Number(x.ChapterId) === targetId);
             filePath = match?.AudioUrlPath;
         }

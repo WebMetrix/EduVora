@@ -16,7 +16,7 @@ export function getMainAppUrl() {
 }
 
 export function getPayAppUrl() {
-  return (process.env.EDUVORA_PAY_URL || 'http://localhost:5174').replace(/\/+$/, '');
+  return (process.env.EDUVORA_PAY_URL || 'http://localhost:5176').replace(/\/+$/, '');
 }
 
 export function buildStatusReturnUrl(status, orderId) {

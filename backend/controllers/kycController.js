@@ -22,6 +22,7 @@ export const getIdentityProofTypes = async (req, res) => {
 export const getKycDetails = async (req, res) => {
     // #swagger.tags = ['KYC']
     try {
+        if (!pool.connected) await pool.connect();
         const uuid = req.user.id;
 
         const request = pool.request();
@@ -49,6 +50,7 @@ export const submitKyc = async (req, res) => {
     // #swagger.tags = ['KYC']
 
     try {
+        if (!pool.connected) await pool.connect();
         const uuid = req.user.id;
         const {
             panNumber,

@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useDispatch } from 'react-redux';
 import { X, BookOpen, Download, ChevronLeft, ChevronRight, Bookmark, ZoomIn, ZoomOut, Sparkles } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
+import { fetchCourseMediaBlob } from '../../redux/slices/courseSlice';
 
 export default function EBookReaderModal({ isOpen, onClose, item, packageData }) {
   const { t } = useTranslation();
+  const dispatch = useDispatch();
   const [currentPage, setCurrentPage] = useState(1);
   const totalPages = item?.pages ? parseInt(item.pages) : 42;
 
@@ -62,8 +65,28 @@ export default function EBookReaderModal({ isOpen, onClose, item, packageData })
 
           <div className="flex items-center gap-2 shrink-0">
             <button
-              onClick={() => alert(t('myCourses.readerModal.downloadAlert', { title: item.title }))}
-              className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 text-[12px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors"
+              onClick={async () => {
+                const pdfEndpoint = item.streamPdfUrl || (item.pdfFilePath && item.ebookId ? `/courses/media/ebook/${item.ebookId}` : null);
+                if (!pdfEndpoint) {
+                  alert(t('myCourses.readerModal.downloadAlert', { title: item.title }));
+                  return;
+                }
+                try {
+                  const blobUrl = await dispatch(
+                    fetchCourseMediaBlob({ endpoint: pdfEndpoint, mimeType: 'application/pdf' })
+                  ).unwrap();
+                  const link = document.createElement('a');
+                  link.href = blobUrl;
+                  link.download = `${(item.title || 'ebook').replace(/[^a-zA-Z0-9_-]+/g, '_')}.pdf`;
+                  document.body.appendChild(link);
+                  link.click();
+                  link.remove();
+                  setTimeout(() => window.URL.revokeObjectURL(blobUrl), 60000);
+                } catch {
+                  alert('PDF file could not be loaded from storage.');
+                }
+              }}
+              className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 text-[12px] font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
             >
               <Download className="w-4 h-4" />
               {t('myCourses.readerModal.downloadPdf')}

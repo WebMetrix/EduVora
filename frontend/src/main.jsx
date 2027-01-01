@@ -23,10 +23,11 @@ createRoot(document.getElementById('root')).render(
           newestOnTop
           closeOnClick
           rtl={false}
-          pauseOnFocusLoss
+          pauseOnFocusLoss={false}
           draggable
-          pauseOnHover
+          pauseOnHover={false}
           theme="light"
+          style={{ zIndex: 999999 }}
         />
       </BrowserRouter>
     </GoogleOAuthProvider>

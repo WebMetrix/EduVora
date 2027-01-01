@@ -43,9 +43,11 @@ const allowedOrigins = [
     process.env.FRONTEND_URL,
     process.env.ADMIN_PORTAL_URL,
     process.env.SUPPORT_PORTAL_URL,
+    process.env.EDUVORA_PAY_URL,
     "http://localhost:5173",
     "http://localhost:5174",
     "http://localhost:5175",
+    "http://localhost:5176",
     "http://15.252.27.77:2000",
     "https://eduvoraqa.eduvora.co.in",
 ].filter(Boolean);

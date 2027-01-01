@@ -84,17 +84,29 @@ export default function EbookManagementSection({
     loadEbooks();
   }, [loadEbooks]);
 
-  // Poll automatically while any visible EBook has an active audiobook-worker conversion job
+  const hasPendingWorkerJob = useMemo(
+    () =>
+      ebooks.some((b) =>
+        ['QUEUED', 'EXTRACTING', 'SCRIPTING', 'SYNTHESIZING'].includes(b.conversionStatus)
+      ),
+    [ebooks]
+  );
+
+  // Poll gently while any visible EBook has an active audiobook-worker conversion job
   useEffect(() => {
-    const hasPendingWorkerJob = ebooks.some((b) =>
-      ['QUEUED', 'EXTRACTING', 'SCRIPTING', 'SYNTHESIZING'].includes(b.conversionStatus)
-    );
     if (!hasPendingWorkerJob) return undefined;
     const timer = setInterval(() => {
-      loadEbooks();
-    }, 6000);
-    return () => clearInterval(timer);
-  }, [ebooks, loadEbooks]);
+      if (!document.hidden) loadEbooks();
+    }, 10000);
+    const handleVisibility = () => {
+      if (!document.hidden) loadEbooks();
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [hasPendingWorkerJob, loadEbooks]);
 
   const totalCatalogCount = ebookPagination?.total ?? ebooks.length;
   const totalPages = Math.max(1, ebookPagination?.totalPages || 1);

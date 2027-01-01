@@ -267,6 +267,19 @@ export const triggerChapterAudioConversion = createAsyncThunk(
   }
 );
 
+export const fetchPackageMediaBlob = createAsyncThunk(
+  'package/fetchMediaBlob',
+  async ({ endpoint, mimeType = 'application/octet-stream' }, { rejectWithValue }) => {
+    try {
+      const response = await api.get(endpoint, { responseType: 'blob' });
+      const resolvedType = response.headers?.['content-type'] || mimeType;
+      return window.URL.createObjectURL(new Blob([response.data], { type: resolvedType }));
+    } catch (error) {
+      return rejectWithValue(errMsg(error, 'Media file could not be loaded from storage.'));
+    }
+  }
+);
+
 // ─── Tab 4: Mappings ──────────────────────────────────────────────────────────
 
 export const fetchPackageMappings = createAsyncThunk(

@@ -81,6 +81,9 @@ export const getCommissionRules = async (req, res) => {
 export const getMyEarnings = async (req, res) => {
     // #swagger.tags = ['Earnings']
     try {
+        if (!pool.connected) {
+            await pool.connect();
+        }
         const uuid = req.user.id;
 
         const request = pool.request();
@@ -103,7 +106,18 @@ export const getMyEarnings = async (req, res) => {
                 CreatedDate: formatSqlIstToIso(rawSummary.CreatedDate),
                 ModifiedDate: formatSqlIstToIso(rawSummary.ModifiedDate)
             }
-            : null;
+            : {
+                CurrentBalance: 0,
+                TotalEarned: 0,
+                TotalWithdrawn: 0,
+                TotalTransactions: 0,
+                PendingCommission: 0,
+                PendingWithdrawal: 0,
+                TotalPayouts: 0,
+                LastPayoutDate: null,
+                WalletId: 'Not Generated Yet',
+                WalletStatus: false,
+            };
 
         // 2. Timeframe Dashboard Stats (Monthly/Quarterly/Yearly totals and growth %)
         const periodStats = result.recordsets[1] || [];
