@@ -16,7 +16,7 @@ export const enqueueChapterAudioJob = async ({
     voice = null,
     rate = null,
 }) => {
-    const rabbitUrl = process.env.RABBITMQ_URL;
+    const rabbitUrl = process.env.RabbitMQ_AMQP_URI;
     const queue = process.env.CELERY_AUDIO_QUEUE || 'chapter_audio_jobs';
 
     if (!rabbitUrl) {
