@@ -612,7 +612,7 @@ export default function ContentAccessSection({
                         <td className="py-3 px-4 font-bold text-indigo-600 whitespace-nowrap">{item.code}</td>
                         <td className="py-3 px-4 font-bold text-slate-900">{item.title}</td>
                         {accessPackages.map((pkg) => {
-                          const enabled = (item.packageIds || []).includes(pkg.packageId);
+                          const enabled = (item.packageIds || []).some((id) => String(id) === String(pkg.packageId));
                           return (
                             <td key={pkg.packageId} className="py-3 px-3 text-center">
                               <button
@@ -672,7 +672,7 @@ export default function ContentAccessSection({
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {accessPackages.map((pkg) => {
-                      const enabled = (item.packageIds || []).includes(pkg.packageId);
+                      const enabled = (item.packageIds || []).some((id) => String(id) === String(pkg.packageId));
                       return (
                         <button
                           key={pkg.packageId}

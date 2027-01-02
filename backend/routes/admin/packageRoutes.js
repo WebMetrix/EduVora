@@ -42,6 +42,7 @@ import {
 } from '../../controllers/admin/packageController.js';
 import { isLoggedIn, isAdmin } from '../../middlewares/authMiddleware.js';
 import { scanStorage } from '../../middlewares/scanStorage.js';
+import logger from '../../utils/logger.js';
 
 const router = express.Router();
 
@@ -100,6 +101,7 @@ const optionalUpload = (uploader, fieldName) => (req, res, next) => {
     if (contentType.includes('multipart/form-data')) {
         return uploader.single(fieldName)(req, res, (err) => {
             if (err) {
+                logger.error(`[PackageUpload] Upload failed for "${fieldName}": ${err.message}`, { error: err });
                 return res.status(400).json({ success: false, message: err.message || 'File upload failed' });
             }
             return next();

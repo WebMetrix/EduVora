@@ -18,7 +18,7 @@ export default function MyCourses() {
   }, [dispatch]);
 
   const activePackage = packages.find(
-    (p) => p.id === selectedPackageId || p.packageId === selectedPackageId
+    (p) => String(p.id) === String(selectedPackageId) || String(p.packageId) === String(selectedPackageId)
   ) || packages[0];
 
   return (

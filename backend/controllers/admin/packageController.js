@@ -48,6 +48,9 @@ const createConnectedRequest = async () => {
     return req;
 };
 
+const toNumericId = (val) => (val !== null && val !== undefined && /^\d+$/.test(String(val)) ? Number(val) : val);
+const sameId = (a, b) => a !== null && a !== undefined && b !== null && b !== undefined && String(a) === String(b);
+
 const toNullableInt = (val) => {
     if (val === undefined || val === null || val === '' || val === 'all') return null;
     const parsed = parseInt(val, 10);
@@ -133,24 +136,22 @@ const parseTagsList = (rawTags) => {
     return [];
 };
 
-// Resolve writable directory for uploaded package assets:
-// 1) RepoMaster (dbo.EV_GetFileRepositoryPath)
-// 2) Last resort: explicit path from .env (PACKAGE_EBOOKS_PATH / PACKAGE_AUDIOBOOKS_PATH / PACKAGE_CONTENT_PATH)
-// Fails closed with a clear error if unreachable (never writes to local fallback storage).
+// Resolve writable directory strictly from Tb_FileRepositoryMaster (dbo.EV_GetFileRepositoryPath).
+// Fails closed with clear logging and error if missing or unreachable (never falls back to .env or local storage).
 export const resolvePackageUploadDir = async (subFolder = 'ebooks') => {
     const rawSub = String(subFolder || 'ebooks').trim().toLowerCase();
     let normalizedFolder = subFolder;
     let docTypes = ['PackageContent'];
-    let envSpecificPath = null;
 
     if (rawSub === 'ebooks' || rawSub === 'ebook') {
         normalizedFolder = 'ebooks';
         docTypes = ['EBooks', 'PackageContent'];
-        envSpecificPath = process.env.PACKAGE_EBOOKS_PATH?.trim() || null;
     } else if (rawSub === 'audiobooks' || rawSub === 'audiobook' || rawSub === 'audio') {
         normalizedFolder = 'AudioBooks';
         docTypes = ['AudioBooks', 'PackageContent'];
-        envSpecificPath = process.env.PACKAGE_AUDIOBOOKS_PATH?.trim() || null;
+    } else if (rawSub === 'covers' || rawSub === 'cover') {
+        normalizedFolder = 'covers';
+        docTypes = ['PackageContent'];
     }
 
     let lastReason = '';
@@ -160,8 +161,12 @@ export const resolvePackageUploadDir = async (subFolder = 'ebooks') => {
             const pathReq = (await createConnectedRequest());
             pathReq.input('DocumentType', sql.VarChar(100), docType);
             const pathRes = await pathReq.execute('dbo.EV_GetFileRepositoryPath');
-            const repoPath = pathRes.recordset?.[0]?.path;
-            if (!repoPath) continue;
+            const repoPath = String(pathRes.recordset?.[0]?.path || '').trim();
+            if (!repoPath) {
+                lastReason = `Active repository path for "${docType}" is not configured in Tb_FileRepositoryMaster.`;
+                logger.warn(`[PackageStorage] ${lastReason}`);
+                continue;
+            }
 
             const target = docType === 'PackageContent'
                 ? path.join(repoPath, normalizedFolder)
@@ -175,35 +180,20 @@ export const resolvePackageUploadDir = async (subFolder = 'ebooks') => {
                 continue;
             }
 
-            if (!fs.existsSync(target)) fs.mkdirSync(target, { recursive: true });
+            if (!fs.existsSync(target)) {
+                fs.mkdirSync(target, { recursive: true });
+            }
+            await fs.promises.access(target, fs.constants.W_OK);
             return target;
         } catch (err) {
             lastReason = err.message;
-            logger.warn(`[PackageStorage] RepoMaster lookup (${docType}) failed: ${err.message}`);
+            logger.error(`[PackageStorage] RepoMaster lookup/write check (${docType}) failed: ${err.message}`);
         }
     }
 
-    // Last resort: .env configured path only
-    const envBase = process.env.PACKAGE_CONTENT_PATH?.trim() || null;
-    const envTarget = envSpecificPath || (envBase ? path.join(envBase, normalizedFolder) : null);
-
-    if (!envTarget) {
-        throw new Error(
-            lastReason || `Storage path for "${normalizedFolder}" is unreachable and no fallback path is configured in .env.`
-        );
-    }
-
-    const uncMatch = String(envTarget).match(/^\\\\([^\\]+)\\/);
-    if (uncMatch && !(await canReachUncHost(uncMatch[1]))) {
-        throw new Error(`Storage server "${uncMatch[1]}" (${envTarget}) is unreachable. Please check network/share access.`);
-    }
-
-    try {
-        if (!fs.existsSync(envTarget)) fs.mkdirSync(envTarget, { recursive: true });
-        return envTarget;
-    } catch (err) {
-        throw new Error(`Cannot access storage directory "${envTarget}": ${err.message}`);
-    }
+    const finalError = lastReason || `Storage path for "${normalizedFolder}" is not configured or unreachable in Tb_FileRepositoryMaster.`;
+    logger.error(`[PackageStorage] Failing upload for "${normalizedFolder}": ${finalError}`);
+    throw new Error(finalError);
 };
 
 const normalizeStoragePathKey = (filePath) => String(filePath || '').trim().toLowerCase();
@@ -281,6 +271,7 @@ const deleteFilesReturnedBySp = async (spResult) => {
 };
 
 const mapPackageRow = (row, catalogEbooks = [], catalogAudio = []) => {
+    const packageId = toNumericId(row.PackageId);
     const price = Number(row.Price || 0);
     const mrp = Number(row.OriginalPrice || price);
     const discountPct = mrp > price && mrp > 0 ? Math.round(((mrp - price) / mrp) * 100) : 0;
@@ -290,19 +281,19 @@ const mapPackageRow = (row, catalogEbooks = [], catalogAudio = []) => {
     const mappedChapterIds = parseCsvIds(row.MappedChapterIdsCsv);
 
     const matchedEbookTitles = (catalogEbooks || [])
-        .filter((e) => mappedEbookIds.includes(e.EBookId) || Number(e.PackageId) === Number(row.PackageId))
+        .filter((e) => mappedEbookIds.some((id) => sameId(id, e.EBookId)) || sameId(e.PackageId, packageId))
         .map((e) => e.Title)
         .filter(Boolean);
     const matchedAudioTitles = (catalogAudio || [])
-        .filter((a) => mappedChapterIds.includes(a.ChapterId) || Number(a.PackageId) === Number(row.PackageId))
+        .filter((a) => mappedChapterIds.some((id) => sameId(id, a.ChapterId)) || sameId(a.PackageId, packageId))
         .map((a) => a.Title)
         .filter(Boolean);
     const includedProducts = Array.from(new Set([...matchedEbookTitles, ...matchedAudioTitles]));
 
     return {
-        id: row.PackageId,
-        packageId: row.PackageId,
-        code: row.PackageCode || `PKG${String(row.PackageId).padStart(3, '0')}`,
+        id: packageId,
+        packageId,
+        code: row.PackageCode || `PKG${String(packageId).padStart(3, '0')}`,
         name: row.PackageName || 'Package',
         shortLabel: row.PackageName || 'Package',
         description: row.ShortDescription || stripHtmlText(row.Description) || '-',
@@ -330,7 +321,7 @@ const mapPackageRow = (row, catalogEbooks = [], catalogAudio = []) => {
         bestseller: Boolean(row.IsBestseller),
         theme: row.Theme || 'purple',
         coverImagePath: row.CoverImagePath || null,
-        imagePreview: row.CoverImagePath ? `/admin/packages/media/cover/${row.PackageId}?t=${Date.now()}` : '',
+        imagePreview: row.CoverImagePath ? `/admin/packages/media/cover/${packageId}?t=${Date.now()}` : '',
         accessDuration: row.AccessDuration || 'Lifetime Access',
         allowPdfDownload: row.AllowPdfDownload === undefined ? true : Boolean(row.AllowPdfDownload),
         allowAudioOffline: row.AllowAudioOffline === undefined ? true : Boolean(row.AllowAudioOffline),
@@ -340,68 +331,74 @@ const mapPackageRow = (row, catalogEbooks = [], catalogAudio = []) => {
     };
 };
 
-const mapEbookRow = (row) => ({
-    id: row.EBookId,
-    ebookId: row.EBookId,
-    courseId: row.CourseId,
-    courseName: row.CourseName || '-',
-    packageId: row.PackageId || null,
-    packageName: row.PackageName || '-',
-    code: row.EBookCode || `EBK${String(row.EBookId).padStart(3, '0')}`,
-    number: row.EBookNumber || `EBook ${row.EBookId}`,
-    title: row.Title || 'Untitled EBook',
-    description: row.Summary || '',
-    category: row.Category || 'Technology',
-    pages: Number(row.TotalPages || 1),
-    fileSize: row.FileSizeText || '-',
-    language: row.Language || 'English',
-    createdOn: formatDateTime(row.CreatedDate),
-    timestamp: row.CreatedDate ? new Date(row.CreatedDate).getTime() : 0,
-    active: Boolean(row.IsActive),
-    visible: row.IsVisible === undefined ? true : Boolean(row.IsVisible),
-    allowDownload: row.AllowDownload === undefined ? true : Boolean(row.AllowDownload),
-    downloads: Number(row.DownloadCount || 0),
-    coverTheme: row.CoverTheme || 'tech',
-    pdfFilePath: row.PdfFilePath || null,
-    fileName: row.PdfFilePath ? path.basename(row.PdfFilePath) : '',
-    durationText: row.DurationText || '-',
-    chapterCount: Number(row.ChapterCount || 0),
-    latestJobId: row.LatestJobId || null,
-    conversionStatus: row.ConversionStatus || (row.ConvertedAudioPath ? 'COMPLETED' : null),
-    conversionError: row.ConversionError || null,
-    hasPdf: Boolean(row.PdfFilePath),
-});
+const mapEbookRow = (row) => {
+    const ebookId = toNumericId(row.EBookId);
+    return {
+        id: ebookId,
+        ebookId,
+        courseId: toNumericId(row.CourseId),
+        courseName: row.CourseName || '-',
+        packageId: toNumericId(row.PackageId) || null,
+        packageName: row.PackageName || '-',
+        code: row.EBookCode || `EBK${String(ebookId).padStart(3, '0')}`,
+        number: row.EBookNumber || `EBook ${ebookId}`,
+        title: row.Title || 'Untitled EBook',
+        description: row.Summary || '',
+        category: row.Category || 'Technology',
+        pages: Number(row.TotalPages || 1),
+        fileSize: row.FileSizeText || '-',
+        language: row.Language || 'English',
+        createdOn: formatDateTime(row.CreatedDate),
+        timestamp: row.CreatedDate ? new Date(row.CreatedDate).getTime() : 0,
+        active: Boolean(row.IsActive),
+        visible: row.IsVisible === undefined ? true : Boolean(row.IsVisible),
+        allowDownload: row.AllowDownload === undefined ? true : Boolean(row.AllowDownload),
+        downloads: Number(row.DownloadCount || 0),
+        coverTheme: row.CoverTheme || 'tech',
+        pdfFilePath: row.PdfFilePath || null,
+        fileName: row.PdfFilePath ? path.basename(row.PdfFilePath) : '',
+        durationText: row.DurationText || '-',
+        chapterCount: Number(row.ChapterCount || 0),
+        latestJobId: row.LatestJobId || null,
+        conversionStatus: row.ConversionStatus || (row.ConvertedAudioPath ? 'COMPLETED' : null),
+        conversionError: row.ConversionError || null,
+        hasPdf: Boolean(row.PdfFilePath),
+    };
+};
 
-const mapAudioRow = (row) => ({
-    id: row.ChapterId,
-    chapterId: row.ChapterId,
-    ebookId: row.EBookId,
-    ebookTitle: row.EBookTitle || '-',
-    courseId: row.CourseId || null,
-    courseName: row.CourseName || '-',
-    packageId: row.PackageId || null,
-    packageName: row.PackageName || '-',
-    code: row.AudioCode || `ABK${String(row.ChapterId).padStart(3, '0')}`,
-    title: row.Title || 'Untitled Audio Book',
-    description: row.Description || '',
-    category: row.Category || 'Productivity',
-    language: row.Language || 'English',
-    duration: formatDurationHMS(row.AudioDurationSeconds),
-    durationSeconds: Number(row.AudioDurationSeconds || 0),
-    fileSize: row.FileSizeText || '-',
-    visible: row.IsVisible === undefined ? true : Boolean(row.IsVisible),
-    featured: Boolean(row.IsFeatured),
-    active: Boolean(row.IsActive),
-    allowOffline: row.AllowOffline === undefined ? true : Boolean(row.AllowOffline),
-    coverTheme: row.CoverTheme || 'amber',
-    audioUrlPath: row.AudioUrlPath || null,
-    scriptFilePath: row.ScriptFilePath || null,
-    pdfFilePath: row.PdfFilePath || null,
-    fileName: row.AudioUrlPath ? path.basename(row.AudioUrlPath) : '',
-    streamUrl: row.AudioUrlPath ? `/admin/packages/media/audio/${row.ChapterId}` : '',
-    conversionStatus: row.ConversionStatus || (row.AudioUrlPath ? 'COMPLETED' : 'PENDING'),
-    conversionError: row.ConversionError || null,
-});
+const mapAudioRow = (row) => {
+    const chapterId = toNumericId(row.ChapterId);
+    return {
+        id: chapterId,
+        chapterId,
+        ebookId: toNumericId(row.EBookId),
+        ebookTitle: row.EBookTitle || '-',
+        courseId: toNumericId(row.CourseId) || null,
+        courseName: row.CourseName || '-',
+        packageId: toNumericId(row.PackageId) || null,
+        packageName: row.PackageName || '-',
+        code: row.AudioCode || `ABK${String(chapterId).padStart(3, '0')}`,
+        title: row.Title || 'Untitled Audio Book',
+        description: row.Description || '',
+        category: row.Category || 'Productivity',
+        language: row.Language || 'English',
+        duration: formatDurationHMS(row.AudioDurationSeconds),
+        durationSeconds: Number(row.AudioDurationSeconds || 0),
+        fileSize: row.FileSizeText || '-',
+        visible: row.IsVisible === undefined ? true : Boolean(row.IsVisible),
+        featured: Boolean(row.IsFeatured),
+        active: Boolean(row.IsActive),
+        allowOffline: row.AllowOffline === undefined ? true : Boolean(row.AllowOffline),
+        coverTheme: row.CoverTheme || 'amber',
+        audioUrlPath: row.AudioUrlPath || null,
+        scriptFilePath: row.ScriptFilePath || null,
+        pdfFilePath: row.PdfFilePath || null,
+        fileName: row.AudioUrlPath ? path.basename(row.AudioUrlPath) : '',
+        streamUrl: row.AudioUrlPath ? `/admin/packages/media/audio/${chapterId}` : '',
+        conversionStatus: row.ConversionStatus || (row.AudioUrlPath ? 'COMPLETED' : 'PENDING'),
+        conversionError: row.ConversionError || null,
+    };
+};
 
 // Helper to dispatch RabbitMQ Celery task if SP queued a ChapterAudioJobs row
 const dispatchWorkerIfQueued = async (spRow) => {
@@ -410,9 +407,9 @@ const dispatchWorkerIfQueued = async (spRow) => {
     }
     return enqueueChapterAudioJob({
         job_id: spRow.JobId,
-        course_id: spRow.CourseId || 1,
+        course_id: toNumericId(spRow.CourseId) || 1,
         course_title: spRow.CourseName || 'EduVora Course',
-        chapter_number: spRow.ChapterNumber || 1,
+        chapter_number: Number(spRow.ChapterNumber) || 1,
         chapter_title: spRow.Title || 'Chapter 1',
         source_pdf_path: spRow.PdfFilePath,
     });
@@ -454,21 +451,27 @@ export const getPackagesList = async (req, res) => {
             },
             packages: rawPackages.map((pkgRow) => mapPackageRow(pkgRow, rawEbooks, rawAudio)),
             catalog: {
-                ebooks: rawEbooks.map((e) => ({
-                    id: e.EBookId,
-                    code: e.EBookCode || `EBK${String(e.EBookId).padStart(3, '0')}`,
-                    title: e.Title,
-                    packageId: e.PackageId,
-                    courseId: e.CourseId,
-                    courseName: e.CourseName,
-                })),
-                audiobooks: rawAudio.map((a) => ({
-                    id: a.ChapterId,
-                    code: a.AudioCode || `ABK${String(a.ChapterId).padStart(3, '0')}`,
-                    title: a.Title,
-                    ebookId: a.EBookId,
-                    packageId: a.PackageId,
-                })),
+                ebooks: rawEbooks.map((e) => {
+                    const id = toNumericId(e.EBookId);
+                    return {
+                        id,
+                        code: e.EBookCode || `EBK${String(id).padStart(3, '0')}`,
+                        title: e.Title,
+                        packageId: toNumericId(e.PackageId),
+                        courseId: toNumericId(e.CourseId),
+                        courseName: e.CourseName,
+                    };
+                }),
+                audiobooks: rawAudio.map((a) => {
+                    const id = toNumericId(a.ChapterId);
+                    return {
+                        id,
+                        code: a.AudioCode || `ABK${String(id).padStart(3, '0')}`,
+                        title: a.Title,
+                        ebookId: toNumericId(a.EBookId),
+                        packageId: toNumericId(a.PackageId),
+                    };
+                }),
             },
             pagination: {
                 page,
@@ -501,21 +504,21 @@ export const getPackageDetails = async (req, res) => {
         }
 
         const courses = (result.recordsets[1] || []).map((c) => ({
-            courseId: c.CourseId,
+            courseId: toNumericId(c.CourseId),
             courseName: c.CourseName,
             description: c.CourseDescr,
             active: Boolean(c.IsActive),
         }));
         const ebooks = (result.recordsets[2] || []).map((e) => ({
-            id: e.EBookId,
+            id: toNumericId(e.EBookId),
             code: e.EBookCode,
             title: e.Title,
             category: e.Category || 'Technology',
-            pages: e.TotalPages,
+            pages: Number(e.TotalPages) || 1,
             active: Boolean(e.IsActive),
         }));
         const audiobooks = (result.recordsets[3] || []).map((a) => ({
-            id: a.ChapterId,
+            id: toNumericId(a.ChapterId),
             code: a.AudioCode,
             title: a.Title,
             duration: formatDurationHMS(a.AudioDurationSeconds),
@@ -728,9 +731,9 @@ export const getEbooksList = async (req, res) => {
             },
             ebooks: rawEbooks.map(mapEbookRow),
             courses: rawCourses.map((c) => ({
-                courseId: c.CourseId,
+                courseId: toNumericId(c.CourseId),
                 courseName: c.CourseName,
-                packageId: c.PackageId,
+                packageId: toNumericId(c.PackageId),
                 packageName: c.PackageName,
             })),
             pagination: {
@@ -955,9 +958,9 @@ export const getAudioBooksList = async (req, res) => {
             },
             audiobooks,
             ebooks: rawEbooks.map((e) => ({
-                ebookId: e.EBookId,
+                ebookId: toNumericId(e.EBookId),
                 title: e.Title,
-                courseId: e.CourseId,
+                courseId: toNumericId(e.CourseId),
                 courseName: e.CourseName,
                 hasPdf: Boolean(e.PdfFilePath),
             })),
@@ -1146,39 +1149,46 @@ export const getPackageMappings = async (req, res) => {
                 ebooks: Number(statsRow.EBooksCount || 0),
                 audiobooks: Number(statsRow.AudioBooksCount || 0),
             },
-            mappings: rawMappings.map((m) => ({
-                id: m.MappingId,
-                mappingId: m.MappingId,
-                packageId: m.PackageId,
-                packageName: m.PackageName,
-                packageCode: m.PackageCode,
-                productType: m.ProductType,
-                ebookId: m.EBookId,
-                chapterId: m.ChapterId,
-                productTitle: m.ProductTitle,
-                accessType: m.AccessType || 'Full Access',
-                active: Boolean(m.IsActive),
-            })),
+            mappings: rawMappings.map((m) => {
+                const mappingId = toNumericId(m.MappingId);
+                return {
+                    id: mappingId,
+                    mappingId,
+                    packageId: toNumericId(m.PackageId),
+                    packageName: m.PackageName,
+                    packageCode: m.PackageCode,
+                    productType: m.ProductType,
+                    ebookId: toNumericId(m.EBookId),
+                    chapterId: toNumericId(m.ChapterId),
+                    productTitle: m.ProductTitle,
+                    accessType: m.AccessType || 'Full Access',
+                    active: Boolean(m.IsActive),
+                };
+            }),
             packages: rawPackages.map((p) => ({
-                packageId: p.PackageId,
+                packageId: toNumericId(p.PackageId),
                 code: p.PackageCode,
                 name: p.PackageName,
                 subtitle: p.Subtitle || 'Learning bundle',
                 theme: p.Theme || 'purple',
             })),
-            pairedProducts: rawPairs.map((pair) => ({
-                id: `pair-${pair.EBookId}-${pair.ChapterId || 0}`,
-                ebookId: pair.EBookId,
-                chapterId: pair.ChapterId || null,
-                ebookTitle: pair.EBookTitle,
-                audioTitle: pair.AudioTitle,
-                ebookMeta: `PDF • ${pair.EBookMeta || 'PDF'}`,
-                audioMeta: pair.AudioDurationSeconds
-                    ? `${formatDurationHMS(pair.AudioDurationSeconds)} • ${pair.AudioMeta || 'MP3'}`
-                    : pair.AudioMeta || 'MP3',
-                shortBadge: String(pair.EBookTitle || 'BK').slice(0, 4).toUpperCase(),
-                coverTheme: pair.CoverTheme || 'tech',
-            })),
+            pairedProducts: rawPairs.map((pair) => {
+                const ebookId = toNumericId(pair.EBookId);
+                const chapterId = toNumericId(pair.ChapterId) || null;
+                return {
+                    id: `pair-${ebookId}-${chapterId || 0}`,
+                    ebookId,
+                    chapterId,
+                    ebookTitle: pair.EBookTitle,
+                    audioTitle: pair.AudioTitle,
+                    ebookMeta: `PDF • ${pair.EBookMeta || 'PDF'}`,
+                    audioMeta: pair.AudioDurationSeconds
+                        ? `${formatDurationHMS(pair.AudioDurationSeconds)} • ${pair.AudioMeta || 'MP3'}`
+                        : pair.AudioMeta || 'MP3',
+                    shortBadge: String(pair.EBookTitle || 'BK').slice(0, 4).toUpperCase(),
+                    coverTheme: pair.CoverTheme || 'tech',
+                };
+            }),
             pagination: {
                 page,
                 limit,
@@ -1292,9 +1302,10 @@ export const getPricingAndOffers = async (req, res) => {
                 const orig = Number(row.OriginalPrice || row.OfferPrice || 0);
                 const offer = Number(row.OfferPrice || 0);
                 const pct = orig > offer && orig > 0 ? Math.round(((orig - offer) / orig) * 100) : 0;
+                const packageId = toNumericId(row.PackageId);
                 return {
-                    id: row.PackageId,
-                    packageId: row.PackageId,
+                    id: packageId,
+                    packageId,
                     packageName: row.PackageName,
                     originalPrice: orig,
                     offerPrice: offer,
@@ -1303,31 +1314,34 @@ export const getPricingAndOffers = async (req, res) => {
                     active: Boolean(row.IsActive),
                 };
             }),
-            offers: rawOffers.map((o) => ({
-                id: o.OfferId,
-                offerId: o.OfferId,
-                title: o.Title,
-                offerType: o.OfferType || 'Percentage',
-                discountValue: Number(o.DiscountValue || 0),
-                discount:
-                    o.OfferType === 'Fixed Amount'
-                        ? `₹${Number(o.DiscountValue || 0).toLocaleString('en-IN')}`
-                        : `${Number(o.DiscountValue || 0)}%`,
-                applicablePackages: o.ApplicablePackages || 'All Packages',
-                validityPeriod: o.ValidityPeriod || '-',
-                themeId: o.ThemeId || 'diwali',
-                active: Boolean(o.IsActive),
-            })),
+            offers: rawOffers.map((o) => {
+                const offerId = toNumericId(o.OfferId);
+                return {
+                    id: offerId,
+                    offerId,
+                    title: o.Title,
+                    offerType: o.OfferType || 'Percentage',
+                    discountValue: Number(o.DiscountValue || 0),
+                    discount:
+                        o.OfferType === 'Fixed Amount'
+                            ? `₹${Number(o.DiscountValue || 0).toLocaleString('en-IN')}`
+                            : `${Number(o.DiscountValue || 0)}%`,
+                    applicablePackages: o.ApplicablePackages || 'All Packages',
+                    validityPeriod: o.ValidityPeriod || '-',
+                    themeId: o.ThemeId || 'diwali',
+                    active: Boolean(o.IsActive),
+                };
+            }),
             history: rawHistory.map((h) => ({
                 id: `HIS-${h.AuditId}`,
-                auditId: h.AuditId,
+                auditId: toNumericId(h.AuditId),
                 date: formatDateTime(h.CreatedDate),
                 target: h.TargetName,
                 change: h.ChangeSummary,
                 actor: h.ActorName || 'Admin',
                 status: h.StatusLabel || 'Applied',
             })),
-            packages: rawPackages.map((p) => ({ packageId: p.PackageId, packageName: p.PackageName })),
+            packages: rawPackages.map((p) => ({ packageId: toNumericId(p.PackageId), packageName: p.PackageName })),
         });
     } catch (error) {
         logger.error(`Error fetching pricing & offers: ${error.message}`, { error });
@@ -1480,36 +1494,45 @@ export const getContentAccess = async (req, res) => {
 
         res.status(200).json({
             success: true,
-            mappings: rawMappings.map((m) => ({
-                id: m.AccessId,
-                accessId: m.AccessId,
-                packageId: m.PackageId,
-                packageName: m.PackageName,
-                accessLevel: m.AccessLevel || 'Full Access',
-                ebooksMapped: Number(m.EBooksMapped || 0),
-                audiobooksMapped: Number(m.AudioBooksMapped || 0),
-                totalContent: Number(m.TotalContent || 0),
-                active: Boolean(m.IsActive),
-                lastUpdated: formatDateTime(m.LastUpdated),
-            })),
-            ebookPermissions: rawEbookMatrix.map((e) => ({
-                id: e.EBookId,
-                ebookId: e.EBookId,
-                code: e.Code,
-                title: e.Title,
-                download: Boolean(e.AllowDownload),
-                packageIds: parseCsvIds(e.PackageIdsCsv),
-            })),
-            audioPermissions: rawAudioMatrix.map((a) => ({
-                id: a.ChapterId,
-                chapterId: a.ChapterId,
-                code: a.Code,
-                title: a.Title,
-                offline: Boolean(a.AllowOffline),
-                packageIds: parseCsvIds(a.PackageIdsCsv),
-            })),
+            mappings: rawMappings.map((m) => {
+                const accessId = toNumericId(m.AccessId);
+                return {
+                    id: accessId,
+                    accessId,
+                    packageId: toNumericId(m.PackageId),
+                    packageName: m.PackageName,
+                    accessLevel: m.AccessLevel || 'Full Access',
+                    ebooksMapped: Number(m.EBooksMapped || 0),
+                    audiobooksMapped: Number(m.AudioBooksMapped || 0),
+                    totalContent: Number(m.TotalContent || 0),
+                    active: Boolean(m.IsActive),
+                    lastUpdated: formatDateTime(m.LastUpdated),
+                };
+            }),
+            ebookPermissions: rawEbookMatrix.map((e) => {
+                const ebookId = toNumericId(e.EBookId);
+                return {
+                    id: ebookId,
+                    ebookId,
+                    code: e.Code,
+                    title: e.Title,
+                    download: Boolean(e.AllowDownload),
+                    packageIds: parseCsvIds(e.PackageIdsCsv),
+                };
+            }),
+            audioPermissions: rawAudioMatrix.map((a) => {
+                const chapterId = toNumericId(a.ChapterId);
+                return {
+                    id: chapterId,
+                    chapterId,
+                    code: a.Code,
+                    title: a.Title,
+                    offline: Boolean(a.AllowOffline),
+                    packageIds: parseCsvIds(a.PackageIdsCsv),
+                };
+            }),
             packages: rawPackages.map((p) => ({
-                packageId: p.PackageId,
+                packageId: toNumericId(p.PackageId),
                 packageName: p.PackageName,
                 shortName: String(p.PackageName || '').replace(/\s*Package$/i, ''),
                 theme: p.Theme || 'purple',
@@ -1621,11 +1644,11 @@ export const streamPackageMedia = async (req, res) => {
             filePath = r.recordsets?.[0]?.[0]?.CoverImagePath;
         } else if (kind === 'ebook') {
             const r = await (await createConnectedRequest()).input('ActionType', sql.Int, 4).input('PageNumber', sql.Int, 1).input('PageSize', sql.Int, 1000).execute('dbo.EV_AdminManagePackages');
-            const match = (r.recordsets?.[1] || []).find((x) => Number(x.EBookId) === targetId);
+            const match = (r.recordsets?.[1] || []).find((x) => sameId(x.EBookId, targetId));
             filePath = match?.PdfFilePath;
         } else if (kind === 'audio') {
             const r = await (await createConnectedRequest()).input('ActionType', sql.Int, 6).input('PageNumber', sql.Int, 1).input('PageSize', sql.Int, 1000).execute('dbo.EV_AdminManagePackages');
-            const match = (r.recordsets?.[1] || []).find((x) => Number(x.ChapterId) === targetId);
+            const match = (r.recordsets?.[1] || []).find((x) => sameId(x.ChapterId, targetId));
             filePath = match?.AudioUrlPath;
         }
 

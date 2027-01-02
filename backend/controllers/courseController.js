@@ -24,12 +24,16 @@ const canAccessCourseMedia = async (filePath) => {
     }
 };
 
+const toNumericId = (val) => (val !== null && val !== undefined && /^\d+$/.test(String(val)) ? Number(val) : val);
+const sameId = (a, b) => a !== null && a !== undefined && b !== null && b !== undefined && String(a) === String(b);
+
 // Helper to normalize Course Package summary from DB
 const normalizePackage = (p) => {
     if (!p) return null;
+    const packageId = toNumericId(p.PackageId);
     return {
-        id: p.PackageId,
-        packageId: p.PackageId,
+        id: packageId,
+        packageId,
         tag: p.PackageName || `Package ${p.PackageId || 'N/A'}`,
         name: p.PackageName || 'N/A',
         title: p.PackageName || 'N/A',
@@ -54,10 +58,12 @@ const normalizePackage = (p) => {
 // Helper to normalize Course from DB
 const normalizeCourse = (c) => {
     if (!c) return null;
+    const courseId = toNumericId(c.CourseId);
+    const packageId = toNumericId(c.PackageId);
     return {
-        id: `course-${c.CourseId}`,
-        courseId: c.CourseId,
-        packageId: c.PackageId,
+        id: `course-${courseId}`,
+        courseId,
+        packageId,
         packageName: c.PackageName || 'N/A',
         number: c.CourseNumber || `Course ${c.CourseId}`,
         title: c.CourseName || 'N/A',
@@ -74,16 +80,19 @@ const normalizeCourse = (c) => {
 // Helper to normalize EBook item from DB
 const normalizeEBook = (eb, chaptersList = []) => {
     if (!eb) return null;
-    const ebChapters = chaptersList.filter(c => c.EBookId === eb.EBookId || c.ebookId === eb.EBookId);
+    const ebookId = toNumericId(eb.EBookId);
+    const courseId = toNumericId(eb.CourseId);
+    const packageId = toNumericId(eb.PackageId);
+    const ebChapters = chaptersList.filter(c => sameId(c.EBookId ?? c.ebookId, ebookId));
     const firstCh = ebChapters[0] || null;
     const firstAudioPath = firstCh ? (firstCh.AudioUrlPath ?? firstCh.audioUrlPath ?? null) : null;
-    const firstChapterId = firstCh ? (firstCh.ChapterId ?? firstCh.id ?? null) : null;
+    const firstChapterId = firstCh ? toNumericId(firstCh.ChapterId ?? firstCh.id ?? null) : null;
 
     return {
-        id: `eb-${eb.EBookId}`,
-        ebookId: eb.EBookId,
-        courseId: eb.CourseId,
-        packageId: eb.PackageId,
+        id: `eb-${ebookId}`,
+        ebookId,
+        courseId,
+        packageId,
         packageName: eb.PackageName || 'N/A',
         courseName: eb.CourseName || 'N/A',
         number: eb.EBookNumber || (eb.DisplayOrder ? `EBook ${eb.DisplayOrder}` : 'N/A'),
@@ -94,13 +103,13 @@ const normalizeEBook = (eb, chaptersList = []) => {
         totalPages: Number(eb.TotalPages) || 0,
         coverImagePath: eb.CoverImagePath || null,
         pdfFilePath: eb.PdfFilePath || null,
-        streamPdfUrl: eb.PdfFilePath ? `/courses/media/ebook/${eb.EBookId}` : null,
+        streamPdfUrl: eb.PdfFilePath ? `/courses/media/ebook/${ebookId}` : null,
         audioUrlPath: firstAudioPath,
         streamAudioUrl: firstAudioPath && firstChapterId ? `/courses/media/audio/${firstChapterId}` : null,
         audioDurationSeconds: firstCh ? (Number(firstCh.AudioDurationSeconds ?? firstCh.audioDurationSeconds) || 0) : 0,
         displayOrder: eb.DisplayOrder || 1,
         currentPage: Number(eb.CurrentPage) || 1,
-        lastChapterId: eb.LastChapterId || null,
+        lastChapterId: toNumericId(eb.LastChapterId) || null,
         isBookmarked: eb.IsBookmarked === true || eb.IsBookmarked === 1,
         audioPositionSeconds: Number(eb.AudioPositionSeconds) || 0,
         status: eb.Status || 'notStarted',
@@ -109,21 +118,24 @@ const normalizeEBook = (eb, chaptersList = []) => {
         chapters: ebChapters.length > 0 
             ? ebChapters.map(c => `${c.ChapterNumber || c.chapterNumber || 'N/A'}. ${c.Title || c.title || 'N/A'}`)
             : [],
-        chaptersData: ebChapters.map(c => ({
-            id: c.ChapterId ?? c.id,
-            chapterId: c.ChapterId ?? c.id,
-            ebookId: c.EBookId ?? c.ebookId,
-            number: c.ChapterNumber ?? c.number ?? 'N/A',
-            title: c.Title ?? c.title ?? 'N/A',
-            subtitle: c.Subtitle ?? c.subtitle ?? 'N/A',
-            pagesLabel: c.PagesLabel ?? c.pagesLabel ?? (c.StartPage && c.EndPage ? `Page ${c.StartPage} - ${c.EndPage}` : 'N/A'),
-            startPage: c.StartPage ?? c.startPage ?? 1,
-            endPage: c.EndPage ?? c.endPage ?? 1,
-            audioTitle: c.AudioTitle ?? c.audioTitle ?? 'N/A',
-            audioUrlPath: c.AudioUrlPath ?? c.audioUrlPath ?? null,
-            streamAudioUrl: (c.AudioUrlPath ?? c.audioUrlPath) ? `/courses/media/audio/${c.ChapterId ?? c.id}` : null,
-            audioDurationSeconds: Number(c.AudioDurationSeconds ?? c.audioDurationSeconds) || 0
-        }))
+        chaptersData: ebChapters.map(c => {
+            const chapterId = toNumericId(c.ChapterId ?? c.id);
+            return {
+                id: chapterId,
+                chapterId,
+                ebookId: toNumericId(c.EBookId ?? c.ebookId),
+                number: c.ChapterNumber ?? c.number ?? 'N/A',
+                title: c.Title ?? c.title ?? 'N/A',
+                subtitle: c.Subtitle ?? c.subtitle ?? 'N/A',
+                pagesLabel: c.PagesLabel ?? c.pagesLabel ?? (c.StartPage && c.EndPage ? `Page ${c.StartPage} - ${c.EndPage}` : 'N/A'),
+                startPage: c.StartPage ?? c.startPage ?? 1,
+                endPage: c.EndPage ?? c.endPage ?? 1,
+                audioTitle: c.AudioTitle ?? c.audioTitle ?? 'N/A',
+                audioUrlPath: c.AudioUrlPath ?? c.audioUrlPath ?? null,
+                streamAudioUrl: (c.AudioUrlPath ?? c.audioUrlPath) ? `/courses/media/audio/${chapterId}` : null,
+                audioDurationSeconds: Number(c.AudioDurationSeconds ?? c.audioDurationSeconds) || 0
+            };
+        })
     };
 };
 
@@ -153,7 +165,7 @@ export const getUserCourses = async (req, res) => {
 
         // Group EBooks under each Course
         const coursesWithEBooks = courses.map(crs => {
-            const courseEBooks = ebooks.filter(eb => eb.courseId === crs.courseId);
+            const courseEBooks = ebooks.filter(eb => sameId(eb.courseId, crs.courseId));
             return {
                 ...crs,
                 ebooksCount: courseEBooks.length,
@@ -163,8 +175,8 @@ export const getUserCourses = async (req, res) => {
 
         // Group Courses under each Package
         const packagesWithContent = packages.map(pkg => {
-            const pkgCourses = coursesWithEBooks.filter(crs => crs.packageId === pkg.packageId);
-            const pkgEBooks = ebooks.filter(eb => eb.packageId === pkg.packageId);
+            const pkgCourses = coursesWithEBooks.filter(crs => sameId(crs.packageId, pkg.packageId));
+            const pkgEBooks = ebooks.filter(eb => sameId(eb.packageId, pkg.packageId));
             return {
                 ...pkg,
                 coursesCount: Number(pkg.coursesCount) || pkgCourses.length,
@@ -219,10 +231,11 @@ export const getEBookReaderDetails = async (req, res) => {
             return res.status(404).json({ success: false, message: 'EBook not found or access denied' });
         }
 
+        const rawEBookId = toNumericId(rawEBook.EBookId);
         const ebook = {
-            id: rawEBook.EBookId,
-            ebookId: rawEBook.EBookId,
-            packageId: rawEBook.PackageId,
+            id: rawEBookId,
+            ebookId: rawEBookId,
+            packageId: toNumericId(rawEBook.PackageId),
             packageName: rawEBook.PackageName || 'N/A',
             number: rawEBook.EBookNumber || 'N/A',
             title: rawEBook.Title || 'N/A',
@@ -231,39 +244,43 @@ export const getEBookReaderDetails = async (req, res) => {
             totalPages: Number(rawEBook.TotalPages) || 0,
             coverImagePath: rawEBook.CoverImagePath || null,
             pdfFilePath: rawEBook.PdfFilePath || null,
-            streamPdfUrl: rawEBook.PdfFilePath ? `/courses/media/ebook/${rawEBook.EBookId}` : null,
+            streamPdfUrl: rawEBook.PdfFilePath ? `/courses/media/ebook/${rawEBookId}` : null,
             currentPage: Number(rawEBook.CurrentPage) || 1,
-            lastChapterId: rawEBook.LastChapterId || null,
+            lastChapterId: toNumericId(rawEBook.LastChapterId) || null,
             isBookmarked: rawEBook.IsBookmarked === true || rawEBook.IsBookmarked === 1,
             audioPositionSeconds: Number(rawEBook.AudioPositionSeconds) || 0,
             status: rawEBook.Status || 'notStarted',
             progressPercentage: Number(rawEBook.ProgressPercentage) || 0
         };
 
-        const chapters = rawChapters.map(ch => ({
-            id: ch.ChapterId,
-            chapterId: ch.ChapterId,
-            ebookId: ch.EBookId,
-            number: ch.ChapterNumber || 'N/A',
-            title: ch.Title || 'N/A',
-            subtitle: ch.Subtitle || 'N/A',
-            pagesLabel: ch.PagesLabel || (ch.StartPage && ch.EndPage ? `Page ${ch.StartPage} - ${ch.EndPage}` : 'N/A'),
-            pages: ch.PagesLabel || (ch.StartPage && ch.EndPage ? `Page ${ch.StartPage} - ${ch.EndPage}` : 'N/A'),
-            startPage: Number(ch.StartPage) || 1,
-            endPage: Number(ch.EndPage) || 1,
-            displayOrder: Number(ch.DisplayOrder) || 1,
-            audioTitle: ch.AudioTitle || 'N/A',
-            audioUrlPath: ch.AudioUrlPath || null,
-            streamAudioUrl: ch.AudioUrlPath ? `/courses/media/audio/${ch.ChapterId}` : null,
-            audioDurationSeconds: Number(ch.AudioDurationSeconds) || 0,
-            isCurrentActive: ch.IsCurrentActive === 1 || ch.IsCurrentActive === true,
-            isLocked: ch.IsLocked === 1 || ch.IsLocked === true
-        }));
+        const chapters = rawChapters.map(ch => {
+            const chapterId = toNumericId(ch.ChapterId);
+            return {
+                id: chapterId,
+                chapterId,
+                ebookId: toNumericId(ch.EBookId),
+                number: ch.ChapterNumber || 'N/A',
+                title: ch.Title || 'N/A',
+                subtitle: ch.Subtitle || 'N/A',
+                pagesLabel: ch.PagesLabel || (ch.StartPage && ch.EndPage ? `Page ${ch.StartPage} - ${ch.EndPage}` : 'N/A'),
+                pages: ch.PagesLabel || (ch.StartPage && ch.EndPage ? `Page ${ch.StartPage} - ${ch.EndPage}` : 'N/A'),
+                startPage: Number(ch.StartPage) || 1,
+                endPage: Number(ch.EndPage) || 1,
+                displayOrder: Number(ch.DisplayOrder) || 1,
+                audioTitle: ch.AudioTitle || 'N/A',
+                audioUrlPath: ch.AudioUrlPath || null,
+                streamAudioUrl: ch.AudioUrlPath ? `/courses/media/audio/${chapterId}` : null,
+                audioDurationSeconds: Number(ch.AudioDurationSeconds) || 0,
+                isCurrentActive: ch.IsCurrentActive === 1 || ch.IsCurrentActive === true,
+                isLocked: ch.IsLocked === 1 || ch.IsLocked === true
+            };
+        });
 
+        const activeChapterId = rawActiveChapter ? toNumericId(rawActiveChapter.ChapterId) : null;
         const activeChapter = rawActiveChapter ? {
-            id: rawActiveChapter.ChapterId,
-            chapterId: rawActiveChapter.ChapterId,
-            ebookId: rawActiveChapter.EBookId,
+            id: activeChapterId,
+            chapterId: activeChapterId,
+            ebookId: toNumericId(rawActiveChapter.EBookId),
             number: rawActiveChapter.ChapterNumber || 'N/A',
             title: rawActiveChapter.Title || 'N/A',
             subtitle: rawActiveChapter.Subtitle || 'N/A',
@@ -276,7 +293,7 @@ export const getEBookReaderDetails = async (req, res) => {
             audioTitle: rawActiveChapter.AudioTitle || 'N/A',
             audioDesc: rawActiveChapter.AudioDesc || 'N/A',
             audioUrlPath: rawActiveChapter.AudioUrlPath || null,
-            streamAudioUrl: rawActiveChapter.AudioUrlPath ? `/courses/media/audio/${rawActiveChapter.ChapterId}` : null,
+            streamAudioUrl: rawActiveChapter.AudioUrlPath ? `/courses/media/audio/${activeChapterId}` : null,
             audioDurationSeconds: Number(rawActiveChapter.AudioDurationSeconds) || 0,
             displayOrder: Number(rawActiveChapter.DisplayOrder) || 1,
             audioPositionSeconds: Number(rawActiveChapter.AudioPositionSeconds) || 0,
@@ -361,19 +378,22 @@ export const getChapterAudio = async (req, res) => {
         const result = await request.execute('EV_GetUserCourses');
         const rawAudio = result.recordset || [];
 
-        const audioList = rawAudio.map(a => ({
-            chapterId: a.ChapterId,
-            ebookId: a.EBookId,
-            ebookTitle: a.EBookTitle || 'N/A',
-            chapterNumber: a.ChapterNumber || 'N/A',
-            chapterTitle: a.ChapterTitle || 'N/A',
-            audioTitle: a.AudioTitle || a.ChapterTitle || 'N/A',
-            audioDesc: a.AudioDesc || 'N/A',
-            audioUrlPath: a.AudioUrlPath || null,
-            streamAudioUrl: a.AudioUrlPath ? `/courses/media/audio/${a.ChapterId}` : null,
-            audioDurationSeconds: Number(a.AudioDurationSeconds) || 0,
-            audioPositionSeconds: Number(a.AudioPositionSeconds) || 0
-        }));
+        const audioList = rawAudio.map(a => {
+            const chapterId = toNumericId(a.ChapterId);
+            return {
+                chapterId,
+                ebookId: toNumericId(a.EBookId),
+                ebookTitle: a.EBookTitle || 'N/A',
+                chapterNumber: a.ChapterNumber || 'N/A',
+                chapterTitle: a.ChapterTitle || 'N/A',
+                audioTitle: a.AudioTitle || a.ChapterTitle || 'N/A',
+                audioDesc: a.AudioDesc || 'N/A',
+                audioUrlPath: a.AudioUrlPath || null,
+                streamAudioUrl: a.AudioUrlPath ? `/courses/media/audio/${chapterId}` : null,
+                audioDurationSeconds: Number(a.AudioDurationSeconds) || 0,
+                audioPositionSeconds: Number(a.AudioPositionSeconds) || 0
+            };
+        });
 
         res.status(200).json({
             success: true,

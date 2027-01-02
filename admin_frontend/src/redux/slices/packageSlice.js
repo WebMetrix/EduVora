@@ -590,8 +590,9 @@ const packageSlice = createSlice({
         state.detailsLoading = false;
         state.selectedPackageDetail = action.payload?.package || null;
       })
-      .addCase(fetchAdminPackageDetails.rejected, (state) => {
+      .addCase(fetchAdminPackageDetails.rejected, (state, action) => {
         state.detailsLoading = false;
+        state.error = action.payload;
       })
 
       // EBooks

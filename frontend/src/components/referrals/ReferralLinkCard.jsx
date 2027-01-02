@@ -9,28 +9,56 @@ export default function ReferralLinkCard({ t, profile }) {
   //import.meta.env.VITE_REFERRAL_URL;
   const link = referralCode ? `${baseUrl}?ref=${referralCode}` : baseUrl;
 
-  const handleCopy = () => {
-    const textToCopy = link;
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(textToCopy);
-      toast.success(t('toast.referral.linkCopied'));
-    } else {
-      const textArea = document.createElement("textarea");
-      textArea.value = textToCopy;
-      textArea.style.position = "fixed";
-      textArea.style.left = "-999999px";
-      textArea.style.top = "-999999px";
-      document.body.appendChild(textArea);
-      textArea.focus();
-      textArea.select();
-      try {
-        document.execCommand('copy');
+  const copyFallback = (textToCopy) => {
+    const textArea = document.createElement('textarea');
+    textArea.value = textToCopy;
+    textArea.setAttribute('readonly', '');
+    textArea.style.position = 'fixed';
+    textArea.style.left = '-999999px';
+    textArea.style.top = '-999999px';
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    try {
+      const copied = document.execCommand('copy');
+      if (copied) {
         toast.success(t('toast.referral.linkCopied'));
-      } catch (error) {
+      } else {
         toast.error(t('toast.referral.copyLinkFailed'));
       }
-      textArea.remove();
+    } catch {
+      toast.error(t('toast.referral.copyLinkFailed'));
     }
+    textArea.remove();
+  };
+
+  const handleCopy = async () => {
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(link);
+        toast.success(t('toast.referral.linkCopied'));
+        return;
+      } catch {
+        // Fallback for iOS/Safari restricted clipboard contexts
+      }
+    }
+    copyFallback(link);
+  };
+
+  const handleShare = async () => {
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({
+          title: t('myReferrals.shareTitle'),
+          text: t('myReferrals.shareLinkText'),
+          url: link,
+        });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    await handleCopy();
   };
 
 
@@ -61,11 +89,11 @@ export default function ReferralLinkCard({ t, profile }) {
 
       <div className="relative z-10 flex flex-col gap-2 lg:gap-3 mt-auto">
         <div className="flex justify-center gap-2 lg:gap-3 w-full">
-          <button onClick={handleCopy} className="flex-1 bg-[#4f3bf3] hover:bg-indigo-700 text-white py-2 rounded-xl text-[12px] lg:text-[13px] font-bold flex items-center justify-center gap-1.5 lg:gap-2 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md hover:shadow-indigo-500/30 active:scale-95 group">
+          <button type="button" onClick={handleCopy} className="flex-1 bg-[#4f3bf3] hover:bg-indigo-700 text-white py-2 rounded-xl text-[12px] lg:text-[13px] font-bold flex items-center justify-center gap-1.5 lg:gap-2 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md hover:shadow-indigo-500/30 active:scale-95 group cursor-pointer">
             <Copy className="w-4 h-4 group-hover:scale-110 transition-transform duration-300" />
             {t('myReferrals.copyLink')}
           </button>
-          <button className="flex-1 bg-white border border-indigo-200 text-[#4f3bf3] hover:bg-indigo-50 py-2 rounded-xl text-[12px] lg:text-[13px] font-bold flex items-center justify-center gap-1.5 lg:gap-2 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md active:scale-95 group">
+          <button type="button" onClick={handleShare} className="flex-1 bg-white border border-indigo-200 text-[#4f3bf3] hover:bg-indigo-50 py-2 rounded-xl text-[12px] lg:text-[13px] font-bold flex items-center justify-center gap-1.5 lg:gap-2 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md active:scale-95 group cursor-pointer">
             <Share2 className="w-4 h-4 group-hover:-rotate-12 transition-transform duration-300" />
             {t('myReferrals.share')}
           </button>

@@ -6,39 +6,46 @@ from worker.logger import get_logger
 log = get_logger(__name__)
 
 
-def resolve_audiobook_output_dir(env_fallback_dir: Path | None) -> Path:
-    """Resolve AudioBooks output base directory from RepoMaster, falling back strictly to .env OUTPUT_BASE_DIR."""
+class NonRetryableStorageError(RuntimeError):
+    """Raised when AudioBooks repository path in Tb_FileRepositoryMaster is missing or unreachable."""
+
+
+def resolve_audiobook_output_dir() -> Path:
+    """Resolve AudioBooks output base directory strictly from Tb_FileRepositoryMaster via dbo.EV_GetFileRepositoryPath."""
+    if not SQLSERVER_CONN_STR:
+        msg = "SQLSERVER_CONN_STR is not configured; cannot resolve AudioBooks path from Tb_FileRepositoryMaster."
+        log.error(msg)
+        raise NonRetryableStorageError(msg)
+
     last_err = ""
-    if SQLSERVER_CONN_STR:
-        try:
-            with pyodbc.connect(SQLSERVER_CONN_STR, autocommit=True, timeout=10) as conn:
-                cursor = conn.cursor()
-                for doc_type, append_sub in (("AudioBooks", None), ("PackageContent", "AudioBooks")):
-                    cursor.execute("EXEC dbo.EV_GetFileRepositoryPath ?", doc_type)
-                    row = cursor.fetchone()
-                    raw_path = str(row[0]).strip() if row and row[0] else ""
-                    if raw_path:
-                        candidate = Path(raw_path) / append_sub if append_sub else Path(raw_path)
-                        try:
-                            candidate.mkdir(parents=True, exist_ok=True)
-                            return candidate
-                        except Exception as mk_exc:
-                            last_err = f"RepoMaster path '{candidate}' is unreachable: {mk_exc}"
-                            log.error(last_err)
-        except Exception as exc:
-            last_err = f"RepoMaster lookup failed: {exc}"
-            log.warning(last_err)
-
-    if env_fallback_dir is None:
-        raise RuntimeError(last_err or "AudioBooks storage path is unreachable and OUTPUT_BASE_DIR is not set in .env.")
-
     try:
-        env_fallback_dir.mkdir(parents=True, exist_ok=True)
-        return env_fallback_dir
+        with pyodbc.connect(SQLSERVER_CONN_STR, autocommit=True, timeout=10) as conn:
+            cursor = conn.cursor()
+            for doc_type, append_sub in (("AudioBooks", None), ("PackageContent", "AudioBooks")):
+                cursor.execute("EXEC dbo.EV_GetFileRepositoryPath ?", doc_type)
+                row = cursor.fetchone()
+                raw_path = str(row[0]).strip() if row and row[0] else ""
+                if not raw_path:
+                    log.warning("Tb_FileRepositoryMaster returned no active RepositoryPath for '%s'.", doc_type)
+                    continue
+
+                candidate = Path(raw_path) / append_sub if append_sub else Path(raw_path)
+                try:
+                    candidate.mkdir(parents=True, exist_ok=True)
+                    probe = candidate / ".eduvora_write_probe"
+                    probe.write_text("ok", encoding="utf-8")
+                    probe.unlink(missing_ok=True)
+                    return candidate
+                except Exception as mk_exc:
+                    last_err = f"RepoMaster path '{candidate}' for '{doc_type}' is unreachable or not writable: {mk_exc}"
+                    log.error(last_err)
     except Exception as exc:
-        raise RuntimeError(
-            f"AudioBooks storage path '{env_fallback_dir}' (.env OUTPUT_BASE_DIR) is unreachable: {exc}"
-        ) from exc
+        last_err = f"RepoMaster lookup failed while resolving AudioBooks path: {exc}"
+        log.error(last_err)
+
+    raise NonRetryableStorageError(
+        last_err or "AudioBooks storage path is not configured or inactive in Tb_FileRepositoryMaster."
+    )
 
 
 def update_job_status(

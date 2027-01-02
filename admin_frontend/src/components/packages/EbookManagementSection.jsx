@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   BookOpen,
@@ -69,6 +69,8 @@ export default function EbookManagementSection({
   const [viewingBook, setViewingBook] = useState(null);
   const [deletingBook, setDeletingBook] = useState(null);
 
+  const prevStatusMapRef = useRef(new Map());
+
   const loadEbooks = useCallback(() => {
     dispatch(
       fetchAdminEbooks({
@@ -83,6 +85,23 @@ export default function EbookManagementSection({
   useEffect(() => {
     loadEbooks();
   }, [loadEbooks]);
+
+  // Notify admin immediately when an active audiobook-worker conversion fails or completes
+  useEffect(() => {
+    const prevMap = prevStatusMapRef.current;
+    const pendingStates = new Set(['QUEUED', 'EXTRACTING', 'SCRIPTING', 'SYNTHESIZING']);
+    ebooks.forEach((book) => {
+      const prevStatus = prevMap.get(book.id);
+      if (prevStatus && pendingStates.has(prevStatus) && book.conversionStatus === 'FAILED') {
+        onToast?.('error', book.conversionError || `Audiobook conversion failed for "${book.title}".`);
+      } else if (prevStatus && pendingStates.has(prevStatus) && book.conversionStatus === 'COMPLETED') {
+        onToast?.('success', `Audiobook generated for "${book.title}".`);
+      }
+      if (book.conversionStatus) {
+        prevMap.set(book.id, book.conversionStatus);
+      }
+    });
+  }, [ebooks, onToast]);
 
   const hasPendingWorkerJob = useMemo(
     () =>

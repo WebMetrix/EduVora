@@ -1,7 +1,7 @@
 import re
 from worker.celery_app import celery_app
-from worker.config import OUTPUT_BASE_DIR, TTS_VOICE, TTS_RATE
-from worker.db import resolve_audiobook_output_dir, update_job_status
+from worker.config import TTS_VOICE, TTS_RATE
+from worker.db import NonRetryableStorageError, resolve_audiobook_output_dir, update_job_status
 from worker.logger import get_logger
 from worker.pdf_extractor import extract_clean_pdf_text
 from worker.script_generator import generate_teacher_script
@@ -18,6 +18,7 @@ def _slugify(name: str) -> str:
     bind=True,
     name="worker.tasks.process_chapter_pdf",
     autoretry_for=(Exception,),
+    dont_autoretry_for=(NonRetryableStorageError,),
     retry_backoff=True,
     retry_backoff_max=300,
     retry_kwargs={"max_retries": 3},
@@ -33,6 +34,8 @@ def process_chapter_pdf(
     voice: str | None = None,
     rate: str | None = None,
 ):
+    course_id = int(course_id)
+    chapter_number = int(chapter_number)
     voice = voice or TTS_VOICE
     rate = rate or TTS_RATE
     log.info(
@@ -45,6 +48,12 @@ def process_chapter_pdf(
     )
 
     try:
+        # Step 0: Strictly resolve & verify AudioBooks output directory from Tb_FileRepositoryMaster
+        output_base_dir = resolve_audiobook_output_dir()
+        course_dir = output_base_dir / f"course_{course_id}"
+        course_dir.mkdir(parents=True, exist_ok=True)
+        base_name = f"Chapter_{chapter_number:02d}_{_slugify(chapter_title)}"
+
         # Step 1: Extract clean text from PDF
         update_job_status(job_id, "EXTRACTING")
         raw_text = extract_clean_pdf_text(source_pdf_path)
@@ -54,11 +63,6 @@ def process_chapter_pdf(
         # Step 2: Generate conversational teacher-style script
         update_job_status(job_id, "SCRIPTING")
         script_text = generate_teacher_script(course_title, chapter_title, raw_text)
-
-        output_base_dir = resolve_audiobook_output_dir(OUTPUT_BASE_DIR)
-        course_dir = output_base_dir / f"course_{course_id}"
-        course_dir.mkdir(parents=True, exist_ok=True)
-        base_name = f"Chapter_{int(chapter_number):02d}_{_slugify(chapter_title)}"
 
         script_path = course_dir / f"{base_name}.txt"
         script_path.write_text(script_text, encoding="utf-8")
@@ -72,7 +76,7 @@ def process_chapter_pdf(
             out_mp3=audio_path,
             course_title=course_title,
             chapter_title=chapter_title,
-            chapter_num=int(chapter_number),
+            chapter_num=chapter_number,
             voice=voice,
             rate=rate,
         )
@@ -97,6 +101,14 @@ def process_chapter_pdf(
             "audio_path": str(audio_path),
             "duration_sec": duration_sec,
         }
+
+    except NonRetryableStorageError as exc:
+        log.error("Job %s aborted due to storage path configuration/access error: %s", job_id, exc)
+        try:
+            update_job_status(job_id, "FAILED", error_message=str(exc))
+        except Exception as db_exc:
+            log.error("Failed updating FAILED status in DB for job %s: %s", job_id, db_exc)
+        raise
 
     except Exception as exc:
         log.exception("Job %s failed (attempt %d/%d): %s", job_id, self.request.retries + 1, self.max_retries + 1, exc)

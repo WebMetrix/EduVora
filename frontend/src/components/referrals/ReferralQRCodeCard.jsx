@@ -280,41 +280,75 @@ export default function ReferralQRCodeCard({ t, profile }) {
     }
   };
 
+  const dataUrlToPngFile = (dataUrl, fileName) => {
+    const [, base64] = String(dataUrl).split(',');
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new File([bytes], fileName, { type: 'image/png' });
+  };
+
+  const copyLinkFallback = async () => {
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(link);
+        toast.success(t('toast.referral.linkCopied'));
+        return;
+      } catch {
+        // Fallback below
+      }
+    }
+    const textArea = document.createElement('textarea');
+    textArea.value = link;
+    textArea.setAttribute('readonly', '');
+    textArea.style.position = 'fixed';
+    textArea.style.left = '-999999px';
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    try {
+      document.execCommand('copy');
+      toast.success(t('toast.referral.linkCopied'));
+    } catch {
+      toast.error(t('toast.referral.copyLinkFailed'));
+    }
+    textArea.remove();
+  };
+
   const handleShareQR = async () => {
     if (!qrDataUrl) return;
 
-    if (navigator.share) {
+    if (typeof navigator !== 'undefined' && navigator.share) {
       try {
-        // Try to share the QR code image
-        const response = await fetch(qrDataUrl);
-        const blob = await response.blob();
-        const file = new File([blob], `Eduvora_QR_${referralCode}.png`, { type: 'image/png' });
-        
+        // Build File synchronously so iOS Safari keeps transient user activation for navigator.share()
+        const file = dataUrlToPngFile(qrDataUrl, `Eduvora_QR_${referralCode || 'referral'}.png`);
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           await navigator.share({
             title: t('myReferrals.shareTitle'),
             text: t('myReferrals.shareQRText'),
             files: [file],
           });
-        } else {
-          // Fallback to sharing the link if file sharing isn't supported
-          await navigator.share({
-            title: t('myReferrals.shareTitle'),
-            text: t('myReferrals.shareLinkText'),
-            url: link,
-          });
+          return;
         }
       } catch (err) {
-        if (err.name !== 'AbortError') {
-          console.error("Error sharing:", err);
-          toast.error(t('toast.error')); // Fallback translation
-        }
+        if (err?.name === 'AbortError') return;
       }
-    } else {
-       // Fallback for browsers without Web Share API
-       navigator.clipboard.writeText(link);
-       toast.success(t('toast.referral.linkCopied'));
+
+      try {
+        await navigator.share({
+          title: t('myReferrals.shareTitle'),
+          text: t('myReferrals.shareLinkText'),
+          url: link,
+        });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
     }
+
+    await copyLinkFallback();
   };
 
   return (

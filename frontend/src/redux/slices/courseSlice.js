@@ -109,7 +109,7 @@ const courseSlice = createSlice({
             if (chapter) {
                 state.readerChapters = state.readerChapters.map(ch => ({
                     ...ch,
-                    isCurrentActive: ch.id === chapter.id || ch.chapterId === chapter.id
+                    isCurrentActive: String(ch.id) === String(chapter.id) || String(ch.chapterId) === String(chapter.id)
                 }));
             }
         },
@@ -120,7 +120,7 @@ const courseSlice = createSlice({
         },
         updateLocalProgress: (state, action) => {
             const { ebookId, currentPage, isBookmarked, audioPositionSeconds, status } = action.payload;
-            if (state.readerEBook && (state.readerEBook.ebookId === ebookId || state.readerEBook.id === ebookId)) {
+            if (state.readerEBook && (String(state.readerEBook.ebookId) === String(ebookId) || String(state.readerEBook.id) === String(ebookId))) {
                 if (currentPage !== undefined) state.readerEBook.currentPage = currentPage;
                 if (isBookmarked !== undefined) state.readerEBook.isBookmarked = isBookmarked;
                 if (audioPositionSeconds !== undefined) state.readerEBook.audioPositionSeconds = audioPositionSeconds;
@@ -128,7 +128,7 @@ const courseSlice = createSlice({
             }
             // Also update in eBooks array
             state.ebooks = state.ebooks.map(eb => {
-                if (eb.ebookId === ebookId || eb.id === `eb-${ebookId}`) {
+                if (String(eb.ebookId) === String(ebookId) || eb.id === `eb-${ebookId}`) {
                     return {
                         ...eb,
                         currentPage: currentPage !== undefined ? currentPage : eb.currentPage,
@@ -154,7 +154,7 @@ const courseSlice = createSlice({
                 state.ebooks = action.payload.ebooks || [];
                 state.curriculum = action.payload.curriculum || [];
                 if (state.packages.length > 0) {
-                    const exists = state.packages.some(p => p.id === state.selectedPackageId || p.packageId === state.selectedPackageId);
+                    const exists = state.packages.some(p => String(p.id) === String(state.selectedPackageId) || String(p.packageId) === String(state.selectedPackageId));
                     if (!exists) {
                         state.selectedPackageId = state.packages[0].id || state.packages[0].packageId;
                     }

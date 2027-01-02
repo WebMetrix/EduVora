@@ -67,7 +67,7 @@ export default function PackageCourseView({
   });
 
   const activePackage = displayPackages.find(
-    (p) => p.id === selectedPackageId || p.packageId === selectedPackageId
+    (p) => String(p.id) === String(selectedPackageId) || String(p.packageId) === String(selectedPackageId)
   ) || displayPackages[0];
 
   // Toggle individual item
@@ -179,7 +179,7 @@ export default function PackageCourseView({
 
           <div className="flex flex-col gap-3.5">
             {displayPackages.map((pkg) => {
-              const isSelected = pkg.id === selectedPackageId || pkg.packageId === selectedPackageId;
+              const isSelected = String(pkg.id) === String(selectedPackageId) || String(pkg.packageId) === String(selectedPackageId);
 
               return (
                 <div

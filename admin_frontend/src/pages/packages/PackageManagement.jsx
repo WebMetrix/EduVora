@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   Boxes,
   BookOpen,
@@ -10,6 +11,7 @@ import {
   Plus,
 } from 'lucide-react';
 import AdminToastPortal, { useAdminToast } from '../../components/common/AdminToastPortal';
+import { clearPackageError } from '../../redux/slices/packageSlice';
 import PackageCatalogSection from '../../components/packages/PackageCatalogSection';
 import EbookManagementSection from '../../components/packages/EbookManagementSection';
 import AudioBookManagementSection from '../../components/packages/AudioBookManagementSection';
@@ -81,6 +83,8 @@ export default function PackageManagement({ defaultTab = 'packages' }) {
     return defaultTab;
   };
 
+  const dispatch = useDispatch();
+  const packageError = useSelector((state) => state.package?.error);
   const [activeTab, setActiveTab] = useState(() => resolveTabFromPath(location.pathname));
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const { toast, showToast, dismissToast } = useAdminToast(3500);
@@ -89,6 +93,13 @@ export default function PackageManagement({ defaultTab = 'packages' }) {
     setActiveTab(resolveTabFromPath(location.pathname));
     setCreateModalOpen(false);
   }, [location.pathname, defaultTab]);
+
+  useEffect(() => {
+    if (packageError) {
+      showToast('error', packageError);
+      dispatch(clearPackageError());
+    }
+  }, [packageError, dispatch, showToast]);
 
   const currentTabConfig = TABS.find((t) => t.id === activeTab) || TABS[0];
 
