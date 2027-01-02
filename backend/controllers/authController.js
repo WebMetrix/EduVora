@@ -23,13 +23,14 @@ const getPortalRedirectUrl = (roleId) => {
 // Initialize the Google Client
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
-// Helper to generate a unique username from email
+// Helper to generate a unique username from email (bounded safely to VARCHAR(50))
 const generateUniqueUsername = async (emailAddress) => {
-    let baseUsername = emailAddress.split('@')[0];
+    const rawPrefix = String(emailAddress || 'user').split('@')[0];
+    const sanitized = rawPrefix.replace(/[^a-zA-Z0-9._-]/g, '');
+    const baseUsername = (sanitized || 'user').slice(0, 38);
     let username = baseUsername;
-    let isUnique = false;
 
-    while (!isUnique) {
+    for (let attempt = 0; attempt < 15; attempt += 1) {
         const request = pool.request();
         request.input('Username', sql.VarChar(50), username);
         request.output('IsAvailable', sql.Bit);
@@ -38,14 +39,12 @@ const generateUniqueUsername = async (emailAddress) => {
         const isAvailable = result.output.IsAvailable;
 
         if (isAvailable === true || isAvailable === 1) {
-            isUnique = true;
-        } else {
-            // Append random 4-digit suffix and retry
-            username = baseUsername + Math.floor(1000 + Math.random() * 9000);
+            return username;
         }
+        username = `${baseUsername}${Math.floor(1000 + Math.random() * 9000)}`;
     }
 
-    return username;
+    return `${baseUsername.slice(0, 34)}${Date.now().toString().slice(-6)}`;
 };
 
 // Register User
@@ -97,10 +96,24 @@ export const registerUser = async (req, res) => {
         const procResult = result.output.Result;
 
         // 5. Handle SP Outputs
-        if (procResult === -1) return res.status(400).send({ message: t('api.auth.userExists') });
-        if (procResult === -2) return res.status(400).send({ message: t('api.auth.usernameTaken') });
-        if (procResult === -3) return res.status(400).send({ message: t('api.auth.invalidReferral') });
-        if (procResult === 0) return res.status(500).send({ message: t('api.auth.systemError') });
+        if (procResult === -1) {
+            logger.warn(`REGISTER REJECTED (duplicate email/mobile): ${emailAddress}`);
+            return res.status(400).send({ message: t('api.auth.userExists') });
+        }
+        if (procResult === -2) {
+            logger.warn(`REGISTER REJECTED (username/userId taken): ${derivedUsername} / ${derivedUserID}`);
+            return res.status(400).send({ message: t('api.auth.usernameTaken') });
+        }
+        if (procResult === -3) {
+            logger.warn(`REGISTER REJECTED (invalid/missing referral): ${emailAddress}`);
+            return res.status(400).send({ message: t('api.auth.invalidReferral') });
+        }
+        if (procResult === 0) {
+            logger.error(`REGISTER FAILED (SP returned 0): ${emailAddress}`);
+            return res.status(500).send({ message: t('api.auth.systemError') });
+        }
+
+        logger.info(`User registered: ${derivedUserID} (${emailAddress}), sponsor=${sponsorUserId || 'NONE'}`);
 
         // 6. Respond on Success (Result === 1)
         res.status(200).send({ message: t('api.auth.registerSuccess') });
@@ -199,8 +212,14 @@ export const loginUser = async (req, res) => {
         const procResult = result.output.Result;
 
         // 2. Handle SP Outputs
-        if (procResult === -1) return res.status(400).send({ message: t('api.auth.userNotFound') });
-        if (procResult === -2) return res.status(403).send({ message: t('api.auth.inactiveAccount') });
+        if (procResult === -1) {
+            logger.warn(`LOGIN FAILED (user not found): ${emailAddress}`);
+            return res.status(400).send({ message: t('api.auth.userNotFound') });
+        }
+        if (procResult === -2) {
+            logger.warn(`LOGIN BLOCKED (inactive account): ${emailAddress}`);
+            return res.status(403).send({ message: t('api.auth.inactiveAccount') });
+        }
 
         // 3. User found, validate password
         const user = result.recordset[0];
@@ -212,6 +231,7 @@ export const loginUser = async (req, res) => {
         const isMatch = await bcrypt.compare(decryptedPassword, user.Password); // Compare decrypted password with hashed password in DB
 
         if (!isMatch) {
+            logger.warn(`LOGIN FAILED (invalid credentials): ${emailAddress}`);
             return res.status(400).send({ message: t('api.auth.invalidCredentials') });
         }
 
@@ -244,6 +264,7 @@ export const loginUser = async (req, res) => {
         });
 
         const redirectUrl = getPortalRedirectUrl(user.RoleID);
+        logger.info(`User logged in: ${user.UserID} (${user.EmailAddress}), role=${user.RoleID}`);
 
         res.send({
             message: t('api.auth.loginSuccess'), token, sessionId, redirectUrl, user: {
@@ -260,7 +281,11 @@ export const loginUser = async (req, res) => {
 // Google Auth (Handles both Login & Register via Stored Procedures)
 export const googleAuthUser = async (req, res) => {
     // #swagger.tags = ['Auth']
-    const { credential } = req.body; // The token string from Google
+    const { credential, referralCode, mode } = req.body || {}; // The token string from Google, optional referral code, and auth mode ('login' | 'register')
+
+    if (!credential) {
+        return res.status(400).send({ message: t('api.auth.googleError') });
+    }
 
     try {
         // 1. Verify the Google Token
@@ -269,8 +294,15 @@ export const googleAuthUser = async (req, res) => {
             audience: process.env.GOOGLE_CLIENT_ID,
         });
         const payload = ticket.getPayload();
-        const emailAddress = payload.email;
-        const fullName = payload.name;
+        const emailAddress = payload?.email ? String(payload.email).trim() : '';
+
+        if (!emailAddress) {
+            return res.status(400).send({ message: t('api.auth.googleNoEmail') });
+        }
+
+        const fullName = String(payload?.name || emailAddress.split('@')[0] || 'EduVora User')
+            .trim()
+            .slice(0, 100);
 
         // 2. Try to Log the user in using the SP
         const loginReq = pool.request();
@@ -288,7 +320,33 @@ export const googleAuthUser = async (req, res) => {
             user = loginResult.recordset[0];
 
         } else if (loginStatus === -1) {
-            // USER DOES NOT EXIST: Create them using the EV_CreateUser SP
+            // USER DOES NOT EXIST: Referral is strictly mandatory for registration
+            const cleanReferralCode = typeof referralCode === 'string' ? referralCode.trim() : '';
+
+            if (!cleanReferralCode) {
+                logger.warn(`GOOGLE AUTH BLOCKED (unregistered without referral): ${emailAddress}, mode=${mode || 'login'}`);
+                if (mode === 'register') {
+                    return res.status(400).send({
+                        code: t('api.auth.googleCodes.referralRequired'),
+                        message: t('api.auth.referralRequired'),
+                    });
+                }
+                return res.status(404).send({
+                    code: t('api.auth.googleCodes.userNotRegistered'),
+                    message: t('api.auth.googleNotRegistered'),
+                });
+            }
+
+            const sponsorUserId = decryptUserId(cleanReferralCode);
+            if (!sponsorUserId) {
+                logger.warn(`GOOGLE AUTH REJECTED (invalid referral decryption): ${emailAddress}`);
+                return res.status(400).send({
+                    code: t('api.auth.googleCodes.invalidReferral'),
+                    message: t('api.auth.invalidReferral'),
+                });
+            }
+
+            // Create user using the EV_CreateUser SP with verified referral sponsor
             const userUUID = crypto.randomUUID();
             const derivedUsername = await generateUniqueUsername(emailAddress);
             const year = new Date().getFullYear();
@@ -305,8 +363,8 @@ export const googleAuthUser = async (req, res) => {
             createReq.input('EmailAddress', sql.VarChar(150), emailAddress);
             createReq.input('MobileNumber', sql.VarChar(20), null);
             createReq.input('Password', sql.VarChar(255), hash);
-            createReq.input('ReferralCode', sql.VarChar(50), null);
-            createReq.input('SessionId', sql.VarChar(255), null); // Pass generated SessionId
+            createReq.input('ReferralCode', sql.VarChar(50), sponsorUserId);
+            createReq.input('SessionId', sql.VarChar(255), null);
             createReq.input('SignupMethod', sql.VarChar(50), '2'); // 2 = Google
             createReq.input('UserID', sql.VarChar(100), derivedUserID);
             createReq.input('Username', sql.VarChar(50), derivedUsername);
@@ -314,8 +372,17 @@ export const googleAuthUser = async (req, res) => {
             createReq.output('Result', sql.Int);
 
             const createResult = await createReq.execute('dbo.EV_CreateUser');
+            const createStatus = createResult.output.Result;
 
-            if (createResult.output.Result !== 1) {
+            if (createStatus === -1) return res.status(400).send({ message: t('api.auth.userExists') });
+            if (createStatus === -2) return res.status(400).send({ message: t('api.auth.usernameTaken') });
+            if (createStatus === -3) {
+                return res.status(400).send({
+                    code: t('api.auth.googleCodes.invalidReferral'),
+                    message: t('api.auth.invalidReferral'),
+                });
+            }
+            if (createStatus !== 1) {
                 return res.status(500).send({ message: t('api.auth.googleError') });
             }
 
@@ -328,14 +395,16 @@ export const googleAuthUser = async (req, res) => {
                 RoleID: 3
             };
         } else if (loginStatus === -2) {
-            return res.status(403).send({ message: 'Account is inactive. Please contact support.' });
+            return res.status(403).send({ message: t('api.auth.inactiveAccount') });
+        } else {
+            return res.status(500).send({ message: t('api.auth.googleError') });
         }
 
         // 3. Sign JWT for the user (whether newly created or existing)
         let token = jwt.sign({ id: user.UUID, email: user.EmailAddress, role: user.RoleID }, process.env.JWT_SECRET, { expiresIn: '1d' });
         const sessionId = token.slice(-30);
         const macId = req.socket.remoteAddress;
-        console.log(sessionId, macId);
+        logger.info(`Google auth login: ${user.EmailAddress}, role=${user.RoleID}, ip=${macId || 'unknown'}`);
         // 5. Insert Audit Log (ActionType '1' = Login)
         const auditReq = pool.request();
         auditReq.input('UUID', sql.VarChar(36), user.UUID);
@@ -360,7 +429,7 @@ export const googleAuthUser = async (req, res) => {
         const redirectUrl = getPortalRedirectUrl(user.RoleID);
 
         res.status(200).send({
-            message: 'Google authentication successful', token, sessionId, redirectUrl, user: {
+            message: t('api.auth.googleSuccess'), token, sessionId, redirectUrl, user: {
                 id: user.UUID,
                 name: user.FullName,
                 email: user.EmailAddress,
@@ -371,6 +440,6 @@ export const googleAuthUser = async (req, res) => {
 
     } catch (err) {
         logger.error(`GOOGLE AUTH ERROR: ${err.message}`, { stack: err.stack });
-        res.status(500).send({ message: 'Google authentication failed' });
+        res.status(500).send({ message: t('api.auth.googleAuthFailed') });
     }
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { User, Mail, Shield, Phone, Lock, Eye, EyeOff, Users, UserPlus, Check } from 'lucide-react';
 import { useTranslation } from '../../../hooks/useTranslation';
 import { useDispatch, useSelector } from 'react-redux';
@@ -6,7 +6,12 @@ import { sendOtp, verifyOtp, resendOtp, registerUser } from '../../../redux/slic
 import { useNavigate, useLocation } from 'react-router-dom';
 import { toast } from 'react-toastify';
 
-export default function RegisterForm() {
+export default function RegisterForm({
+  referralCode: controlledReferralCode,
+  setReferralCode: setControlledReferralCode,
+  externalReferralError = '',
+  onClearReferralError,
+}) {
   const { t } = useTranslation();
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -19,9 +24,13 @@ export default function RegisterForm() {
   const [mobileNumber, setMobileNumber] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [referralCode, setReferralCode] = useState('');
+  const [internalReferralCode, setInternalReferralCode] = useState('');
+  const referralCode = controlledReferralCode !== undefined ? controlledReferralCode : internalReferralCode;
+  const setReferralCode = setControlledReferralCode || setInternalReferralCode;
   const [isReferralReadOnly, setIsReferralReadOnly] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [referralErrorText, setReferralErrorText] = useState('');
+  const referralInputRef = useRef(null);
 
 
   // Auto-populate referral code from URL if present
@@ -32,7 +41,30 @@ export default function RegisterForm() {
       setReferralCode(refCode);
       setIsReferralReadOnly(true);
     }
-  }, [location]);
+  }, [location.search, setReferralCode]);
+
+  // Highlight referral input in red when redirected from login or rejected for missing referral
+  useEffect(() => {
+    const extMsg =
+      typeof externalReferralError === 'string'
+        ? externalReferralError
+        : externalReferralError?.message || '';
+    const incomingError =
+      extMsg ||
+      (location.state?.referralMissing
+        ? (location.state?.referralErrorMessage || t('register.referralMissingError'))
+        : '');
+
+    if (incomingError) {
+      setFormErrors((prev) => ({ ...prev, referralCode: true }));
+      setReferralErrorText(incomingError);
+      const timer = setTimeout(() => {
+        referralInputRef.current?.focus();
+        referralInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 150);
+      return () => clearTimeout(timer);
+    }
+  }, [externalReferralError, location.state, t]);
 
 
   // Password Visibility
@@ -416,9 +448,10 @@ export default function RegisterForm() {
         </label>
         <div className="relative group">
           <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-            <Users className="h-5 w-5 text-slate-400 group-focus-within:text-indigo-600 transition-colors" />
+            <Users className={`h-5 w-5 transition-colors ${formErrors.referralCode ? 'text-red-500' : 'text-slate-400 group-focus-within:text-indigo-600'}`} />
           </div>
           <input
+            ref={referralInputRef}
             type="text"
             value={referralCode}
             readOnly={isReferralReadOnly}
@@ -426,12 +459,19 @@ export default function RegisterForm() {
               if (!isReferralReadOnly) {
                 setReferralCode(e.target.value);
                 if (formErrors.referralCode) setFormErrors({ ...formErrors, referralCode: false });
+                if (referralErrorText) setReferralErrorText('');
+                onClearReferralError?.();
               }
             }}
             placeholder={t('register.referralPlaceholder')}
-            className={`w-full pl-11 pr-4 py-3 md:py-2.5 border rounded-lg focus:outline-none focus:ring-2 transition-all text-sm text-slate-900 placeholder:text-slate-400 ${formErrors.referralCode ? 'bg-white border-red-500 focus:ring-red-500/20 shadow-[0_0_0_4px_rgba(239,68,68,0.1)]' : 'border-slate-200 focus:ring-indigo-500/20 focus:border-indigo-500'} ${isReferralReadOnly ? 'bg-slate-100 cursor-not-allowed' : 'bg-white'}`}
+            className={`w-full pl-11 pr-4 py-3 md:py-2.5 border rounded-lg focus:outline-none focus:ring-2 transition-all text-sm text-slate-900 placeholder:text-slate-400 ${formErrors.referralCode ? 'bg-red-50/40 border-red-500 focus:border-red-500 focus:ring-red-500/20 shadow-[0_0_0_4px_rgba(239,68,68,0.1)]' : 'border-slate-200 focus:ring-indigo-500/20 focus:border-indigo-500'} ${isReferralReadOnly ? 'bg-slate-100 cursor-not-allowed' : 'bg-white'}`}
           />
         </div>
+        {formErrors.referralCode && (
+          <p className="mt-1.5 text-[12px] font-semibold text-red-500">
+            {referralErrorText || t('register.referralMissingError')}
+          </p>
+        )}
       </div>
 
       {/* Checkbox */}

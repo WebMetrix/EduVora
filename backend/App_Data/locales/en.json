@@ -15,6 +15,15 @@
       "loginError": "Something went wrong during login",
       "googleNoEmail": "Google token does not contain an email",
       "googleError": "Something went wrong during Google Login",
+      "googleSuccess": "Google authentication successful",
+      "googleAuthFailed": "Google authentication failed",
+      "googleNotRegistered": "User not registered. Please sign up with a valid referral code.",
+      "referralRequired": "Referral code is missing. A valid referral code is required to register.",
+      "googleCodes": {
+        "userNotRegistered": "USER_NOT_REGISTERED",
+        "referralRequired": "REFERRAL_REQUIRED",
+        "invalidReferral": "INVALID_REFERRAL"
+      },
       "logoutSuccess": "Logged out successfully",
       "logoutError": "Something went wrong during logout",
       "invalidReferral": "A valid referral code is required to register."

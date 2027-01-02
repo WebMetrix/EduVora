@@ -37,13 +37,23 @@ export const registerUser = createAsyncThunk(
 // Google Auth Thunk
 export const googleAuthUser = createAsyncThunk(
     'auth/googleAuthUser',
-    async (credential, { rejectWithValue }) => {
+    async (authInput, { rejectWithValue }) => {
         try {
-            // Sends the Google ID token (credential) to your backend
-            const response = await api.post('/auth/google', { credential });
+            const payload = typeof authInput === 'string'
+                ? { credential: authInput }
+                : {
+                    credential: authInput?.credential,
+                    ...(authInput?.referralCode ? { referralCode: authInput.referralCode } : {}),
+                    ...(authInput?.mode ? { mode: authInput.mode } : {}),
+                };
+            // Sends the Google ID token (credential), optional referralCode, and mode to backend
+            const response = await api.post('/auth/google', payload);
             return response.data;
         } catch (error) {
-            return rejectWithValue(error.response?.data?.message || t('toast.auth.googleAuthFailedBackup'));
+            return rejectWithValue({
+                message: error.response?.data?.message || t('toast.auth.googleAuthFailedBackup'),
+                code: error.response?.data?.code || null,
+            });
         }
     }
 );
@@ -207,8 +217,11 @@ const authSlice = createSlice({
             })
             .addCase(googleAuthUser.rejected, (state, action) => {
                 state.loading = false;
-                state.error = action.payload;
-                toast.error(action.payload);
+                const errorMessage = typeof action.payload === 'string'
+                    ? action.payload
+                    : (action.payload?.message || t('toast.auth.googleAuthFailedBackup'));
+                state.error = errorMessage;
+                toast.error(errorMessage);
             })
 
             // --- Logout user ---
