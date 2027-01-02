@@ -3,15 +3,26 @@ import { GoogleLogin } from '@react-oauth/google';
 import { useDispatch } from 'react-redux';
 import { googleAuthUser } from '../../../redux/slices/authSlice';
 import { handlePostLoginRedirect } from '../../../utils/authSession';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 
-export default function SocialButtons({ mode = 'login' }) {
+export default function SocialButtons({ mode = 'login', referralCode = '', onReferralMissing }) {
   const { t } = useTranslation();
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleGoogleSuccess = async (credentialResponse) => {
-    const resultAction = await dispatch(googleAuthUser(credentialResponse.credential));
+    const urlRef = new URLSearchParams(location.search).get('ref') || '';
+    const effectiveReferral = (referralCode || urlRef).trim();
+
+    const resultAction = await dispatch(
+      googleAuthUser({
+        credential: credentialResponse.credential,
+        ...(effectiveReferral ? { referralCode: effectiveReferral } : {}),
+        mode,
+      })
+    );
+
     if (googleAuthUser.fulfilled.match(resultAction)) {
       if (mode === 'register') {
         navigate('/login');
@@ -22,6 +33,28 @@ export default function SocialButtons({ mode = 'login' }) {
         dispatch,
         navigate,
       });
+      return;
+    }
+
+    if (googleAuthUser.rejected.match(resultAction)) {
+      const code = resultAction.payload?.code;
+      const message = resultAction.payload?.message;
+      if (
+        code === t('toast.auth.googleCodes.userNotRegistered') ||
+        code === t('toast.auth.googleCodes.referralRequired') ||
+        code === t('toast.auth.googleCodes.invalidReferral')
+      ) {
+        if (mode === 'login') {
+          navigate('/register', {
+            state: {
+              referralMissing: true,
+              referralErrorMessage: message || t('register.referralMissingError'),
+            },
+          });
+        } else {
+          onReferralMissing?.(message || t('register.referralMissingError'));
+        }
+      }
     }
   };
 

@@ -90,6 +90,11 @@
       "loginFailedBackup": "Login failed",
       "registrationFailedBackup": "Registration failed",
       "googleAuthFailedBackup": "Google Authentication failed",
+      "googleCodes": {
+        "userNotRegistered": "USER_NOT_REGISTERED",
+        "referralRequired": "REFERRAL_REQUIRED",
+        "invalidReferral": "INVALID_REFERRAL"
+      },
       "logoutFailedBackup": "Logout failed",
       "sendOtpFailedBackup": "Failed to send OTP",
       "invalidOtpBackup": "Invalid OTP",
@@ -175,6 +180,7 @@
     "confirmPasswordPlaceholder": "Confirm your password",
     "referralLabel": "Referral Code",
     "referralPlaceholder": "Enter referral code",
+    "referralMissingError": "Referral code is missing. Please enter a valid referral code to register.",
     "agreeText": "I agree to the",
     "terms": "Terms & Conditions",
     "and": "and",

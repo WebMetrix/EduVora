@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from '../../../hooks/useTranslation';
 import RegisterForm from './RegisterForm';
 import SocialButtons from '../shared/SocialButtons';
@@ -8,6 +8,8 @@ import logoImg from '../../../assets/images/Eduvora.png';
 
 export default function MobileRegister() {
   const { t } = useTranslation();
+  const [referralCode, setReferralCode] = useState('');
+  const [referralError, setReferralError] = useState(null);
 
   return (
     <div className="w-full min-h-screen flex flex-col relative pb-safe pt-safe bg-white md:hidden overflow-x-hidden">
@@ -35,12 +37,21 @@ export default function MobileRegister() {
 
           {/* Register Form */}
           <div className="mb-6">
-            <RegisterForm />
+            <RegisterForm
+              referralCode={referralCode}
+              setReferralCode={setReferralCode}
+              externalReferralError={referralError}
+              onClearReferralError={() => setReferralError(null)}
+            />
           </div>
 
 
           {/* Social Buttons */}
-          <SocialButtons mode="register" />
+          <SocialButtons
+            mode="register"
+            referralCode={referralCode}
+            onReferralMissing={(msg) => setReferralError({ message: msg || t('register.referralMissingError'), ts: Date.now() })}
+          />
 
           {/* Login Link */}
           <div className="text-center mt-4">

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import LanguageDropdown from '../shared/LanguageDropdown';
 import RegisterForm from './RegisterForm';
 import SocialButtons from '../shared/SocialButtons';
@@ -7,6 +8,8 @@ import { useTranslation } from '../../../hooks/useTranslation';
 
 export default function RegisterRight() {
   const { t } = useTranslation();
+  const [referralCode, setReferralCode] = useState('');
+  const [referralError, setReferralError] = useState(null);
 
   return (
     <div className="w-[55%] h-full bg-white flex flex-col relative">
@@ -28,9 +31,18 @@ export default function RegisterRight() {
             <p className="text-indigo-500 text-[15px] font-medium">{t('register.subtitle')}</p>
           </div>
 
-          <RegisterForm />
+          <RegisterForm
+            referralCode={referralCode}
+            setReferralCode={setReferralCode}
+            externalReferralError={referralError}
+            onClearReferralError={() => setReferralError(null)}
+          />
           {/* Reusable Social Buttons Component */}
-          <SocialButtons mode="register" />
+          <SocialButtons
+            mode="register"
+            referralCode={referralCode}
+            onReferralMissing={(msg) => setReferralError({ message: msg || t('register.referralMissingError'), ts: Date.now() })}
+          />
 
           <div className="text-center mb-8 mt-4">
             <p className="text-[14px] font-medium text-slate-600">

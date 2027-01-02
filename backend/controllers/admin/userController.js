@@ -455,8 +455,11 @@ export const createUser = async (req, res) => {
 
         if (code !== 1) {
             const status = code < 0 ? 400 : 500;
+            logger.warn(`ADMIN CREATE USER REJECTED (code=${code}): email=${email.trim()}, admin=${req.user?.id || 'unknown'}, reason=${outcome.Message}`);
             return res.status(status).json({ message: outcome.Message || 'Failed to create user' });
         }
+
+        logger.info(`ADMIN CREATED USER: userId=${outcome.UserID || derivedUserID}, email=${email.trim()}, roleId=${numericRoleId}, sponsor=${sponsorLookup || 'NONE'}, byAdmin=${req.user?.id || 'unknown'}`);
 
         if (sendWelcomeEmail !== false && sendWelcomeEmail !== 'false') {
             sendEmail({
@@ -775,8 +778,8 @@ export const getKycDocumentFile = async (req, res) => {
             docType === 'front'
                 ? kyc.IdentityProofFrontPath
                 : docType === 'back'
-                ? kyc.IdentityProofBackPath
-                : kyc.PanCardPath;
+                    ? kyc.IdentityProofBackPath
+                    : kyc.PanCardPath;
 
         if (!docPath) {
             return res.status(404).json({ message: 'Document was not uploaded for this submission' });
@@ -791,8 +794,8 @@ export const getKycDocumentFile = async (req, res) => {
             ext === '.pdf'
                 ? 'application/pdf'
                 : ext === '.png'
-                ? 'image/png'
-                : 'image/jpeg';
+                    ? 'image/png'
+                    : 'image/jpeg';
 
         res.setHeader('Content-Type', mimeType);
         res.setHeader('Content-Disposition', `inline; filename="${path.basename(docPath)}"`);
