@@ -45,10 +45,22 @@ class EduVoraAudiobookWorkerService(win32serviceutil.ServiceFramework):
         self.log = get_logger("WindowsService", filename="service.log")
         self.running = True
 
+    # def _get_python_exe(self) -> str:
+    #     venv_py = BASE_DIR / ".venv" / "Scripts" / "python.exe"
+    #     if venv_py.exists():
+    #         return str(venv_py)
+    #     return sys.executable
+
     def _get_python_exe(self) -> str:
-        venv_py = BASE_DIR / ".venv" / "Scripts" / "python.exe"
-        if venv_py.exists():
-            return str(venv_py)
+        for candidate in (
+            BASE_DIR / "venv" / "Scripts" / "python.exe",
+            BASE_DIR / ".venv" / "Scripts" / "python.exe",
+            Path(sys.prefix) / "Scripts" / "python.exe",
+            Path(sys.executable).parent / "Scripts" / "python.exe",
+            Path(sys.executable).parent / "python.exe",
+        ):
+            if candidate.exists():
+                return str(candidate)
         return sys.executable
 
     def _terminate_proc_tree(self):
